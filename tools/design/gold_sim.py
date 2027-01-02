@@ -14,8 +14,8 @@ smith_sim.py and to the trader of vendors.json. Every one of them uses the smith
 what differs between them is the shop alone. What the specs leave open is an ASSUMPTION and stands in ASSUMED:
 
     none      never buys: the patient player of spec 0012
-    average   looks at each new shelf, lines the armour he has worn for a while, always eats
-    hoarder   sells every common item and buys nothing until late, then whatever he can
+    average   looks at each new shelf, lines the armour he has worn for a while, moves linings to better pieces, always eats
+    hoarder   sells every common item and buys nothing until late, then whatever he can (only with --try)
     spender   buys whatever he can from the start (only with --try)
 """
 import json
@@ -34,7 +34,7 @@ SPEC = sim.ROOT / "docs" / "design" / "specs" / "0016-gold-and-vendors.md"
 MARK = ("<!-- gold:start -->", "<!-- gold:end -->")
 RULES = json.loads((smith.ITEMS / "vendors.json").read_text())
 HEROES = 20  # of each class and kind of player
-KINDS = ("none", "average", "hoarder")
+KINDS = ("none", "average")
 ACTS = [(name, *row["levels"]) for name, row in sim.RULES["acts"].items()]
 LAST = sim.RULES["levelling"]["story_end_level"]
 ASSUMED = {
@@ -42,9 +42,14 @@ ASSUMED = {
     "lines_after_minutes": {"average": 20.0, "spender": 0.0, "hoarder": 0.0},  # he wears a piece that long before he pays for it
     "keeps_base_prices": 8,  # gold he keeps back after a lining: one piece renewed at the smith
     "hoards_to_level": 50,
-    "moving_hero_avoids": 0.5,  # of the blows, as in doc 04's table of life regen
     "cook_from_level": 10,  # the first cook has to be rescued first
 }
+# The share of blows a hero of this class avoids while he moves (fundamentals.json, itself an assumption). By it he picks his
+# linings and his meals. What he puts on he still judges standing still, like every hero of loot_sim.py.
+AVOIDS = {c: pct / 100 for c, pct in sim.RULES["hard_pack"]["moving_hero"]["swings_avoided_pct"].items()}
+SHARES = (0.0, 0.5, 0.7)
+CHECKED = (15, 30, 45, 60)  # the end of each act
+LIMITS = {0.5: 5.0, 0.7: 8.0}  # the most power that buying may give, in % at this share avoided; half a point more is luck
 LINES = {}  # the bases of one kind and material, oldest band first
 for _base in sorted((b for b in sim.BASES if "band" in b), key=lambda b: b["band"]):
     LINES.setdefault((_base["slot"], _base.get("material")), []).append(_base)
@@ -69,6 +74,10 @@ def sell_price(rarity, item_level):
 def lining_price(level):
     """Counted from the trader's level, so an old piece is no cheaper."""
     return ceil(RULES["lining"]["base_prices"] * base_price(level))
+
+
+def move_price(level):
+    return ceil(RULES["lining"]["move_base_prices"] * base_price(level))
 
 
 def food_price(level):
@@ -137,26 +146,45 @@ def added(totals, bonus):
 class Customer(smith.Customer):
     """A hero whose pieces may be lined, and who knows which of them were bought: they give no silver (spec 0012)."""
 
+    def __init__(self, hero_class):
+        super().__init__(hero_class)
+        self.avoids, self.bare, self.spare = AVOIDS[hero_class], False, {}  # spare: linings of pieces he no longer wears
+
     def totals(self, swap=None):
         t = super().totals(swap)
         for place, item in self.items.items():
-            if item.get("lining") and not (swap and swap[0] == place):
+            if item.get("lining") and not self.bare and not (swap and swap[0] == place):
                 t = added(t, RULES["lining"]["kinds"][item["lining"]])
         return t
 
     def gain(self, place, item, now):
         """As smith_sim has it, with the lining the piece itself has: the smith's work keeps it, a find has none."""
         t = self.totals((place, item["stats"]))
-        if item.get("lining"):
+        if item.get("lining") and not self.bare:
             t = added(t, RULES["lining"]["kinds"][item["lining"]])
         return max(log(self.score(t) / now), 0.0)
 
+    def took_off(self, place, old):
+        """The piece a better one replaced is broken up. Its lining he keeps for the trader to move."""
+        if old.get("lining"):
+            self.spare[place] = old["lining"]
+        if not old.get("bought"):
+            self.silver += smith.RULES["silver_from_breaking"][old["rarity"]]
+
     def look_at(self, item):
         before, silver, old = dict(self.worn), self.silver, dict(self.items)
+        self.bare = not RULES["lining"]["finds_compared_with_it"]
         super().look_at(item)
+        self.bare = False
         for place, stats in self.worn.items():
-            if before.get(place) is not stats and old.get(place, {}).get("bought"):
+            if before.get(place) is not stats and place in old:
                 self.silver = silver
+                self.took_off(place, old[place])
+
+    def level_up(self):
+        super().level_up()
+        t = self.totals()
+        self.strength[self.level] |= {share: self.lasts(t, share) for share in (*SHARES, self.avoids)}
 
 
 class Visit:
@@ -165,17 +193,21 @@ class Visit:
     def __init__(self, hero, trader, purse, state, spent):
         self.hero, self.trader, self.purse, self.state, self.spent, self.best = hero, trader, purse, state, spent, 0.0
 
-    def wear(self, item, now):
-        """Puts it where it helps most."""
-        places = ("ring_1", "ring_2") if item["slot"] == "ring" else (item["slot"],)
-        better, place = max((self.hero.gain(p, item, now), p) for p in places)
-        if better >= smith.UPGRADE:
-            self.hero.worn[place], self.hero.items[place] = item["stats"], item
-            self.best = max(self.best, better)
+    def gain(self, item):
+        """(how much better he is with it, where). As the item page compares: without linings on either side."""
+        hero = self.hero
+        hero.bare = not RULES["lining"]["finds_compared_with_it"]
+        now = hero.score(hero.totals())
+        best = max((hero.gain(p, item, now), p) for p in (("ring_1", "ring_2") if item["slot"] == "ring" else (item["slot"],)))
+        hero.bare = False
+        return best
 
-    def gain(self, item, now):
-        places = ("ring_1", "ring_2") if item["slot"] == "ring" else (item["slot"],)
-        return max(self.hero.gain(p, item, now) for p in places)
+    def wear(self, item):
+        better, place = self.gain(item)
+        if place in self.hero.items:
+            self.hero.took_off(place, self.hero.items[place])
+        self.hero.worn[place], self.hero.items[place] = item["stats"], item
+        self.best = max(self.best, better)
 
     def pay(self, what, price):
         self.purse["gold"] -= price
@@ -186,15 +218,26 @@ class Visit:
         if self.state["level"] != level:
             self.state.update(level=level, shelf=self.trader.shelf(level))
         while True:
-            now = self.hero.score(self.hero.totals())
-            can = [(self.gain(i, now), n) for n, i in enumerate(self.state["shelf"])
+            can = [(self.gain(i)[0], n) for n, i in enumerate(self.state["shelf"])
                    if buy_price(i["rarity"], i["item_level"]) <= self.purse["gold"]]
             gain, at = max(can, default=(0, 0))
             if gain < smith.UPGRADE:
                 return
             item = self.state["shelf"].pop(at)
             self.pay("shelf", buy_price(item["rarity"], item["item_level"]))
-            self.wear(item, now)
+            self.wear(item)
+
+    def can_keep(self, price):
+        """Paid for, and the price of one piece renewed at the smith is still there."""
+        return price + ASSUMED["keeps_base_prices"] * base_price(self.hero.level) <= self.purse["gold"]
+
+    def move_linings(self):
+        """Linings of pieces he took off go into what he wears there now."""
+        for place, kind in list(self.hero.spare.items()):
+            if self.can_keep(move_price(self.hero.level)):
+                self.hero.items[place] = {**self.hero.items[place], "lining": kind}
+                del self.hero.spare[place]
+                self.pay("move", move_price(self.hero.level))
 
     def line(self, now, patience):
         """Lines the pieces he has worn for a while, the one that helps most first, and keeps some gold for the smith."""
@@ -202,28 +245,37 @@ class Visit:
         for place, item in self.hero.items.items():
             if worn.get(place, (None,))[0] is not item["base"]:
                 worn[place] = (item["base"], now)
-        price = lining_price(level)
-        while price + ASSUMED["keeps_base_prices"] * base_price(level) <= self.purse["gold"]:
-            score, best = self.hero.score(self.hero.totals()), None
+        price, hero = lining_price(level), self.hero
+        waiting = hero.spare if move_price(level) < price else ()  # he doesn't buy what he can move for less
+        while self.can_keep(price):
+            before, best = hero.lasts(hero.totals(), hero.avoids), None
             for place in RULES["lining"]["slots"]:
-                item = self.hero.items.get(place)
-                if item is None or item.get("lining") or now - worn[place][1] < patience:
+                item = hero.items.get(place)
+                if item is None or item.get("lining") or place in waiting or now - worn[place][1] < patience:
                     continue
-                for kind in RULES["lining"]["kinds"]:
-                    lined = {**item, "lining": kind}
-                    gain = self.hero.gain(place, lined, score)
+                for kind, bonus in RULES["lining"]["kinds"].items():
+                    gain = hero.lasts(added(hero.totals(), bonus), hero.avoids) / before
                     if best is None or gain > best[0]:
-                        best = gain, place, lined
+                        best = gain, place, kind
             if best is None:
                 return
-            self.hero.items[best[1]] = best[2]
+            hero.items[best[1]] = {**hero.items[best[1]], "lining": best[2]}
+            hero.spare.pop(best[1], None)
             self.pay("lining", price)
+            self.state["picks"].append((level, best[2]))
 
 
-def with_dish(hero, dish, avoided):
-    """% longer he lasts in his act's usual pack after this dish, avoiding this share of the blows."""
-    plain = hero.totals()
-    return 100 * (hero.lasts(added(plain, RULES["food"]["dishes"][dish]), avoided) / hero.lasts(plain, avoided) - 1)
+def probe(hero):
+    """{(lining or dish, share of blows avoided): % longer he lasts} for five such linings, or the one dish. No others on him."""
+    hero.bare = True
+    plain, out = hero.totals(), {}
+    hero.bare = False
+    for things, times in ((RULES["lining"]["kinds"], len(RULES["lining"]["slots"])), (RULES["food"]["dishes"], 1)):
+        for name, bonus in things.items():
+            with_it = added(plain, {key: times * value for key, value in bonus.items()})
+            for share in {*SHARES, hero.avoids}:
+                out[name, share] = 100 * (hero.lasts(with_it, share) / hero.lasts(plain, share) - 1)
+    return out
 
 
 def watched(job):
@@ -233,17 +285,18 @@ def watched(job):
     rng = random.Random(f"smith {hero_class} {seed}")  # the smith's own dice, the same as in smith_sim.py
     dice = random.Random(f"trader {sim.SEED} {hero_class} {seed}")
     forge, trader = smith.Smith(hero_class, rng), Trader(hero_class, dice)
-    purse, state = {"gold": 0.0, "silver": 0}, {"level": 0, "shelf": [], "worn": {}}
-    hero, log, spent, income, worn, held, meals = Customer(hero_class), [], [], [], {}, {}, {}
-    smithed = 0
-    minutes = went = better_at = eaten = 0.0
+    purse, state = {"gold": 0.0, "silver": 0}, {"level": 0, "shelf": [], "worn": {}, "picks": []}
+    hero, log, spent, income, worn, held, probes = Customer(hero_class), [], [], [], {}, {}, {}
+    smithed, kills_left, lined = 0, 0, {}
+    minutes = went = better_at = 0.0
 
     def rarity_of(rank):
         odds = [w * (1 if name == "common" else sim.RANK_RARITY[rank]) for name, w in sim.RARITY.items()]
         return rng.choices(list(sim.RARITY), odds)[0]
 
     def watch(_, rank, items):
-        nonlocal worn, minutes, went, better_at, eaten, smithed
+        nonlocal worn, minutes, went, better_at, kills_left, smithed
+        kills_left -= 1
         minutes += ranks[rank]["xp"] / a_minute
         level, pile = hero.level, smith.PILES[hero.level]
         if rank in smith.GOLD["guaranteed"] or rng.random() < pile["chance"]:
@@ -275,27 +328,23 @@ def watched(job):
             if kind != "none" and not (kind == "hoarder" and level < ASSUMED["hoards_to_level"]):
                 visit = Visit(hero, trader, purse, state, spent)
                 visit.look_at_shelf()
+                visit.move_linings()
                 visit.line(minutes, ASSUMED["lines_after_minutes"][kind])
                 bought = max(bought, visit.best)
-                if level >= ASSUMED["cook_from_level"] and minutes - eaten >= RULES["food"]["minutes"] and \
-                        purse["gold"] >= food_price(level):
-                    eaten = minutes
+                if level >= ASSUMED["cook_from_level"] and kills_left <= 0 and purse["gold"] >= food_price(level):
+                    kills_left = RULES["food"]["kills"]
                     visit.pay("food", food_price(level))
             if bought >= smith.UPGRADE:
                 better_at = minutes
         log.append((minutes, level, rank, len(items), [], found or bought >= smith.UPGRADE, found))
         worn = dict(hero.worn)
-        held[level] = purse["gold"]
-        if level in MEALS_AT and level not in meals:
-            meals[level] = {dish: [with_dish(hero, dish, share) for share in (0.0, ASSUMED["moving_hero_avoids"])]
-                            for dish in RULES["food"]["dishes"]}
+        held[level], lined[level] = purse["gold"], sum("lining" in i for i in hero.items.values())
+        if level + 1 in CHECKED and level + 1 not in probes:
+            probes[level + 1] = probe(hero)
 
     sim.play((hero_class, seed, LAST), watch, lambda _: hero)
     return {"class": hero_class, "log": log, "spent": spent, "income": income, "strength": hero.strength, "purse": purse,
-            "held": held, "meals": meals, "smithed": smithed}
-
-
-MEALS_AT = (14, 29, 44, 59)
+            "held": held, "probes": probes, "smithed": smithed, "picks": state["picks"], "lined": lined}
 
 
 def run(pool, kind, heroes=HEROES):
@@ -308,10 +357,28 @@ def share_left(found):
     return statistics.mean(h["purse"]["gold"] for h in found) / statistics.mean(sum(e[2] for e in h["income"]) for h in found)
 
 
-def power(found, plain, level):
+def own_share(found, plain, level, avoided=None):
+    """% longer he lasts than without a trader, avoiding this share of the blows, or what his class avoids."""
+    return 100 * (statistics.geometric_mean(a["strength"][level][AVOIDS[a["class"]] if avoided is None else avoided] /
+                                            b["strength"][level][AVOIDS[b["class"]] if avoided is None else avoided]
+                                            for a, b in zip(found, plain)) - 1)
+
+
+def power(found, plain, level, avoided=None):
     """% stronger than without a trader: the geometric mean of damage and time alive."""
-    damage, lasts = (1 + smith.stronger(found, plain, level, key) / 100 for key in ("damage", "lasts"))
-    return 100 * ((damage * lasts) ** 0.5 - 1)
+    damage = 1 + smith.stronger(found, plain, level, "damage") / 100
+    return 100 * ((damage * (1 + own_share(found, plain, level, avoided) / 100)) ** 0.5 - 1)
+
+
+def rooted(longer):
+    """Time alive as power: the damage doesn't change."""
+    return 100 * ((1 + longer / 100) ** 0.5 - 1)
+
+
+def probed(found, thing, level, avoided=None, hero_class=None):
+    """Median % longer alive with this, of all heroes or of one class."""
+    return statistics.median(h["probes"][level][thing, AVOIDS[h["class"]] if avoided is None else avoided]
+                             for h in found if hero_class in (None, h["class"]))
 
 
 def in_act(found, key, what, act):
@@ -321,52 +388,69 @@ def in_act(found, key, what, act):
     return statistics.mean(sum(r) for r in rows), statistics.mean(len(r) for r in rows)
 
 
-NAMES = {"none": "Never buys (the patient player of 0012)", "average": "**Average: buys what is better, lines what he keeps, eats**",
-         "hoarder": "Hoarder: sells all, buys nothing before level 50", "spender": "Spender: buys whatever he can"}
-DISHES = {"bone_broth": "Bone broth", "salt_mutton": "Salt mutton", "herb_bannock": "Herb bannock"}
+NAMES = {"none": "Never buys (the patient player of 0012)", "average": "**Average**",
+         "hoarder": "Hoarder: buys nothing before level 50", "spender": "Spender: buys at once"}
+SPOKEN = {"sheepskin": "Sheepskin", "waxed_linen": "Waxed linen", "combed_wool": "Combed wool",
+          "bone_broth": "Bone broth", "salt_mutton": "Salt mutton", "herb_bannock": "Herb bannock"}
+SPENT = ("smith", "shelf", "lining", "move", "food")
 
 
 def table(found):
     plain, buyer = found["none"], next(k for k in found if k != "none")
+    heroes, kinds, dishes = found[buyer], list(RULES["lining"]["kinds"]), list(RULES["food"]["dishes"])
     lines = [f"_Generated by `tools/design/gold_sim.py` from {len(plain)} simulated heroes of each kind. Do not edit by hand._", "",
-             f"What the {buyer} hero takes in and spends, in gold (how often):", "",
-             "| Act | From mobs | Sold | Smith's deals | Shelf | Linings | Meals | In his purse at its end |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-    sums = [0.0] * 6
-    for act in ACTS:
-        cells = [in_act(found[buyer], "income", w, act)[0] for w in ("piles", "sold")]
-        bought = [in_act(found[buyer], "spent", w, act) for w in ("smith", "shelf", "lining", "food")]
-        sums = [a + b for a, b in zip(sums, cells + [b[0] for b in bought])]
-        purse = statistics.mean(h["held"][act[2] - 1] for h in found[buyer])
-        lines.append(f"| {act[0]} | " + " | ".join(f"{c:,.0f}" for c in cells) + f" | {bought[0][0]:,.0f} | " +
-                     " | ".join(f"{g:,.0f} ({n:.1f})" for g, n in bought[1:]) + f" | {purse:,.0f} |")
-    lines.append("| Story | " + " | ".join(f"{s:,.0f}" for s in sums) + f" | {statistics.mean(h['purse']['gold'] for h in found[buyer]):,.0f} |")
-    lines += ["", "Stronger is damage / seconds he lasts in his act's usual pack, against the hero who never buys, without meals:", "",
-              "| The player | Gold left at level 60 | Smith's deals in the story | Longest wait for an upgrade: usual / unluckiest 1 in 10 "
-              "| Stronger at level 15 | 30 | 45 | 60 |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
-    for kind, heroes in found.items():
-        usual, unlucky = smith.waits(heroes, smith.FROM, LAST)
-        cells = ["-"] * 4 if kind == "none" else [" / ".join(f"{smith.stronger(heroes, plain, lv, k):+.0f}%" for k in ("damage", "lasts"))
-                                                  for lv in (15, 30, 45, 60)]
-        lines.append(f"| {NAMES[kind]} | {share_left(heroes):.0%} | {statistics.mean(h['smithed'] for h in heroes):.0f} "
-                     f"| {usual:.0f} / {unlucky:.0f} min | " + " | ".join(cells) + " |")
+             f"The {buyer} hero's gold (and how often he pays):", "",
+             "| Act | Found | Sold | Smith | Shelf | New linings | Linings moved | Meals | Purse at its end |", "| --- " * 9 + "|"]
+    for act in [*ACTS, ("Story", 1, LAST)]:
+        cells = [f"{in_act(heroes, 'income', w, act)[0]:,.0f}" for w in ("piles", "sold")]
+        cells += [f"{g:,.0f}" + (f" ({n:.1f})" if w != "smith" else "") for w in SPENT for g, n in [in_act(heroes, "spent", w, act)]]
+        lines.append(f"| {act[0]} | " + " | ".join(cells) + f" | {statistics.mean(h['held'][act[2] - 1] for h in heroes):,.0f} |")
+    lines += ["", "| The player | Gold left | Upgrades an hour from the floor, act 2 / 3 / 4 "
+              "| Longest wait for an upgrade: usual / unluckiest 1 in 10 |", "| --- " * 4 + "|"]
+    for kind, those in found.items():
+        floors = [smith.an_hour(those, *act[1:])[0] for act in ACTS[1:]]
+        usual, unlucky = smith.waits(those, smith.FROM, LAST)
+        lines.append(f"| {NAMES[kind]} | {share_left(those):.0%} | " + " / ".join(f"{f:.1f}" for f in floors) +
+                     f" | {usual:.0f} / {unlucky:.0f} min |")
+    lines += ["", "Power against the hero who never buys: damage and time alive in his act's usual pack as one number, the root of "
+              "their product. No meal.", "", "| The player | Blows he avoids | Level 15 | 30 | 45 | 60 |", "| --- " * 6 + "|"]
     for kind in [k for k in found if k != "none"]:
-        both = [power(found[kind], plain, lv) for lv in (15, 30, 45, 60)]
-        fed = [100 * ((1 + p / 100) * (1 + statistics.median(h["meals"][lv]["salt_mutton"][0] for h in found[kind]) / 100) ** 0.5 - 1)
-               for p, lv in zip(both, MEALS_AT)]
-        lines += ["", f"Power of the {kind} hero, damage and time alive as one number (the root of their product), at level 15 / 30 / 45 / 60: "
-                  + " / ".join(f"{p:+.1f}%" for p in both) + "; with salt mutton in him " + " / ".join(f"{p:+.1f}%" for p in fed) + "."]
-    lines += ["", "How much longer a meal keeps him alive in his act's usual pack, standing still / avoiding half the blows (median):", "",
-              "| Dish | Act 1 | Act 2 | Act 3 | Act 4 |", "| --- | --- | --- | --- | --- |"]
-    for dish in RULES["food"]["dishes"]:
-        cells = [" / ".join(f"+{statistics.median(h['meals'][lv][dish][i] for h in found[buyer]):.1f}%" for i in (0, 1)) for lv in MEALS_AT]
-        lines.append(f"| {DISHES[dish]} | " + " | ".join(cells) + " |")
-    lines += ["", "What unlearning every skill point would cost by decision 0001 (not charged now), against the average purse then:", "",
-              "| Level | Points | One point | All of them | In his purse | All of them, of his purse |", "| --- | --- | --- | --- | --- | --- |"]
+        for share in (*SHARES, None):
+            label = "as his class does" if share is None else f"{share:.0%}"
+            cells = [f"{power(found[kind], plain, lv, share):+.1f}%" for lv in CHECKED]
+            lines.append(f"| {NAMES[kind]} | {label} | " + " | ".join(cells) + " |")
+    lines += ["", "What five linings of one kind, or one dish, are worth in power at 0 / 50 / 70% of blows avoided (median):", "",
+              "| | Level 15 | 30 | 45 | 60 |", "| --- " * 5 + "|"]
+    for thing in (*kinds, *dishes):
+        cells = [" / ".join(f"{rooted(probed(heroes, thing, lv, s)):.1f}" for s in SHARES) for lv in CHECKED]
+        lines.append(f"| {SPOKEN[thing]} | " + " | ".join(cells) + " |")
+    lines += ["", "The best lining, and the best dish, for each class at the share it avoids:", "",
+              "| Class | Level 15 | 30 | 45 | 60 |", "| --- " * 5 + "|"]
+    for cls in sim.CLASSES:
+        cells = [", ".join(SPOKEN[max(things, key=lambda t: probed(heroes, t, lv, None, cls))] for things in (kinds, dishes))
+                 for lv in CHECKED]
+        lines.append(f"| {cls.capitalize()} ({AVOIDS[cls]:.0%}) | " + " | ".join(cells) + " |")
+    picks = [k for h in heroes for _, k in h["picks"]]
+    lines += ["", "Linings bought: " + ", ".join(f"{SPOKEN[k]} {picks.count(k) / max(len(picks), 1):.0%}" for k in kinds) +
+              f". Of his {len(RULES['lining']['slots'])} places, lined at level 15 / 30 / 45 / 60: " +
+              " / ".join(f"{statistics.mean(h['lined'][lv - 1] for h in heroes):.1f}" for lv in CHECKED) + ".", "",
+              "Unlearning every skill point at decision 0001's rate (not charged now):", "",
+              "| Level | One point | All of them | Average purse |", "| --- " * 4 + "|"]
     for level in (10, 20, 30, 40, 50, 59):
-        price, purse = respec_price(level - 1, level), statistics.mean(h["held"][level] for h in found[buyer])
-        lines.append(f"| {level} | {level - 1} | {respec_price(1, level)} | {price:,} | {purse:,.0f} | {price / purse:.0%} |")
+        lines.append(f"| {level} | {respec_price(1, level)} | {respec_price(level - 1, level):,} "
+                     f"| {statistics.mean(h['held'][level] for h in heroes):,.0f} |")
     return "\n".join(lines)
+
+
+def over_limits(found):
+    """What makes a hero stronger than the spec allows: five linings of a kind, and the average hero's shopping."""
+    out = []
+    for share, most in LIMITS.items():
+        for level in CHECKED:
+            worth = {kind: rooted(probed(found["average"], kind, level, share)) for kind in RULES["lining"]["kinds"]}
+            worth["the average hero"] = power(found["average"], found["none"], level, share)
+            out += [f"{what} {value:+.1f}% at level {level}, {share:.0%} avoided" for what, value in worth.items() if value > most + 0.5]
+    return out
 
 
 def main():
@@ -384,6 +468,8 @@ def main():
     if not {"--write", "--check"} & set(args):
         print(text)
         return
+    if over_limits(found):
+        raise SystemExit("Too strong for spec 0016: " + "; ".join(over_limits(found)))
     old = SPEC.read_text()
     before, rest = old.split(MARK[0])
     new = before + MARK[0] + "\n" + text + "\n" + MARK[1] + rest.split(MARK[1])[1]

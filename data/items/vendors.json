@@ -8,20 +8,22 @@
   "shelf": {"common": 3, "magic": 4},
   "lining": {
     "base_prices": 28,
+    "move_base_prices": 14,
     "slots": ["head", "chest", "gloves", "boots", "belt"],
+    "finds_compared_with_it": 0,
     "kinds": {
-      "sheepskin": {"stamina": 3},
+      "sheepskin": {"stamina": 2},
       "waxed_linen": {"all_res": 3},
-      "combed_wool": {"life_regen_pct": 0.15}
+      "combed_wool": {"life_regen_pct": 0.05}
     }
   },
   "food": {
-    "base_prices": 2,
-    "minutes": 30,
+    "base_prices": 3,
+    "kills": 500,
     "dishes": {
-      "salt_mutton": {"stamina": 4},
-      "herb_bannock": {"all_res": 4},
-      "bone_broth": {"life_regen_pct": 0.25}
+      "salt_mutton": {"stamina": 3},
+      "herb_bannock": {"all_res": 5},
+      "bone_broth": {"life_regen_pct": 0.1}
     }
   }
 }
