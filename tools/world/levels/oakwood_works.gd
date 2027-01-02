@@ -1,6 +1,6 @@
 extends RefCounted
 ## What people built in Doirewood (World & Levels tool, not shipped): the toghers over
-## the black pools, the well-house at the holy well and the charcoal burner's clamp.
+## the black pools and the well-house at the holy well.
 ## The rest of the landmarks are in oakwood_landmarks.gd.
 ##
 ## References: concept pack 2026-12-20-act3-doirewood-arrival, view 03 (split planks of
@@ -13,12 +13,6 @@ const SPLIT_OAK := {
 	"moss_dark": Color(0.1, 0.115, 0.06),
 	"moss_light": Color(0.25, 0.27, 0.14),
 	"grain": Vector2(15.0, 1.1)
-}
-const CLAMP_EARTH := {
-	"dark_color": Color(0.045, 0.04, 0.036),
-	"light_color": Color(0.17, 0.145, 0.115),
-	"grain": Vector2(6.0, 6.0),
-	"moss_on_top": 0.7
 }
 
 var b: Object
@@ -188,66 +182,3 @@ func _stone(st: SurfaceTool, at: Vector3, r: Vector3, moss: float) -> void:
 	kit.rock(
 		st, at, r * rng.randf_range(0.88, 1.14), moss, rng.randi(), rng.randf_range(0.85, 1.2), 10
 	)
-
-
-## A burner's clamp: cordwood stacked on end in a dome and sealed with turf. One side
-## has fallen in, and it still smoulders there. The scorched ground round it is the
-## floor's own (dress_oakwood.gd terrain_uv2).
-func clamp_parts() -> Array:
-	var turf: SurfaceTool = kit.begin()
-	var burnt: SurfaceTool = kit.begin()
-	var glow: SurfaceTool = kit.begin()
-	var wood: SurfaceTool = kit.begin()
-	var rise := 1.75
-	var round := 2.0
-	# Turf sods laid like slates, each its own lump, but for the broken side.
-	for i in range(9):
-		var up := (i + 0.3) / 9.0
-		var r := round * cos(up * PI * 0.48)
-		var n := maxi(int(TAU * r / 0.42), 3)
-		for k in range(n):
-			var a := TAU * (k + 0.5 * (i % 2) + rng.randf_range(-0.1, 0.1)) / n
-			var off := absf(angle_difference(a, 1.05))
-			if off < 0.62 - 0.35 * up + rng.randf_range(-0.08, 0.08):
-				continue
-			kit.rock(
-				turf,
-				Vector3(cos(a) * r, rise * sin(up * PI * 0.5), sin(a) * r),
-				Vector3(0.36, 0.17, 0.33) * rng.randf_range(0.85, 1.2),
-				0.55 * smoothstep(0.1, 0.8, up) * rng.randf(),
-				rng.randi(),
-				rng.randf_range(0.75, 1.25),
-				8
-			)
-	# The stack inside, charred through, seen where the turf is gone.
-	for ring in range(3):
-		for k in range(12 - ring * 3):
-			var a := 0.35 + 1.4 * k / (11.0 - ring * 3) + rng.randf_range(-0.04, 0.04)
-			var r := 1.72 - ring * 0.42
-			var foot := Vector3(cos(a) * r, 0.05, sin(a) * r)
-			var head := Vector3(cos(a) * (r - 0.62), 0.85 + ring * 0.32, sin(a) * (r - 0.62))
-			head += Vector3(0, rng.randf_range(-0.2, 0.1), 0)
-			kit.tube(burnt, [foot, head], [0.095, 0.08], {"sides": 6, "cap": true})
-	for k in range(34):
-		var a := rng.randf_range(0.4, 1.7)
-		var r := rng.randf_range(1.05, 1.85)
-		var at := Vector3(cos(a) * r, 0.1 + maxf(1.6 - r, 0.0) * 0.8, sin(a) * r)
-		kit.rock(glow, at, Vector3(0.07, 0.035, 0.05) * rng.randf_range(0.5, 1.2), 0.0, k, 1.0, 5)
-	# Cordwood waiting beside it, cut to length and stacked between two stakes.
-	for k in range(26):
-		var row := k / 7
-		var at := Vector3(-2.75, 0.12 + row * 0.19, -1.0 + (k % 7) * 0.22 + 0.11 * (row % 2))
-		kit.tube(
-			wood,
-			[
-				at,
-				at + Vector3(1.05 + rng.randf_range(-0.08, 0.08), 0, rng.randf_range(-0.03, 0.03))
-			],
-			[0.1, 0.095],
-			{"moss": 0.25, "sides": 7, "cap": true}
-		)
-	for z in [-1.18, 0.62]:
-		kit.tube(
-			wood, [Vector3(-2.25, -0.3, z), Vector3(-2.25, 1.15, z)], [0.06, 0.05], {"cap": true}
-		)
-	return [turf, burnt, glow, wood]

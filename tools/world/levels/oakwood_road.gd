@@ -1,8 +1,8 @@
 extends RefCounted
 ## The pilgrim road through Doirewood (World & Levels tool, not shipped): the cut bank
 ## with its bare roots, the flags that are left of the old paving, the Kern's plashing
-## across it, the pilgrims' stations at the holy well, and the Thorn Abbess's briar
-## where it comes down to the road. dress_oakwood.gd places them.
+## across it, the Thorn Abbess's briar where it comes down to the road, and the rough
+## stones that oakwood_well.gd builds with. dress_oakwood.gd places them.
 ##
 ## References: concept pack 2026-12-20-act3-doirewood-arrival, view 02 (a sunken road
 ## between dark banks, the plashing across it, violet blooms on black thorn);
@@ -542,54 +542,48 @@ func lantern_at(on_ground: Callable) -> Vector3:
 	return Vector3(LANTERN.x, foot.y + LANTERN.y, LANTERN.z)
 
 
-# --- the pilgrims' stations -------------------------------------------------
+# --- laid stones ------------------------------------------------------------
 
 
-func station(ruined: bool) -> Array:
-	## A penitential bed: a low ring of stones a pilgrim walks round on the way to the
-	## well, a small cross-cut slab at its head, white pebbles left on the kerb.
-	## PROPOSED for Story. A ruined one has lost half its ring to the moss.
-	var st: SurfaceTool = kit.begin()
-	for course in range(2):
-		var n := 13 - course * 2
-		for k in range(n):
-			var a := TAU * (k + 0.5 * course) / n
-			if course > 0 and k % 5 == 2:
-				continue
-			if ruined and (course > 0 or k in [1, 2, 3, 7]):
-				continue
-			var r := 0.95 - course * 0.05
-			kit.rock(
-				st,
-				Vector3(cos(a) * r, 0.1 + course * 0.2, sin(a) * r),
-				Vector3(0.27, 0.15, 0.2) * rng.randf_range(0.85, 1.2),
-				0.85 if ruined else 0.3 * rng.randf(),
-				rng.randi(),
-				rng.randf_range(0.6, 0.85),
-				9
-			)
-	for k in range(0 if ruined else 6):
-		var a := rng.randf() * TAU
-		kit.rock(
-			st,
-			Vector3(cos(a) * 0.93, 0.44, sin(a) * 0.93),
-			Vector3(0.05, 0.035, 0.05),
-			-1.0,
-			rng.randi(),
-			2.0,
-			6
-		)
-	# The slab leans at the back, its cut face to the camera.
-	var head := Basis(Vector3.UP, PI * 0.25 + rng.randf_range(-0.2, 0.2))
-	head = head * Basis(Vector3.RIGHT, -0.75 if ruined else rng.randf_range(-0.2, -0.08))
-	var at := Transform3D(head, Vector3(-0.42, 0.1, -0.42))
-	kit.rock(
-		st,
-		at * Vector3(0, 0.42, 0),
-		Vector3(0.3, 0.62, 0.13),
-		0.5 if ruined else 0.15,
-		rng.randi(),
-		0.85,
-		14
-	)
-	return [[[st, kit.pale_stone_mat()]], b._cyl(1.05, 0.5), Vector3(0, 0.25, 0)]
+func facing(at: Vector3, out: Vector3, askew: float) -> Transform3D:
+	## A stone at `at` with its face toward `out`, never quite true.
+	var turn := Basis(Vector3.UP, atan2(out.x, out.z) + rng.randf_range(-askew, askew))
+	turn = turn * Basis(Vector3.RIGHT, rng.randf_range(-askew, askew))
+	return Transform3D(turn * Basis(Vector3.BACK, rng.randf_range(-askew, askew)), at)
+
+
+func block(st: SurfaceTool, xf: Transform3D, size: Vector3, moss: float, light: float) -> void:
+	## A field stone: a box with no two corners alike, worn off round its top.
+	var low := []
+	var mid := []
+	var top := []
+	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var w := Vector3(c.x * size.x, 0, c.y * size.z) * 0.5
+		w = w * Vector3(rng.randf_range(0.78, 1.05), 1, rng.randf_range(0.78, 1.05))
+		var h := size.y * rng.randf_range(0.42, 0.56)
+		low.append(xf * (w * 0.94 - Vector3.UP * size.y * 0.5))
+		mid.append(xf * (w + Vector3.UP * h * 0.45))
+		top.append(xf * (w * 0.8 + Vector3.UP * h))
+	face(st, top, xf.basis.y, moss, light * 1.08)
+	for k in range(4):
+		var j := (k + 1) % 4
+		var out: Vector3 = (((mid[k] + mid[j]) * 0.5) - xf.origin).normalized()
+		face(st, [mid[k], mid[j], top[j], top[k]], out + xf.basis.y, moss, light)
+		face(st, [low[k], low[j], mid[j], mid[k]], out, moss * 0.6, light * 0.85)
+
+
+func face(st: SurfaceTool, p: Array, out: Vector3, moss: float, light: float) -> void:
+	var n: Vector3 = ((p[2] - p[0]) as Vector3).cross(p[1] - p[0]).normalized()
+	var order := [0, 1, 2, 0, 2, 3]
+	if n.dot(out) < 0.0:
+		n = -n
+		order = [0, 2, 1, 0, 3, 2]
+	var along := n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+	var over := n.cross(along)
+	for i: int in order:
+		var v: Vector3 = p[i]
+		st.set_color(Color(moss, light, 0.0, 0.5))
+		st.set_uv(Vector2(v.dot(along), v.dot(over)))
+		st.set_uv2(Vector2.ZERO)
+		st.set_normal(n)
+		st.add_vertex(v)

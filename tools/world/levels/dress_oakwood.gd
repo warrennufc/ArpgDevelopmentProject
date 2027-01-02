@@ -30,6 +30,14 @@ const LIGHT_CHUNK := 40.0
 const FOLIAGE_LAYER := 2
 const ROAD := preload("res://tools/world/levels/oakwood_road.gd")
 const BOG := preload("res://tools/world/levels/oakwood_bog.gd")
+## The places along the road with a story of their own, each under its own key in the
+## layout and in a script of its own.
+const PLACES := {
+	"cave_terrace": preload("res://tools/world/levels/oakwood_cave.gd"),
+	"well_round": preload("res://tools/world/levels/oakwood_well.gd"),
+	"old_glade": preload("res://tools/world/levels/oakwood_glade.gd"),
+	"burners_camp": preload("res://tools/world/levels/oakwood_camps.gd"),
+}
 
 var b: Object
 var kit: RefCounted
@@ -223,7 +231,25 @@ func build(builder: Object) -> void:
 	_plant_thorn(holder)
 	marks = LANDMARKS.new(b, kit)
 	b._build_props()
+	for key: String in PLACES:
+		if b.z.has(key):
+			(PLACES[key].new(b, self) as RefCounted).build(b.zroot.get_node("Props"))
+			_stand_solid(key)
 	_light_crossings()
+
+
+func _stand_solid(key: String) -> void:
+	## Plain round colliders for what a place has standing on its floor ("bodies":
+	## [x, y, radius]), so he can't be steered through it by hand.
+	var body := StaticBody3D.new()
+	body.collision_layer = b.LAYER_WORLD
+	body.collision_mask = 0
+	b.add(b.zroot.get_node("Props"), body, "Solid_" + key)
+	for s: Array in b.z[key].get("bodies", []):
+		var post := CollisionShape3D.new()
+		post.shape = b._cyl(s[2], 2.0)
+		post.position = b.w3(s[0], s[1], float(b.h_at(s[0], s[1])) + 0.9)
+		b.add(body, post, "Round%d" % body.get_child_count())
 
 
 func _deep_in(s: float) -> float:
@@ -296,6 +322,7 @@ func _put(list: Array, x: float, y: float, s: float, sink := 0.05, keep := 99.0)
 func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := true) -> void:
 	## Like build_zone's _scatter, plus each plant's own cutaway height and how deep it
 	## stands in the mist.
+	list = list.filter(func(it: Array) -> bool: return not _felled(it[0].origin, name))
 	if list.is_empty():
 		return
 	var by_chunk := {}
@@ -330,6 +357,20 @@ func _scatter(holder: Node, name: String, mesh: Mesh, list: Array, shadows := tr
 		if not shadows:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add(holder, mmi, "%s_%d_%d" % [name, key.x, key.y])
+
+
+func _felled(at: Vector3, plant: String) -> bool:
+	## Whether a place along the road has cleared this spot ("felled": [x, y, radius], or
+	## with a fourth entry true for trees alone). Plants are taken out after the dice are
+	## rolled, so clearing one spot moves nothing else in the wood.
+	var tree := plant.contains("Oak") or plant.begins_with("Holly") or plant.begins_with("Sapling")
+	for key: String in PLACES:
+		for f: Array in (b.z.get(key, {}) as Dictionary).get("felled", []):
+			if f.size() > 3 and f[3] and not tree:
+				continue
+			if Vector2(at.x - f[0], -at.z - f[1]).length() < f[2]:
+				return true
+	return false
 
 
 func _scatter_shaded(holder: Node, name: String, mesh: Mesh, shade: Mesh, lists: Array) -> void:

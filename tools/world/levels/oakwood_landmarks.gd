@@ -2,20 +2,21 @@ extends RefCounted
 ## Doirewood's landmarks (World & Levels tool, not shipped), built from wood_kit
 ## pieces: the cave, cairn, ogham stone, dead pilgrim, Kern plashing, holy well,
 ## rag tree, the Abbess's thorn, charcoal clamp, cross slab, drowned deer, Kern
-## cache and the far Kern fire. The elk's windthrown oaks are in oakwood_elk.gd.
+## cache and the far Kern fire. The elk's windthrown oaks are in oakwood_elk.gd, the
+## well, its tree and the stations in oakwood_well.gd, the thorn in oakwood_glade.gd.
 ##
 ## References: concept pack 2026-12-20-act3-doirewood-arrival (views 01 to 03);
 ## docs/art/inspiration/reference/act3-doirewood.md. Original work.
 
 const WOAD := Color(0.045, 0.054, 0.074)
 const WOOL := Color(0.34, 0.3, 0.25)
-const MADDER := Color(0.33, 0.11, 0.09)
-const WELD := Color(0.5, 0.42, 0.2)
 const WORKS := preload("res://tools/world/levels/oakwood_works.gd")
 const ROAD := preload("res://tools/world/levels/oakwood_road.gd")
+const CAVE := preload("res://tools/world/levels/oakwood_cave.gd")
 const ELK := preload("res://tools/world/levels/oakwood_elk.gd")
-## Where the well-house stands from the middle of the holy well.
-const WELL_HOUSE := Vector3(1.7, 0.0, -2.3)
+const WELL := preload("res://tools/world/levels/oakwood_well.gd")
+const GLADE := preload("res://tools/world/levels/oakwood_glade.gd")
+const CAMPS := preload("res://tools/world/levels/oakwood_camps.gd")
 ## The hole in the waypoint pillar: its middle above the ground, where the ember
 ## burns, its radius, and half the pillar's thickness.
 const HOLE_AT := Vector3(0.0, 1.72, 0.0)
@@ -129,6 +130,102 @@ func _slab(st: SurfaceTool, xf: Transform3D, size: Vector3, moss: float, worn :=
 					st.set_normal(xf.basis * -n)
 					st.add_vertex(xf * (q[k] as Vector3))
 	_stack(st, xf * Vector3(0, size.y * 0.97, 0), Vector3(size.x * 0.33, 0.06, size.z * 0.34), moss)
+
+
+func cross_stone(
+	st: SurfaceTool, xf: Transform3D, size: Vector3, light: float, moss: float
+) -> void:
+	## A round-headed slab, its foot at the origin and its face to +z, with a ringed
+	## cross cut deep enough to hold shadow.
+	const NX := 20
+	const NY := 30
+	var skew := rng.randf_range(-0.04, 0.04)
+	var rows := []
+	for j in range(NY + 1):
+		var v := float(j) / NY
+		var row := []
+		# Straight sides, a round head, one shoulder lower than the other.
+		var wide := 0.5 * size.x * sqrt(maxf(1.0 - pow(maxf(v - 0.72, 0.0) / 0.285, 2.0), 0.02))
+		for i in range(NX + 1):
+			var u := float(i) / NX * 2.0 - 1.0
+			var nib: float = 0.02 * b.noise2.get_noise_2d(v * 30.0 + u * 3.0, size.x * 90.0)
+			var at := Vector3(u * (wide + nib) + skew * v, v * size.y, 0.0)
+			var hub := at - Vector3(skew * 0.66, size.y * 0.66, 0.0)
+			var arm := size.x * 0.075
+			var cut := maxf(
+				(
+					smoothstep(arm, arm * 0.45, absf(hub.x))
+					* smoothstep(0.48, 0.42, absf(hub.y + 0.1))
+				),
+				(
+					smoothstep(arm, arm * 0.45, absf(hub.y))
+					* smoothstep(0.42, 0.37, absf(at.x) / size.x)
+				)
+			)
+			var halo := absf(Vector2(hub.x, hub.y).length() - size.x * 0.25)
+			cut = maxf(cut, smoothstep(arm * 0.8, arm * 0.3, halo))
+			var edge := maxf(absf(u), 1.0 if j == NY else 0.0)
+			at.z = size.z * 0.5 - 0.022 * cut - 0.05 * pow(edge, 8.0)
+			row.append([xf * at, light * lerpf(1.0, 0.2, cut), moss * (1.0 - cut)])
+		rows.append(row)
+	var front := xf.basis.z
+	for j in range(NY):
+		for i in range(NX):
+			for v: Array in [
+				rows[j][i],
+				rows[j + 1][i + 1],
+				rows[j][i + 1],
+				rows[j][i],
+				rows[j + 1][i],
+				rows[j + 1][i + 1]
+			]:
+				st.set_color(Color(v[2], v[1], 0.0, 0.5))
+				var flat: Vector3 = xf.affine_inverse() * (v[0] as Vector3)
+				st.set_uv(Vector2(flat.x, flat.y))
+				st.set_uv2(Vector2.ZERO)
+				st.set_normal(front)
+				st.add_vertex(v[0])
+	# Its thickness and its back.
+	var deep := -front * size.z
+	for j in range(NY):
+		for i: int in [0, NX]:
+			var p: Vector3 = rows[j][i][0]
+			var q: Vector3 = rows[j + 1][i][0]
+			var out := xf.basis.x * (1.0 if i == NX else -1.0) + xf.basis.y * (0.6 * j / NY)
+			road.face(st, [p, q, q + deep, p + deep], out, moss, light * 0.8)
+		road.face(
+			st,
+			[
+				rows[j][0][0] + deep,
+				rows[j][NX][0] + deep,
+				rows[j + 1][NX][0] + deep,
+				rows[j + 1][0][0] + deep
+			],
+			-front,
+			moss,
+			light * 0.7
+		)
+	var last: Array = rows[NY]
+	road.face(
+		st,
+		[last[0][0], last[NX][0], last[NX][0] + deep, last[0][0] + deep],
+		xf.basis.y,
+		moss,
+		light
+	)
+
+
+func cup(st: SurfaceTool, at: Vector3, fallen: bool) -> void:
+	## A turned wooden cup, dark inside.
+	var turn := Basis(Vector3.UP, rng.randf() * TAU)
+	if fallen:
+		turn = turn * Basis(Vector3.RIGHT, 1.45)
+	var xf := Transform3D(turn, at)
+	var up := xf.basis.y
+	kit.tube(
+		st, [at - up * 0.06, at, at + up * 0.08], [0.05, 0.08, 0.088], {"sides": 8, "shade": 0.75}
+	)
+	kit.tube(st, [at + up * 0.079, at + up * 0.081], [0.088, 0.0], {"sides": 8, "shade": 0.3})
 
 
 func _pole(st: SurfaceTool, a: Vector3, c: Vector3, r0: float, r1: float, moss := 0.0) -> void:
@@ -296,82 +393,20 @@ func _ogham(st: SurfaceTool, xf: Transform3D) -> void:
 		y -= 0.05
 
 
+func _cave() -> RefCounted:
+	return CAVE.new(b, b.dresser)
+
+
 func _cave_mouth() -> Array:
-	var st: SurfaceTool = kit.begin()
-	var dark: SurfaceTool = kit.begin()
-	# Two leaning jambs and a lintel of split crag round a black throat.
-	for side in [-1.0, 1.0]:
-		for k in range(5):
-			var y := 0.4 + k * 1.15
-			var at := Vector3(
-				side * (3.7 + rng.randf_range(-0.3, 0.6) - k * 0.22), y, rng.randf_range(0.1, 1.0)
-			)
-			_stack(st, at, Vector3(1.7, 1.15, 1.7) * rng.randf_range(0.85, 1.2), 0.42, 0.7)
-		for k in range(4):
-			var at := Vector3(
-				side * (6.0 + k * 1.3), 0.6 + rng.randf() * 1.2, rng.randf_range(-1.6, 0.2)
-			)
-			_stack(st, at, Vector3(1.5, 1.4, 1.4) * rng.randf_range(0.7, 1.1), 0.5, 0.75)
-	for k in range(5):
-		_stack(
-			st,
-			Vector3(-3.2 + k * 1.6, 5.5 + sin(k * 1.4) * 0.35, 0.5),
-			Vector3(1.5, 0.95, 1.7),
-			0.55,
-			0.7
-		)
-	var dark_mat := b.mat("cave_dark", Color.WHITE, 1.0) as StandardMaterial3D
-	dark_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var void_col := Color(0.004, 0.004, 0.006)
-	kit.lathe(
-		dark,
-		Transform3D(Basis(Vector3.RIGHT, PI * 0.5).scaled(Vector3(1, 1, 1)), Vector3(0, 1.9, 0.25)),
-		[[0.0, 0.01, void_col], [0.05, 3.6, void_col], [0.9, 3.9, void_col]],
-		{"sides": 14}
-	)
-	return [[[st, kit.stone_mat()], [dark, dark_mat]]]
+	return _cave().mouth(place, elk)
 
 
 func _cairn() -> Array:
-	var st: SurfaceTool = kit.begin()
-	var wood: SurfaceTool = kit.begin()
-	for layer in range(6):
-		var n := 11 - layer * 2
-		var ring := 0.85 - layer * 0.15
-		for k in range(maxi(n, 1)):
-			var a := TAU * k / maxi(n, 1) + layer * 0.6
-			_stack(
-				st,
-				Vector3(cos(a) * ring, 0.1 + layer * 0.19, sin(a) * ring),
-				Vector3(0.27, 0.13, 0.22) * rng.randf_range(0.8, 1.25),
-				0.35
-			)
-	# Driftwood cross, lashed.
-	_pole(wood, Vector3(0, 0.6, 0), Vector3(0.08, 2.35, 0), 0.055, 0.04)
-	_pole(wood, Vector3(-0.42, 1.85, 0.03), Vector3(0.5, 1.92, -0.02), 0.045, 0.03)
-	return [[[st, kit.stone_mat()], [wood, kit.dead_mat()]], b._cyl(0.8, 1.2), Vector3(0, 0.6, 0)]
+	return _cave().cairn(place)
 
 
 func _standing_stone() -> Array:
-	var st: SurfaceTool = kit.begin()
-	var cuts: SurfaceTool = kit.begin()
-	var xf := Transform3D(
-		Basis(Vector3(0, 0, 1), 0.08) * Basis(Vector3.UP, 0.5), Vector3(0, -0.4, 0)
-	)
-	_slab(st, xf, Vector3(0.72, 2.8, 0.42), 0.32)
-	# Ogham: short strokes either side of one edge, read upward.
-	for k in range(19):
-		var y := 0.75 + k * 0.095
-		if k % 5 == 4:
-			continue
-		var side := -1.0 if (k / 5) % 2 else 1.0
-		var p := xf * Vector3(0.375, y, 0.215)
-		var q := xf * (Vector3(0.24, y, 0.235) if side < 0.0 else Vector3(0.39, y, 0.06))
-		kit.tube(cuts, [p, q], [0.014, 0.012], {"moss": -1.0, "sides": 3, "shade": 0.25})
-	for k in range(5):
-		var a := rng.randf() * TAU
-		_stack(st, Vector3(cos(a) * 0.6, 0.02, sin(a) * 0.6), Vector3(0.24, 0.13, 0.2), 0.5)
-	return [[[st, kit.stone_mat()], [cuts, kit.stone_mat()]], b._cyl(0.45, 2.0), Vector3(0, 1.0, 0)]
+	return _cave().ogham_stone()
 
 
 func _cross_slab() -> Array:
@@ -455,48 +490,15 @@ func _plashing() -> Array:
 
 
 func _station() -> Array:
-	road.rng.seed = rng.seed
-	return road.station(bool(entry.get("ruined", false)))
+	return _round().station(bool(entry.get("ruined", false)))
+
+
+func _round() -> RefCounted:
+	return WELL.new(b, b.dresser)
 
 
 func _holy_well() -> Array:
-	var st: SurfaceTool = kit.begin()
-	var cloth: SurfaceTool = kit.begin()
-	var glow: SurfaceTool = kit.begin()
-	for course in range(3):
-		for k in range(15):
-			var a := TAU * (k + course * 0.5) / 15.0
-			if course > 0 and k in [2, 3, 4]:
-				continue  # the worn gap where pilgrims kneel
-			_stack(
-				st,
-				Vector3(cos(a) * 1.8, 0.06 + course * 0.22, sin(a) * 1.8),
-				Vector3(0.45, 0.16, 0.33) * rng.randf_range(0.85, 1.15),
-				0.45
-			)
-	for k in range(5):  # kneeling flags
-		_stack(
-			st,
-			Vector3(-0.7 + rng.randf() * 0.4 + k * 0.42, 0.0, 2.45 + 0.3 * (k % 2)),
-			Vector3(0.36, 0.06, 0.3),
-			0.25
-		)
-	_stack(st, Vector3(2.7, 0.22, 1.0), Vector3(0.6, 0.42, 0.55), 0.35)  # bullaun
-	_stack(st, Vector3(2.7, 0.56, 1.0), Vector3(0.2, 0.05, 0.2), 0.0, 0.4)
-	_stack(st, Vector3(-1.7, 0.7, -1.2), Vector3(0.5, 0.95, 0.24), 0.5)  # leaning head stone
-	for k in range(9):  # white votive pebbles
-		var a := rng.randf_range(0.6, 2.2)
-		_stack(st, Vector3(cos(a) * 1.85, 0.6, sin(a) * 1.8), Vector3(0.05, 0.035, 0.05), -1.0, 2.1)
-	for k in range(4):
-		_rag(cloth, Vector3(-1.85 + k * 0.12, 1.2 - k * 0.08, -0.98), [WELD, WOOL, MADDER, WOAD][k])
-	works.rng.seed = rng.seed
-	works.well_house(st, glow, WELL_HOUSE)
-	return [
-		[[st, kit.stone_mat()], [cloth, kit.cloth_mat()], [glow, _candle_mat()]],
-		b._cyl(2.1, 0.8),
-		Vector3(0, 0.4, 0),
-		[[b._cyl(1.3, 2.0), WELL_HOUSE + Vector3(0, 1.0, 0)]]
-	]
+	return _round().holy_well(works, _candle_mat())
 
 
 func _rag(st: SurfaceTool, at: Vector3, col: Color) -> void:
@@ -518,118 +520,11 @@ func _rag(st: SurfaceTool, at: Vector3, col: Color) -> void:
 
 
 func _rag_tree() -> Array:
-	## A wind-bent hawthorn, near bare, hung with a village's prayers.
-	var wood: SurfaceTool = kit.begin()
-	var leaves: SurfaceTool = kit.begin()
-	var cloth: SurfaceTool = kit.begin()
-	var trunk := [
-		Vector3(0, -0.3, 0),
-		Vector3(0.12, 0.6, 0.05),
-		Vector3(-0.1, 1.2, 0.0),
-		Vector3(0.2, 1.8, -0.15),
-		Vector3(0.55, 2.3, -0.2)
-	]
-	kit.tube(
-		wood, trunk, [0.27, 0.19, 0.16, 0.13, 0.09], {"moss": 0.6, "moss_end": 0.1, "sides": 8}
-	)
-	var o := {
-		"heart": Vector3(0.4, 2.2, 0),
-		"tall": 4.0,
-		"wood": wood,
-		"cards": leaves,
-		"tints": [Color(0.2, 0.17, 0.11), Color(0.3, 0.13, 0.1)],
-		"leaves": 0.3,
-		"moss": 0.2
-	}
-	for k in range(7):
-		var a := TAU * k / 7.0 + rng.randf_range(-0.3, 0.3)
-		kit._limb(
-			o,
-			trunk[2 + k % 3],
-			Vector3(cos(a) + 0.3, rng.randf_range(0.25, 0.9), sin(a)).normalized(),
-			rng.randf_range(1.4, 2.1),
-			0.075,
-			2 if k % 2 else 1
-		)
-	var dyes := [WELD, MADDER, WOAD, WOOL, WOOL * 1.3]
-	for k in range(64):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.35, 1.75)
-		_rag(
-			cloth,
-			Vector3(cos(a) * r + 0.35, 2.75 - r * 0.32 + rng.randf_range(-0.35, 0.3), sin(a) * r),
-			dyes[k % 5]
-		)
-	return [
-		[
-			[wood, kit.log_mat()],
-			[leaves, kit.leaf_mat("frond_cards", 0.03, false, 0.85, 0.15)],
-			[cloth, kit.cloth_mat()]
-		],
-		b._cyl(0.3, 2.0),
-		Vector3(0, 1.0, 0)
-	]
+	return _round().rag_tree()
 
 
 func _thorn() -> Array:
-	## The Thorn Abbess's growth: canes as thick as a wrist heaving out of the
-	## ground, looping back in, tangled over a smothered stone, violet in bloom.
-	var wood: SurfaceTool = kit.begin()
-	var leaves: SurfaceTool = kit.begin()
-	var glow: SurfaceTool = kit.begin()
-	var st: SurfaceTool = kit.begin()
-	_stack(st, Vector3(0.2, 0.5, 0), Vector3(1.0, 1.1, 0.8), 0.5, 0.6)
-	for k in range(70):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.0, 2.3)
-		var start := Vector3(cos(a) * r, 0, sin(a) * r)
-		var big := k < 24
-		var heading := a + rng.randf_range(-1.6, 1.6)
-		var out := Vector3(cos(heading), 0, sin(heading))
-		var reach := rng.randf_range(2.0, 3.6) if big else rng.randf_range(1.0, 2.2)
-		kit.cane(
-			wood,
-			leaves,
-			glow,
-			start,
-			out,
-			reach,
-			rng.randf_range(0.07, 0.12) if big else rng.randf_range(0.025, 0.045)
-		)
-	for k in range(15):  # blooms massed at the heart
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * 1.9
-		kit.flower(
-			glow,
-			Vector3(cos(a) * r, rng.randf_range(0.5, 1.7) * (1.0 - r * 0.2), sin(a) * r),
-			rng.randf_range(0.07, 0.12)
-		)
-	return [
-		[
-			[wood, kit.thorn_mat()],
-			[leaves, kit.leaf_mat("frond_cards", 0.03, false, 0.85, 0.15)],
-			[glow, kit.bloom_mat()],
-			[st, kit.stone_mat()]
-		],
-		b._cyl(2.5, 2.0),
-		Vector3(0, 1.0, 0)
-	]
-
-
-func _ember_mat() -> Material:
-	return b.mat("ember_bed", Color(0.5, 0.12, 0.03), 1.0, Color(1.0, 0.32, 0.07), 3.0)
-
-
-func _char_mat() -> Material:
-	return kit.solid_mat(
-		"charred_wood",
-		{
-			"dark_color": Color(0.012, 0.011, 0.012),
-			"light_color": Color(0.07, 0.065, 0.065),
-			"grain": Vector2(14.0, 9.0),
-			"roughness": 0.75
-		}
-	)
+	return GLADE.new(b, b.dresser).thorn(entry)
 
 
 func _candle_mat() -> Material:
@@ -637,18 +532,7 @@ func _candle_mat() -> Material:
 
 
 func _charcoal_platform() -> Array:
-	works.rng.seed = rng.seed
-	var parts: Array = works.clamp_parts()
-	return [
-		[
-			[parts[0], kit.solid_mat("clamp_earth", works.CLAMP_EARTH)],
-			[parts[1], _char_mat()],
-			[parts[2], _ember_mat()],
-			[parts[3], kit.log_mat()]
-		],
-		b._cyl(2.0, 1.4),
-		Vector3(0, 0.6, 0)
-	]
+	return CAMPS.new(b, b.dresser).clamp()
 
 
 func _carcass() -> Array:
@@ -656,52 +540,43 @@ func _carcass() -> Array:
 
 
 func _cache() -> Array:
-	## A dead Kern's bundle: brat rolled and strapped, a targe, two darts.
-	var cloth: SurfaceTool = kit.begin()
-	var wood: SurfaceTool = kit.begin()
-	var strap := Color(0.1, 0.07, 0.05)
-	kit.lathe(
-		cloth,
-		Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(0.6, 0.26, 0)),
-		[
-			[0.0, 0.18, WOOL * 0.6],
-			[0.05, 0.26, WOOL * 0.8],
-			[0.3, 0.27, WOOL * 0.8],
-			[0.32, 0.23, strap],
-			[0.38, 0.23, strap],
-			[0.4, 0.27, WOOL * 0.8],
-			[0.8, 0.27, WOOL * 0.8],
-			[0.82, 0.23, strap],
-			[0.88, 0.23, strap],
-			[0.9, 0.27, WOOL * 0.8],
-			[1.15, 0.26, WOOL * 0.8],
-			[1.2, 0.16, WOOL * 0.5]
-		],
-		{"sides": 16}
-	)
-	kit.lathe(
-		cloth,
-		Transform3D(Basis(Vector3(1, 0, 0), 1.0), Vector3(0.1, 0.32, 0.42)),
-		[
-			[0.0, 0.38, strap],
-			[0.04, 0.38, Color(0.2, 0.14, 0.1)],
-			[0.06, 0.1, Color(0.24, 0.17, 0.12)],
-			[0.12, 0.07, Color(0.2, 0.2, 0.21)],
-			[0.14, 0.01, Color(0.26, 0.26, 0.27)]
-		],
-		{"sides": 22}
-	)
-	for k in range(2):
-		_pole(
-			wood,
-			Vector3(-0.9, 0.05 + k * 0.05, 0.55 + k * 0.12),
-			Vector3(0.7, 0.1, 0.85 - k * 0.2),
-			0.016,
-			0.012
-		)
-	return [
-		[[cloth, kit.cloth_mat()], [wood, kit.dead_mat()]], b._cyl(0.7, 0.8), Vector3(0, 0.4, 0)
-	]
+	## The dead Kern, head on his bundle, spear broken, Dusk fungus round him (PROPOSED for Story).
+	var glade: RefCounted = GLADE.new(b, b.dresser)
+	glade._start(entry["pos"][0], entry["pos"][1], 275)
+	var lies: Array = glade.place["kern_lies"]
+	var folk: SurfaceTool = kit.begin()
+	var pole: SurfaceTool = kit.begin()
+	var wool := Color(0.135, 0.11, 0.078)
+	var cloak := Transform3D(Basis.from_scale(Vector3(1.05, 1, 0.55)), Vector3(-0.35, 0, lies[1]))
+	var cloth := [[0.0, 0.95, wool * 0.25], [0.05, 0.8, wool * 0.4], [0.07, 0.01, wool * 0.4]]
+	kit.lathe(folk, cloak, cloth, {"sides": 26, "folds": 7, "fold": 0.16})
+	var down := Basis(Vector3.UP, PI * 0.5 + float(lies[2])) * (GLADE.ON_HIS_BACK as Basis)
+	var fallen := Transform3D(down.scaled(Vector3.ONE * 1.3), Vector3(lies[0], 0.2, lies[1]))
+	var look := {"hem": 0.6, "nod": 0.25, "hair": "brown", "beard": 0.0}
+	look["reach"] = [[-0.34, -0.3, 0], [0.5, 0.08, 0.08], [-0.36, -0.44, -0.02], [0.66, 0.16, 0.06]]
+	glade.kern(folk, fallen, look, 12)
+	var roll := []  # his bundle: a blanket rolled and strapped
+	for r: Array in glade.place["kern_roll"]:
+		roll.append([r[0], r[1], wool * r[2]])
+	kit.lathe(folk, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.6, 0.2, -0.4)), roll, {})
+	glade._spear(pole, pole, Vector3(-0.55, 0.06, 1.3), Vector3(0.75, 0.06, 1.0))
+	kit.tube(pole, [Vector3(-0.72, 0.05, 1.2), Vector3(-1.75, 0.05, 1.0)], [0.034, 0.03])
+	glade._targe(folk, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(-0.42, 0.2, 0.82)))
+	# Its light (the layout's own) stays; half the plants, and close about him.
+	for l: Dictionary in b.z["lights"]:
+		if Vector2(l["pos"][0], l["pos"][1]).distance_to(glade.home) < 3.0:
+			l.erase("source")
+	var clump := fungus_clump(rng)
+	var gills := clump.surface_get_material(0).duplicate() as StandardMaterial3D
+	gills.emission_energy_multiplier = 0.3
+	gills.albedo_color = Color(0.6, 0.6, 0.6)
+	var fungus: SurfaceTool = kit.begin()
+	for p: Array in glade.place["kern_fungus"]:
+		var grown := Basis(Vector3.UP, p[0] * 9.0) * float(p[2])
+		fungus.append_from(clump, 0, Transform3D(grown, Vector3(p[0], 0.0, p[1])))
+	var parts := [[folk, kit.cloth_mat()], [pole, kit.dead_mat()], [fungus, gills]]
+	var legs := [b._cyl(0.5, 0.6), GLADE.VIEW * Vector3(-1.0, 0.3, 0.3)]
+	return [glade._turned(parts), b._cyl(entry["block"], 1.2), Vector3(0, 0.5, 0), [legs]]
 
 
 func _windthrow() -> Array:
@@ -713,102 +588,7 @@ func _elk_signs() -> Array:
 
 
 func _campfire() -> Array:
-	## The Kerns' fire: ringed, fed, with a brushwood lean-to at its back.
-	var st: SurfaceTool = kit.begin()
-	var char: SurfaceTool = kit.begin()
-	var glow: SurfaceTool = kit.begin()
-	var wood: SurfaceTool = kit.begin()
-	var leaves: SurfaceTool = kit.begin()
-	var cloth: SurfaceTool = kit.begin()
-	for k in range(11):
-		var a := TAU * k / 11.0
-		_stack(
-			st,
-			Vector3(cos(a) * 0.85, 0.07, sin(a) * 0.85),
-			Vector3(0.23, 0.17, 0.2) * rng.randf_range(0.8, 1.2),
-			0.0,
-			0.6
-		)
-	for k in range(7):
-		var a := TAU * k / 7.0 + 0.3
-		kit.tube(
-			char,
-			[
-				Vector3(cos(a) * 0.72, 0.08, sin(a) * 0.72),
-				Vector3(cos(a + 0.4) * 0.05, 0.55 + 0.05 * k, sin(a + 0.4) * 0.05)
-			],
-			[0.075, 0.045],
-			{"sides": 6, "cap": true}
-		)
-	for k in range(30):
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * 0.55
-		_stack(glow, Vector3(cos(a) * r, 0.07, sin(a) * r), Vector3(0.09, 0.05, 0.08), 0.0)
-	# A brushwood bothy against the north-west bank, its mouth to the fire.
-	var to_fire := Vector3(1, 0, 1).normalized()
-	var side := Vector3(1, 0, -1).normalized()
-	var back := to_fire * -4.6
-	var front_top := back + to_fire * 1.2 + Vector3.UP * 1.75
-	var rear_top := back - to_fire * 1.4 + Vector3.UP * 1.25
-	_pole(wood, rear_top - to_fire * 0.2, front_top + to_fire * 0.25, 0.06, 0.05)
-	for way in [-1.0, 1.0]:
-		var slope: Vector3 = side * way
-		_pole(
-			wood,
-			front_top - Vector3.UP * 1.75 + slope * 1.25,
-			front_top + Vector3.UP * 0.18 - slope * 0.12,
-			0.05,
-			0.04
-		)
-		for k in range(9):
-			var top := front_top.lerp(rear_top, k / 8.0)
-			var low := Vector3(top.x, 0, top.z) + slope * lerpf(1.25, 1.0, k / 8.0)
-			_pole(wood, low, top, 0.035, 0.025)
-			for j in range(6):
-				var fall := (low - top).normalized()
-				var face: Vector3 = fall.cross(to_fire) * way
-				if face.y < 0.0:
-					face = -face
-				var tint: Color = kit.RUSSET[(j + k) % 4] * rng.randf_range(0.55, 0.95)
-				kit.card(
-					leaves,
-					top.lerp(low, j / 6.5) + face * (0.06 + 0.02 * (j % 2)),
-					(fall + to_fire * rng.randf_range(-0.4, 0.4)).normalized(),
-					to_fire,
-					{
-						"cell": kit.BRACKEN[(j + k) % 2],
-						"w": 0.6,
-						"h": 0.65,
-						"tint": tint,
-						"normal": (face + Vector3.UP).normalized()
-					}
-				)
-	for k in range(2):  # bedrolls, feet to the fire
-		var at := back + side * (-0.45 + k * 0.9) + to_fire * 1.9 + Vector3.UP * 0.13
-		var turn := Basis(Vector3.UP, -PI * 0.25) * Basis(Vector3(0, 0, 1), PI * 0.5)
-		kit.lathe(
-			cloth,
-			Transform3D(turn, at),
-			[
-				[0.0, 0.1, WOOL * 0.15],
-				[0.06, 0.19, WOOL * 0.22],
-				[1.2, 0.21, WOOL * 0.22],
-				[1.3, 0.1, WOOL * 0.15]
-			],
-			{"sides": 12, "folds": 4, "fold": 0.08, "rough": 0.2}
-		)
-	return [
-		[
-			[st, kit.stone_mat()],
-			[char, _char_mat()],
-			[glow, _ember_mat()],
-			[wood, kit.dead_mat()],
-			[leaves, kit.leaf_mat("frond_cards", 0.03, false, 0.85, 0.15)],
-			[cloth, kit.cloth_mat()]
-		],
-		b._cyl(0.9, 0.6),
-		Vector3(0, 0.3, 0)
-	]
+	return CAMPS.new(b, b.dresser).fire()
 
 
 func fungus_clump(dice: RandomNumberGenerator) -> Mesh:
