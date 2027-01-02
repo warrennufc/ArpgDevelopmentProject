@@ -87,7 +87,8 @@ func test_steps_in_a_clip_go_down_too_but_a_landing_does_not() -> void:
 	assert_almost_eq(levels[&"land"], 0.0, 0.01, str(levels))
 
 
-## Wood, snow and shingle answer differently underfoot, but none of them is a loud one.
+## Wood, snow and shingle answer differently underfoot, but none of them is a loud one,
+## walking or running: each gait has takes of its own.
 func test_every_ground_is_as_quiet_as_the_next() -> void:
 	var bridge := await _open()
 	var ground := OneGround.new()
@@ -98,21 +99,29 @@ func test_every_ground_is_as_quiet_as_the_next() -> void:
 		if String(key).begins_with("foot_"):
 			levels[key] = (bridge.world_audio._pools[key][-1] as AudioStreamPlayer3D).volume_db
 	bridge.sound_started.connect(hear)
-	var grounds := {}
 	var at := Vector3.ZERO
-	for surface: StringName in SurfaceProbe.SOUND_FOR:
-		grounds[SurfaceProbe.SOUND_FOR[surface]] = true
-		ground.surface = surface
-		at.x += 1.5  # a stride on, or it is a shuffle on the spot
-		bridge.on_foot_planted(int(at.x / 1.5) % 2, at)
-		await stage.seconds(0.4)
-	assert_eq(levels.size(), grounds.size(), str(levels))
-	var loudness := {}
-	for key: StringName in levels:
-		assert_almost_eq(levels[key], levels.values()[0], 0.01, str(levels))
-		assert_true(levels[key] <= STEPS.alone_db, "%s: %s" % [key, levels[key]])
-		loudness[bridge.sfx.rows[key]["lufs"]] = true
-	assert_eq(loudness.size(), 1, "recorded at one loudness: %s" % str(loudness))
+	for gait: String in ["walk", "run"]:
+		levels.clear()
+		var wanted := {}
+		for surface: StringName in SurfaceProbe.SOUND_FOR:
+			wanted[StringName("foot_%s_%s" % [SurfaceProbe.SOUND_FOR[surface], gait])] = true
+			ground.surface = surface
+			at.x += 1.5  # a stride on, or it is a shuffle on the spot
+			# The stage keeps him still, so the steps are told how fast he goes.
+			bridge.step_weight.running = gait == "run"
+			bridge.step_weight.speed = 6.0 if gait == "run" else 1.5
+			bridge.on_foot_planted(int(at.x / 1.5) % 2, at)
+			await stage.seconds(0.4)
+		var loudness := {}
+		for key: StringName in wanted:
+			assert_true(levels.has(key), "%s is not heard" % key)
+			if not levels.has(key):
+				continue
+			assert_almost_eq(levels[key], levels.values()[0], 0.01, str(levels))
+			assert_true(levels[key] <= STEPS.alone_db, "%s: %s" % [key, levels[key]])
+			loudness[bridge.sfx.rows[key]["lufs"]] = key
+		assert_eq(levels.size(), wanted.size(), "only the %s: %s" % [gait, levels])
+		assert_eq(loudness.size(), 1, "%s recorded at one loudness: %s" % [gait, loudness])
 
 
 class OneGround:
