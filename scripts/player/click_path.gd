@@ -14,6 +14,10 @@ const SAME := 0.1
 const OFF_MAP := 0.5
 ## Points this close to the line between their neighbours are no corners. Metres.
 const STRAIGHT := 0.01
+## Off the map with a wall before its nearest point, he looks this far round for a
+## point with none, in steps of a metre. Metres.
+const LOOK_ROUND := 4
+const LOOKS := 16
 
 ## He got no nearer, so he stands until something changes.
 var gave_up := false
@@ -36,13 +40,21 @@ var _reaches := true
 var _straight := false
 var _asked_for := Vector3.ZERO
 var _since_ask := 0.0
+## The last corner he passed, and where he headed from there.
 var _passed := Vector3.INF
+var _passed_to := Vector3.INF
+## Where the way ended that stopped short of the goal. The map may answer with
+## another end, just as near, at every ask.
+var _short_end := Vector3.INF
 
 ## Metres that were left when last looked, to count only his own steps.
 var _left := 0.0
 var _gain := 0.0
 var _least_gain := 0.0
 var _since_gain := 0.0
+## The same over twice the time, for a hero sent to and fro.
+var _net_gain := 0.0
+var _net_time := 0.0
 var _gave_up_at := Vector3.ZERO
 
 
@@ -54,6 +66,7 @@ func _init(hero: Player) -> void:
 func clear() -> void:
 	_way.clear()
 	_passed = Vector3.INF
+	_short_end = Vector3.INF
 	_straight = false
 	_count_afresh()
 
@@ -99,14 +112,26 @@ func walk(delta: float) -> bool:
 	if _since_ask >= _hero.path_ask_time - 0.001:
 		_ask()
 		_left = left()
-	_since_gain += delta
-	if _gain - _least_gain >= _hero.stuck_distance:
-		_least_gain = _gain
-		_since_gain = 0.0
-	elif _since_gain >= _hero.stuck_time - 0.001:
+	if _is_stuck(delta):
 		gave_up = true
 		_gave_up_at = _goal
 	return not gave_up
+
+
+## True when his steps bring him no nearer. The turn of a hero who still runs the
+## other way is forgiven once, and only if he then gains ground.
+func _is_stuck(delta: float) -> bool:
+	_since_gain += delta
+	_net_time += delta
+	if _gain - _least_gain >= _hero.stuck_distance:
+		_least_gain = _gain
+		_since_gain = 0.0
+	if _net_time >= _hero.stuck_time * 2.0 - 0.001:
+		if _gain - _net_gain < _hero.stuck_distance:
+			return true
+		_net_gain = _gain
+		_net_time = 0.0
+	return _since_gain >= _hero.stuck_time - 0.001
 
 
 ## Unit direction on the ground to the next corner or the end, ZERO once there.
@@ -139,16 +164,17 @@ func _ask() -> void:
 	var at := _hero.global_position
 	# A new order may begin far off the map. Later he only brushes along its edge.
 	var slack := _hero.corner_distance if _way.is_empty() else OFF_MAP
+	if _flat(_goal - _asked_for).length() > _hero.path_ask_moved:
+		_short_end = Vector3.INF
 	_asked_for = _goal
 	_since_ask = 0.0
 	_next = 1
 	_reaches = true
 	_straight = false
 	_way = PackedVector3Array([at, _goal])
-	var found := _from_map(at)
+	var found := _from_map(at, slack)
 	if found.size() >= 2:
-		_reaches = _flat(found[-1] - _goal).length() < SAME
-		if _reaches:
+		if _reaches and not _to_enemy:
 			found[-1] = _goal
 		if _flat(found[0] - at).length() > slack:
 			found.insert(0, at)
@@ -171,11 +197,51 @@ func _longest_held(at: Vector3) -> float:
 
 
 ## The map's way to the goal, by every corner. Empty without a live map.
-func _from_map(at: Vector3) -> PackedVector3Array:
+func _from_map(at: Vector3, slack: float) -> PackedVector3Array:
 	if not has_map(_hero, _goal):
 		return PackedVector3Array()
 	var map := _hero.get_world_3d().navigation_map
-	return NavigationServer3D.map_get_path(map, at, _goal, true)
+	var from := _way_onto(map, at, slack, _goal)
+	var to := _goal
+	if _to_enemy:
+		to = _way_onto(map, _point, _hero.corner_distance, at)
+	var found := NavigationServer3D.map_get_path(map, from, to, true)
+	_reaches = not found.is_empty() and _flat(found[-1] - to).length() < SAME
+	if _reaches or found.is_empty():
+		return found
+	if _short_end.is_finite():
+		var same_end := NavigationServer3D.map_get_path(map, from, _short_end, true)
+		if not same_end.is_empty() and _flat(same_end[-1] - _short_end).length() < SAME:
+			return same_end
+	_short_end = found[-1]
+	return found
+
+
+## The point of the map nearest to a spot. When the spot is farther off it than
+## slack and a wall stands between, the one without a wall nearest to toward.
+func _way_onto(map: RID, spot: Vector3, slack: float, toward: Vector3) -> Vector3:
+	var near := NavigationServer3D.map_get_closest_point(map, spot)
+	if _flat(near - spot).length() <= slack or _is_open(spot, near):
+		return near
+	for metres in range(1, LOOK_ROUND + 1):
+		var best := Vector3.INF
+		for i in LOOKS:
+			var there := spot + Vector3.RIGHT.rotated(Vector3.UP, TAU * i / LOOKS) * metres
+			if best.distance_to(toward) <= there.distance_to(toward):
+				continue
+			var on_map := NavigationServer3D.map_get_closest_point(map, there)
+			if _flat(on_map - there).length() < SAME and _is_open(spot, on_map):
+				best = on_map
+		if best.is_finite():
+			return best
+	return near
+
+
+## No wall between two spots on the ground, at chest height.
+func _is_open(from: Vector3, to: Vector3) -> bool:
+	var chest := Vector3.UP * MeleeChaser.CHEST
+	var look := PhysicsRayQueryParameters3D.create(from + chest, to + chest, MeleeChaser.WALLS)
+	return _hero.get_world_3d().direct_space_state.intersect_ray(look).is_empty()
 
 
 ## Puts the corners he is done with behind him.
@@ -184,10 +250,15 @@ func _step_on() -> void:
 	while _next < _way.size() - 1:
 		var corner := _way[_next]
 		var gap := _flat(corner - at).length()
-		var known := gap < LET_GO and _flat(corner - _passed).length() < SAME
+		var known := (
+			gap < LET_GO
+			and _flat(corner - _passed).length() < SAME
+			and _flat(_way[_next + 1] - _passed_to).length() < LET_GO
+		)
 		if gap >= _hero.corner_distance and not known and not _is_past(at, gap):
 			return
 		_passed = corner
+		_passed_to = _way[_next + 1]
 		_next += 1
 
 
@@ -216,6 +287,8 @@ func _count_afresh() -> void:
 	_gain = 0.0
 	_least_gain = 0.0
 	_since_gain = 0.0
+	_net_gain = 0.0
+	_net_time = 0.0
 
 
 ## Whether nothing stands right in front of him any more.
