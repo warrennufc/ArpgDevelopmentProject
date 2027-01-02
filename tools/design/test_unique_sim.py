@@ -290,6 +290,11 @@ class Effects(unittest.TestCase):
             other = bare - 1
             self.assertAlmostEqual(with_.victim(with_.targets[0], "basic", "physical"), 1 + other + more / 100)
 
+    def test_hauberk_s_numbers(self):
+        """The simulation has no single attacks to break off, so the limit is held here."""
+        self.assertEqual(uniques.UNIQUES["the_netmenders_hauberk"]["effect"],
+                         {"id": "drawn_in", "radius_m": 4, "to_m": 1.5, "bonus_taken_pct": 10, "seconds": 2, "breaks_attack_every_s": 6})
+
     def test_second_hits(self):
         for name, build, skill, times in (("brother_colls_cowl", "icebreaker", "hoar_ring", 2.0),
                                           ("the_glassblowers_wraps", "stormglass", "ball_of_starlight", 2.0),
