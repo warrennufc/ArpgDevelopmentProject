@@ -168,7 +168,7 @@ The price is that 38% of small hits light the edge instead of 47% (at 10% big hi
 
 Dust, shield sparks, flash, flinch and kick are not gore and always stay. Damage numbers (*On, Crits only, Off*) are their own setting.
 
-- **Reduced flashing.** No flash above 0.16, one pulse where there were two (Overload), the flash where a heavy blow bites at half strength, and the hero's edge at half strength.
+- **Reduced flashing** (not built yet: it comes with the settings, #27). No flash above 0.16, one pulse where there were two (Overload), the flash where a heavy blow bites at half strength, and the hero's edge at half strength.
 - **Camera shake**, 0 to 100%, scales every kick.
 
 ## What this changes elsewhere

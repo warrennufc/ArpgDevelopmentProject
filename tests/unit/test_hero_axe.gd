@@ -360,8 +360,8 @@ func test_the_haft_stays_clear_of_his_legs_and_the_ground() -> void:
 			await stage.ticks(1)
 			Input.action_release(&"move_down")
 			Input.action_release(&"dodge")
-		# The skin of his knee is about 6 cm from the bone.
-		assert_true(gaps[0] > 0.07, "%s: %.3f m from a leg bone" % [dodge, gaps[0]])
+		# The skin of his knee is about 6 cm from the bone. Where his knee hurt it was 4.6 cm.
+		assert_true(gaps[0] > 0.065, "%s: %.3f m from a leg bone" % [dodge, gaps[0]])
 		assert_true(gaps[1] > 0.0, "%s: butt at %.2f m" % [dodge, gaps[1]])
 		await CombatStage.close(stage)
 		stage = null

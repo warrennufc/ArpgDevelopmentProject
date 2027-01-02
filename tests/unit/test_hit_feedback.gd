@@ -156,6 +156,22 @@ func test_a_heavy_blow_flashes_where_it_bites() -> void:
 	assert_almost_eq(sizes[2], rest, 0.01)
 
 
+## Spec 0008, rule 9: only what comes apart bursts, and living people stay whole.
+func test_a_person_never_bursts() -> void:
+	await _open(60)
+	var chaser := stage.spawn(CHASER, Vector3(0, 0, -1.4)) as MeleeChaser
+	var far_too_much := chaser.health.max_life * 2.0
+	assert_true(HitFeedback.is_overkill(chaser, far_too_much), "a sluagh comes apart")
+	chaser.made_of = &"person"
+	assert_false(HitFeedback.is_overkill(chaser, far_too_much), "a person does not")
+
+
+func test_the_flash_is_drawn_under_the_red_circles() -> void:
+	await _open(60)
+	var paint := show.impact.multimesh.mesh.surface_get_material(0) as ShaderMaterial
+	assert_true(paint.render_priority < 0, "the rings start at 0")
+
+
 ## The red circle alone is half a warning: an oar that goes up beside the struck one must
 ## be seen too.
 func test_the_flash_does_not_hide_the_enemy_next_door() -> void:
