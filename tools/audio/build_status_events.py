@@ -35,7 +35,6 @@ from build_weapons import (
     LEAVES,
     PUNCH,
     TOWEL,
-    WETBREAK,
     WINGS,
     WOOD,
     band,
@@ -70,7 +69,7 @@ BREAK = "75-cc0-breaking-falling-hit-sfx/bfh1_%s.ogg"
 OBJECT = "100-cc0-sfx/%s.ogg"
 BANG = "25-cc0-bang-firework-sfx/%s.ogg"
 SNOW = "4-dry-snow-steps/snow_step_dry-%02d.flac"
-SHARED = (APPAREL, CRUNCH, FLARE, weapons.FIRE, LEAVES, PUNCH, TOWEL, WETBREAK, WINGS, WOOD, weapons.SPLATS[0][0])
+SHARED = (APPAREL, CRUNCH, FLARE, weapons.FIRE, LEAVES, PUNCH, TOWEL, WINGS, WOOD, weapons.SPLATS[0][0])
 
 # Ice is dry: pieces that ring like a bottle are left to Shatter, and only a few there.
 CHIPS = (ICE % "", ICE % "2", ICE % "4", *(BREAK % f"rock_falling_{n:02d}" for n in (4, 5, 9)), BREAK % "hit_05", BREAK % "hit_09")

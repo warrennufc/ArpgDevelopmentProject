@@ -214,7 +214,8 @@ kill layers still add.
 
 Spec 0008 (PR #246) decides when these happen; `HitFeedback` (#11) will start them. The
 sounds are ready and loaded, but **nothing in the game plays them yet**, because crits,
-dodge chance, blocking and bursting bodies are not rules in the game yet.
+dodge chance, blocking, bursting bodies, status effects (spec 0009) and the Barrier are not
+rules in the game yet.
 
 | Key | When | What it is |
 |---|---|---|
@@ -223,8 +224,57 @@ dodge chance, blocking and bursting bodies are not rules in the game yet.
 | `hero_dodged` | His Dodge chance saved him. Not for a Dash or Blink, which are silent here | A whisk of air past the ear |
 | `hero_blocked` | The targe stopped the blow | Board and iron. The attacker's own `blow` still plays |
 
-All but the crit are one call: `bridge.combat_audio.play(key, position)`. A kill has no
-layer of its own, because the enemy's death is its sound.
+These four go with any blow; all but the crit are one call:
+`bridge.combat_audio.play(key, position)`. A kill has no layer of its own, because the
+enemy's death is its sound.
+
+The other bursts and the big status moments have a sound each, four takes of it, by
+`tools/audio/build_status_events.py`. They play on the tick of the event, together with the
+weapon's hit, whose first 100 ms and middle range they leave alone.
+
+| Key | When | What it is, and its place beside the hit |
+|---|---|---|
+| `burst_fire` | Overkill by Fire | A low whump that opens behind the blow, then falling embers. Up to 60% of it is under 150 Hz |
+| `burst_frost` | Overkill by Frost | A dry crack, then ice raining on stone, from 2 kHz up |
+| `burst_lightning` | Overkill by Lightning | A snap and a clap, then a short, dirty buzz. The shortest burst |
+| `burst_chaos` | Overkill by Chaos | A wet gulp, the air drawn in, and a swarm of flies let go. No note in it |
+| `status_stagger` | The Stagger bar is full | A dull blow through body and harness, 150 Hz to 2.5 kHz; the harness comes 0.04 to 0.13 s later, when the hit has gone by |
+| `status_freeze` | Freeze begins | Ticks of ice that close faster and faster and lock after 0.19 to 0.32 s |
+| `status_shatter` | A heavy hit on a Frozen enemy | The biggest: a slab breaks, a sheet of ice bursts, pieces rain for over a second. The loudest hit in the game |
+| `status_overload` | Lightning on a burning enemy | Two claps and a low roll. The first clap is the event's tick, the second comes 86 to 94 ms later |
+| `status_ignite` | Ignite is lit, or spreads | A soft catch of flame and the first crackles |
+| `hero_barrier` | The Barrier takes a blow meant for him | Thick glass struck through cloth, without edge. In place of his `flinch` cry; the attacker's `blow` still plays |
+
+Who starts them, once the rules exist (`HitFeedback`, #11, from the `sound` field of its row
+in `hit_feedback.json`):
+
+- **The bursts:** `bridge.combat_audio.play_in_crowd(key, position)` at the body, *in place
+  of* the enemy's `death` and only when it really bursts (Gore setting, material).
+- **The status moments:** the same call at the enemy, on top of the weapon's hit.
+  `play_in_crowd()` and not `play()`, because one blow can set off several.
+- **The Barrier:** `bridge.combat_audio.play(&"hero_barrier", position)` at the hero.
+
+A burst, Shatter or Overload uses 2 voices at most, the other three 3. The levels are in
+[sfx-loudness.md](sfx-loudness.md) and PLACEHOLDER until someone listens (#103).
+
+- **One flash, two claps.** With reduced flashing Overload shows one pulse but still claps
+  twice. Whoever draws the second pulse should put it 0.09 s after the first (PROPOSED).
+- **The older stand-ins stay** for now: `SfxBank` has its own `shatter`, `overload`,
+  `stagger` and `freeze` for skills. Play one or the other for an event, never both.
+- A status sound is not a warning. It never plays through `MobVoices`.
+
+References, and the qualities matched. They are principles and real things, not recordings:
+
+| Family | References | Quality |
+|---|---|---|
+| Fire (burst, Ignite) | Petrol catching; a log collapsing in a hearth | The low push comes a moment after the light; embers tick down unevenly |
+| Frost (burst, Freeze, Shatter) | River ice giving way; gravel thrown on stone | Dry, without a bottle's ring; a crack first, many small pieces after |
+| Lightning (burst, Overload) | A Tesla coil; thunder close by | No rise at all, then a ragged tail; a near clap is short, the roll is what is far |
+| Chaos (burst) | A wasps' nest kicked open; breath sucked through teeth | Inward before outward; every wing at its own, wandering rate |
+| Stagger, Barrier | A man in harness shoved off balance; a shop window hit through a blanket | The body first, what it wears after; weight without an edge |
+
+Isometric action RPGs, Diablo III among them, show the principle behind all of them: a
+short, heavy start that says *hit*, then a tail that says *which kind*.
 
 `CombatSfx` reads the keys, takes and buses from `data/audio/combat_sfx.json`.
 

@@ -56,6 +56,8 @@ by `tests/unit/test_combat_sfx.gd`.
 | --- | --- | --- |
 | `impact_*` (sparth / axe and targe / skean, arrow, wand bolt; the staff bolt is -14.5) | -14 / -14.5 / -15 | Combat |
 | `burst_physical` / `hero_blocked` / `hit_crit` / `hero_dodged` | -14 / -15 / -15.5 / -20 | Combat |
+| `status_shatter` / `status_overload` / `burst_fire`, `_frost`, `_lightning`, `_chaos` | -12.5 / -13.5 / -14 | Combat |
+| `hero_barrier` / `status_stagger`, `status_freeze` / `status_ignite` | -15.5 / -16 / -17 | Combat |
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
