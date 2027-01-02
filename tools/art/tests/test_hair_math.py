@@ -60,6 +60,11 @@ class StrandTest(unittest.TestCase):
         self.assertTrue(np.allclose(middle[-1], [0.02, 0.0, 0.002]))
         self.assertTrue(np.allclose(np.abs(side), [0.0, 0.001, 0.0]))
 
+    def test_a_strand_hides_only_what_lies_under_it(self):
+        middle = np.array([[0.0, 0.0, 0.0], [0.01, 0.0, 0.0], [0.02, 0.0, 0.0]])
+        spots = np.array([[0.015, 0.0005, 0.0], [0.015, 0.002, 0.0], [0.03, 0.0, 0.0], [0.0, 0.0, 0.0]])
+        self.assertEqual(hm.under(spots, middle, 0.001).tolist(), [True, False, False, True])
+
 
 if __name__ == "__main__":
     unittest.main()
