@@ -10,8 +10,8 @@ const CHAIN_LINKS := 9
 const LINK := 0.13
 ## Iron falls like iron: pulled down harder than the world does, and braked as much harder,
 ## so it trails no further behind a run but hangs again at once (m/s^2, 1/s).
-const CHAIN_PULL := 24.0
-const CHAIN_DRAG := 3.5
+const CHAIN_PULL := 28.0
+const CHAIN_DRAG := 4.1
 ## See HangingChain.least_bend. This lets a link turn 74 degrees against the next.
 const CHAIN_BEND := 1.6
 ## What it can't pass through: the chest, and the forelegs from shoulder to hoof, as thick

@@ -254,7 +254,7 @@ func test_the_chain_never_balls_up_and_hangs_soon_after_the_strike() -> void:
 			var label := "%s at %d Hz" % [act, rate]
 			assert_true(tightest > 1.2, "%s: links come within %.2f of one" % [label, tightest])
 			assert_eq(inside, 0, label + ": points inside the forelegs")
-			assert_true(askew - head_up < 0.4, "%s: askew %.2f s on" % [label, askew - head_up])
+			assert_true(askew - head_up < 0.35, "%s: askew %.2f s on" % [label, askew - head_up])
 			course.free_creature()
 
 
