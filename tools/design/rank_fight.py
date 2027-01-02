@@ -48,7 +48,8 @@ RULES = {
     "traits": {"magic": {"1": 1, "2": 1, "3": 1, "4": 1}, "rare": {"1": 1, "2": 2, "3": 2, "4": 2}},
     "roles": {"magic": ("chaser", "ranged", "bruiser"), "rare": ("chaser", "ranged")},
     "size": {"normal": 1.0, "magic": 1.1, "rare": 1.25},
-    "warning_seconds": {"normal": 0.6, "magic": 0.6, "magic over the line": 0.7, "rare": 0.7},
+    "warning_seconds": {"normal": 0.6, "magic": 0.6, "magic over the line": 0.7, "magic, always": 0.7, "rare": 0.7},
+    "always warn longer": ("steeped", "overrunning"),  # also magic ones below the line
     # What a pair may do to a plain rare: seconds to kill, hurt a second, and both together (hurt in the whole fight).
     "limit": {"life": 1.6, "danger": 1.35, "threat": 1.75},
     "pack_won_pct": GAME["targets"]["hard_pack_moving_win_pct_min_by_mobs_hit"]["3"],  # at least, as doc 04 asks of hard packs
@@ -62,9 +63,10 @@ TRAITS = {
     "armoured": {"family": "hide", "act": 2, "roles": ("chaser", "bruiser"), "never": ("steeped", "ebbing", "galebound")},
     "nimble": {"family": "hide", "act": 1, "roles": ("chaser", "ranged"), "never": ()},
     "veiled": {"family": "hide", "act": 1, "roles": ("chaser", "ranged", "bruiser"), "never": ()},
-    "resistant": {"family": "hide", "act": 2, "roles": ("chaser", "ranged", "bruiser"), "never": ()},
+    "resistant": {"family": "hide", "act": 2, "roles": ("chaser", "ranged", "bruiser"), "never": ("steeped",)},
     "duskhide": {"family": "hide", "act": 3, "roles": ("chaser", "bruiser"), "never": ("galebound",)},
-    "steeped": {"family": "blow", "act": 2, "roles": ("chaser", "ranged", "bruiser"), "never": ("armoured", "overrunning")},
+    "steeped": {"family": "blow", "act": 2, "roles": ("chaser", "ranged", "bruiser"),
+                "never": ("armoured", "resistant", "overrunning")},
     "twice_falling": {"family": "blow", "act": 1, "roles": ("chaser", "ranged"), "never": ()},
     "ebbing": {"family": "way", "act": 1, "roles": ("chaser", "ranged", "bruiser"), "never": ("armoured",)},
     "galebound": {"family": "way", "act": 2, "roles": ("chaser", "ranged", "bruiser"),
@@ -72,16 +74,18 @@ TRAITS = {
     "overrunning": {"family": "way", "act": 3, "roles": ("chaser",), "never": ("steeped",)},
 }
 NUMBERS = {
+    "armour_hits": 4,  # skills README; skill_fight.py counts the same four
+    "resisted": {"warrior": (), "ranger": ("fire", "chaos"), "mage": ("fire", "frost", "lightning")},  # by class
     "veil_share": 0.30, "veil_after": 4.0,  # skills README
     "dark_from_m": 3.5, "dark_taken": 0.65,
     "flood_seconds": 5.0, "ebb_seconds": 3.0, "flood_taken": 0.6, "ebb_taken": 1.3, "flood_speed": 1.2, "ebb_speed": 0.8,
     "wind_seconds": 8.0, "wind_turn_seconds": 1.0, "into_wind_taken": 0.6,
-    "second_after": 0.7, "second_damage": 1.0,
+    "second_after": {"chaser": 0.7, "ranged": 0.9}, "second_damage": 1.0,
     "steeped_share": 0.5, "steeped_damage": 1.10, "chill_steps": 1, "element": {"2": "frost", "3": "chaos", "4": "lightning"},
     "run_speed": 5.5, "run_brake": 8.0, "open_seconds": 0.8,
 }
 ASSUMED = {
-    "in_the_dark": {"warrior": 0.05, "ranger": 0.4, "mage": 0.3},  # share of his hits from beyond the light
+    "in_the_dark": {"warrior": 0.05, "ranger": 0.4, "mage": 0.3},  # share of his hits from beyond dark_from_m
     "round_the_wind": {"warrior": 2.0, "ranger": 3.5, "mage": 3.0},  # seconds a moving hero needs to be on the good side
     "overrun_avoid_lost": {"warrior": 0.0, "ranger": 0.1, "mage": 0.1},  # swings he no longer avoids by keeping away
     "back_in_the_circle": {"warrior": 0.15, "ranger": 0.05, "mage": 0.05},  # he steps back in before the second blow
@@ -130,6 +134,25 @@ def hero(cls, act):
             "crit_damage": expected("crit_damage", level) / 100, "windup": attack["windup_seconds"] / speed, "time": time,
             "regen": d["life"] * (REGEN + expected("regen", level) / 100),
             "on_hit": d["life"] * expected("on_hit", level) / 100 * min(1, time * sim.ON_HIT_A_SECOND)}
+
+
+def basic_hit(cls, level):
+    """The average basic hit of the expected hero, bonuses in, skills and crits out."""
+    bonus = GAME["attributes"]["damage_pct_per_main_attribute"] * expected("attribute", level)
+    bonus += expected("spell", level) if cls == "mage" else 0
+    weapon = sum(GAME["basic_attacks"][cls]["damage"]) / 2 * expected("weapon", level)
+    return weapon * GAME["reference_hit"]["growth_per_level"] ** (level - 1) * (1 + bonus / 100)
+
+
+def armour(cls, level):
+    """Armor points of an Armoured enemy: fixed by the zone's level, never by what the hero really wears."""
+    return NUMBERS["armour_hits"] * basic_hit(cls, level)
+
+
+def armour_takes(cls, level, hit):
+    """Share an Armoured enemy takes off one Physical hit of this size (fundamentals 01)."""
+    rating, rules = armour(cls, level), GAME["defences"]
+    return rules["curve_cap_pct"] / 100 * rating / (rating + rules["armor_k_per_hit"] * hit)
 
 
 # --- The fight --------------------------------------------------------------------------------------
@@ -199,7 +222,7 @@ def fight(h, foes, rng, play="moves", hits=1, immortal=False):
             strike += period / (1 - 0.1 * on["frost"])
             continue
         second, mob["second"] = mob["second"], "twice_falling" in mob["traits"] and not mob["second"]
-        mob["next"] = now + (NUMBERS["second_after"] if mob["second"] else mob["every"])
+        mob["next"] = now + (NUMBERS["second_after"][mob["role"]] if mob["second"] else mob["every"])
         avoid = slams if mob["heavy"] else swings
         runs = "overrunning" in mob["traits"] and not stands and cls != "warrior"  # the Warrior stays beside it
         if runs:
@@ -208,7 +231,7 @@ def fight(h, foes, rng, play="moves", hits=1, immortal=False):
             avoid = 1 - ASSUMED["back_in_the_circle"][cls]
         mob["was_out"] = rng.random() < avoid
         if mob["was_out"]:
-            mob["next"] += NUMBERS["open_seconds"] if runs else 0
+            mob["next"] += NUMBERS["open_seconds"] if runs and not mob["second"] else 0  # it rests after its last blow
             continue
         meter += 0 if mob["heavy"] else d["dodge"]
         if meter >= 1:
@@ -259,8 +282,8 @@ def worth(cls, act, traits, trials=400, play="moves"):
 
 
 def empty(trait, cls):
-    """Resistant is an empty trait for a Warrior: no skill of his deals an element. He never meets it (rule 7)."""
-    return trait == "resistant" and cls == "warrior"
+    """Resistant is an almost empty trait for a Warrior: no skill of his deals an element. He never meets it (rule 7)."""
+    return trait == "resistant" and not NUMBERS["resisted"][cls]
 
 
 def allowed(a, b):
@@ -402,8 +425,10 @@ def trait_rows(trials=400):
     for trait, row in TRAITS.items():
         found = {(c, p): [worth(c, a, (trait,), trials, p) for a in ACTS[row["act"] - 1:]] for c in CLASSES
                  for p in ("moves", "stands")}
+        def unknown(cls, play):  # the model has no running up to him, so it can't tell what a runner does here
+            return trait == "overrunning" and (cls == "warrior" or play == "stands")
         rows.append([f"**{words(trait)}**", row["act"]] + [
-            " / ".join("not met" if empty(trait, c) else f"{sum(x[k] for x in found[c, p]) / len(found[c, p]):.2f}"
+            " / ".join("not met" if empty(trait, c) else "not modelled" if unknown(c, p) else f"{sum(x[k] for x in found[c, p]) / len(found[c, p]):.2f}"
                        for c in CLASSES)
             for k, p in (("life", "moves"), ("danger", "moves"), ("threat", "moves"), ("threat", "stands"))])
     return rows
@@ -480,7 +505,7 @@ def hardest_build_line():
 
 def sensitivity_rows(trials=400):
     """Each assumption, pushed both ways, and the trait it carries."""
-    cases = (("in_the_dark", "Share of his hits from beyond the light: half, twice", "duskhide", (0.5, 2)),
+    cases = (("in_the_dark", "Share of his hits from beyond 3.5 m: half, twice", "duskhide", (0.5, 2)),
              ("round_the_wind", "Time to get round the wind: half, twice", "galebound", (0.5, 2)),
              ("overrun_avoid_lost", "Swings a runner lands on ranged heroes: 0, 20 points more, not 10", "overrunning", (0, 2)),
              ("back_in_the_circle", "Steps back into the circle: never, 3 times as often", "twice_falling", (0, 3)))

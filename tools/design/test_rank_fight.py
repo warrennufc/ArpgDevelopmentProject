@@ -15,7 +15,7 @@ import rank_fight as ranks
 
 REACTION = 0.35  # an average player, spec 0007
 # Pairs refused for what they ask of the player, not for a limit (spec 0019, under the trait table).
-BY_HAND = {("duskhide", "galebound"), ("steeped", "overrunning")}
+BY_HAND = {("duskhide", "galebound"), ("resistant", "steeped"), ("steeped", "overrunning")}
 BLOCK = json.loads(re.search(r"```json\n(.*?)```", ranks.SPEC.read_text(), re.S).group(1))
 
 
@@ -84,6 +84,10 @@ class Rules(unittest.TestCase):
         self.assertEqual(BLOCK["roles"], {k: list(v) for k, v in ranks.RULES["roles"].items()})
         self.assertEqual(BLOCK["size"], {k: ranks.RULES["size"][k] for k in ("magic", "rare")})
         self.assertEqual(BLOCK["warning_seconds"]["rare"], ranks.RULES["warning_seconds"]["rare"])
+        self.assertEqual(BLOCK["warning_seconds"]["magic_always"],
+                         {name: ranks.RULES["warning_seconds"]["magic, always"] for name in ranks.RULES["always warn longer"]})
+        self.assertEqual(t["resistant"]["element_by_class"], {c: list(e) for c, e in n["resisted"].items()})
+        self.assertEqual(t["armoured"]["armor_in_basic_hits"], n["armour_hits"])
         self.assertEqual((t["veiled"]["veil_pct_of_life"] / 100, t["veiled"]["back_after_seconds"]),
                          (n["veil_share"], n["veil_after"]))
         self.assertEqual((t["duskhide"]["dark_from_m"], t["duskhide"]["taken"]), (n["dark_from_m"], n["dark_taken"]))
@@ -107,6 +111,18 @@ class Fairness(unittest.TestCase):
         self.assertEqual([ranks.over_the_line_from(*x) for x in (("chaser", "magic"), ("chaser", "rare"), ("ranged", "rare"))],
                          [40, 15, 50])
 
+    def test_armoured_takes_what_the_skill_pages_say(self):
+        for level in (8, 23, 53):
+            basic = ranks.basic_hit("warrior", level)
+            self.assertAlmostEqual(ranks.armour_takes("warrior", level, basic), 0.40)
+            self.assertAlmostEqual(ranks.armour_takes("warrior", level, 2.6 * basic), 0.21, delta=0.005)
+            self.assertLess(ranks.armour_takes("warrior", level, 1.5 * basic), 0.40, "a stronger hero loses less")
+
+    def test_resisted_elements_are_ones_his_class_has(self):
+        for cls, elements in ranks.NUMBERS["resisted"].items():
+            skills = {a["element"] for a in ranks.load()[cls]["acts"].values()}
+            self.assertEqual(set(elements), skills & {"fire", "frost", "lightning", "chaos"}, cls)
+
     def test_an_average_player_can_walk_out(self):
         self.assertAlmostEqual(ranks.walk_out(0.9), 0.28, delta=0.03)  # measured in the game, spec 0007
         size, warning = ranks.RULES["size"], ranks.RULES["warning_seconds"]
@@ -115,7 +131,9 @@ class Fairness(unittest.TestCase):
 
     def test_a_runner_s_slide_ends_before_its_blow_and_the_hero_is_faster(self):
         n = ranks.NUMBERS
-        self.assertLessEqual(n["run_speed"] / n["run_brake"], ranks.RULES["warning_seconds"]["rare"])
+        for rank in ("rare", "magic, always"):
+            self.assertLessEqual(n["run_speed"] / n["run_brake"], ranks.RULES["warning_seconds"][rank])
+        self.assertIn("overrunning", ranks.RULES["always warn longer"])
         self.assertAlmostEqual(n["run_speed"] ** 2 / 2 / n["run_brake"], 1.9, delta=0.02)
         self.assertLess(n["run_speed"], ranks.WALK["speed"])
         self.assertLess(ranks.WALK["speed"] * (1 - 0.1 * n["chill_steps"]), n["run_speed"], "why Steeped never overruns")
