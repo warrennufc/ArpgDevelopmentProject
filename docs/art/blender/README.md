@@ -228,6 +228,9 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
   skirt at the same depth, and black patches flickered inside it. The inside is darker, so the two don't run together. The mail
   below the belt has a dark inner side too (`backed`), or the ground shows through over the coat's upper edge.
 - **The coat under the mail** lies 2 cm further in and moves with the mail over it, or its edge comes through behind.
+- **No white specks.** The mail is 0.45 metal (the plates keep 0.95) and its barest rings are held near the rest (`calm` in
+  `mail_paint.py`), with the mail's mean kept. At 0.8 metal a strong light turned a back into white speckle; making it
+  rougher only spread that. `test_worn_hauberk.gd` holds both numbers.
 - **Tone.** The coat has to be over twice as light as the mail (0.12 linear), or the band under the mail that tells Plate
   apart is gone at game size. `mail_paint.py` prints the mean lightness of every material as it paints.
 - **Shoulder iron** moves with `ShoulderHalf` alone, so it never bends.
