@@ -266,7 +266,7 @@ shell_beds = [
     # break in her back, pale in the shade of the stern.
     [118.6, 91.6, 2.7], [120.8, 93.8, 2.8], [123.2, 95.6, 2.2],
     # Off the whales' carcasses and below the broken ship: weed and ribs' shade lay on the way.
-    [88.4, 73.9, 2.5], [220.3, 138.2, 3.0], [105.8, 87.6, 1.7],
+    [86.6, 72.4, 1.1], [88.0, 73.5, 1.5], [89.6, 75.2, 1.3], [220.3, 138.2, 3.0], [105.8, 87.6, 1.7],
 ]
 
 obstacles = []
