@@ -47,7 +47,7 @@ for creature in $creatures; do
       slow_* | run_death)
         view=close
         [ "$creature/$clip" = each_uisce/slow_gait ] && view=side
-        film slow "${who[@]}" --view="$view" --slow=0.3 --label="Slow_motion_30%,_PLACEHOLDER_body"
+        film slow "${who[@]}" --view="$view" --slow=0.3 --label="Slow_motion_30%"
         ffmpeg -loglevel error -y -framerate 60 -i "$work/slow/f%08d.png" "${encode[@]}" \
           "$out/${creature}_${clip}.mp4"
         rm -rf "$work/slow"

@@ -4,8 +4,8 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 
 | Sheet | Role | Legs | Status |
 | --- | --- | --- | --- |
-| [Shellback Crab](shellback-crab.md) | Bruiser | 8 + 2 claws | Motion first pass, body PLACEHOLDER |
-| [Each-uisce](each-uisce.md) | Elite chaser | 4 | Motion first pass, body PLACEHOLDER |
+| [Shellback Crab](shellback-crab.md) | Bruiser | 8 + 2 claws | Motion first pass, final body |
+| [Each-uisce](each-uisce.md) | Elite chaser | 4 | Motion first pass, final body |
 
 ## How it works
 
@@ -18,7 +18,7 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 | `keyed_move.gd`, `move_track.gd`, `move_player.gd` | Hand keys, stored in `data/animation/moves/`, added on top of the walk |
 | `hit_rules.gd` | How each role answers a hit |
 | `procedural_creature.gd` | The node. Poses a skeleton in `_process` |
-| `mobs/` | One script per creature: its extra bones and its PLACEHOLDER body |
+| `mobs/` | One script per creature: its extra bones and its body |
 
 **Rules the rig keeps**
 
@@ -79,7 +79,7 @@ The ground comes from one ray per foot on physics layer 1. For a terrain with it
 3. **Set the gait group.** Start from the crab (crawlers) or the each-uisce (hoofed animals). Stride and step height are ratios of leg length, so a creature twice the size needs no new numbers.
 4. **Set the role** and, for elites, `stagger_share` and `poise_regen_share`, both shares of maximum life.
 5. **Key the moves** as `data/animation/moves/<name>_<move>.tres`: `attack`, `death`, and `hit_light` + `hit_heavy` (fodder, bruiser) or `stagger` (elite). Values are offsets from the walking pose. Heavy wind-ups are at least 0.8 s, others 0.5 s. A hit peaks within 3 to 10 frames.
-6. **Add the script** in `mobs/`, extending `ProceduralCreature`, for what is not a leg: neck, tail, claws. When Art's skinned model arrives, only `_make_body` changes.
+6. **Add the script** in `mobs/`, extending `ProceduralCreature`, for what is not a leg: neck, tail, claws. When Art's skinned model arrives, only `_make_body` changes: `CreatureModel.dress()` (`mobs/creature_model.gd`) hangs a glb on the code-made bones by name. `tools/animation/dump_creature_rig.gd` writes those bones out to model on.
 7. **Add it to the tests** (`test_leg_rig.gd`, `test_procedural_creature.gd`, `test_creature_interrupts.gd`) and to `SHOTS` in `scripts/dev/mob_motion_stage.gd`.
 8. **Film it and look.** Game camera first, then close and slow:
 

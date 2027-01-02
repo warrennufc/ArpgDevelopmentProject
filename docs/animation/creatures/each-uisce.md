@@ -1,6 +1,6 @@
 # Each-uisce: motion sheet
 
-Act 1, folklore, elite chaser. The water-horse, bridled with a ship's anchor chain. Scene: `scenes/world/mobs/each_uisce.tscn`. **The body is a PLACEHOLDER blockout; Art owns the final model.**
+Act 1, folklore, elite chaser. The water-horse, bridled with a ship's anchor chain. Scene: `scenes/world/mobs/each_uisce.tscn`. The body is Art's model, see [The model](#the-model).
 
 ## Body plan
 
@@ -49,9 +49,37 @@ An elite: it shows **nothing** for a hit below its threshold, light or heavy. Wh
 
 ## Death
 
-Folklore breaks into its element. Fore legs fold, it rolls onto its side and hits the ground at 0.88 s. At 1.15 s the hide turns to seawater from the inside, bursts, and leaves a pool, kelp and the iron chain. Still at 3.4 s. The water is a PLACEHOLDER effect for VFX to replace.
+Folklore breaks into its element. Fore legs fold, it rolls onto its side and hits the ground at 0.88 s. At 1.15 s the hide turns to seawater from the inside, bursts, and leaves a pool, kelp and the iron chain. Still at 3.4 s. Jets of water leap from under the body for 0.6 s, drops and kelp fly out of it, the empty bridle and chain topple into a tangle on the ground (`drop_iron` in `each_uisce_flesh.gdshader`), and the pool keeps a thinning rim of foam and follows the ground (`water_break.gd`, `water_sheet.gdshader`, `water_pool.gdshader`).
+
+## The model
+
+One glb on the bones that `each_uisce.gd` makes, tied by bone name (`creature_model.gd`). Change it in the scripts, never by hand:
+
+```
+python3 docs/art/blender/creatures/build_each_uisce.py
+python3 docs/art/blender/unpack_textures.py assets/models/creatures/each_uisce/each_uisce.glb
+```
+
+| Part | Triangles |
+| --- | --- |
+| Hide: one sculpt of bones and muscles, thinned out | 8,600 |
+| Kelp: mane, forelock, tail, fetlocks | 1,408 |
+| Iron: bridle, 9 stud links, broken fluke | 3,288 |
+| Teeth and barnacles | 1,236 |
+| Eyes | 180 |
+| **All** | **14,712** |
+
+Two surfaces: the body (one 2048 colour and normal picture, one 1024 roughness and metal) and the eyes. The red channel of the last picture marks flesh, so the iron stays when the hide turns to water.
+
+**Matched against a real horse** ([withers, stifle, hock, pastern](https://en.wikipedia.org/wiki/Equine_anatomy)): 1.66 m at the withers with a dropped back and a high croup, hip point and hollow flank of a starved animal, flat-fronted knees, a hock with its point, a pastern at the slope of the hoof wall. **Against the sea:** acorn barnacles in knots ([Semibalanus](https://en.wikipedia.org/wiki/Semibalanus_balanoides)), a salt crust that dried along the back and ran down, torn blades of oarweed, a [stud-link anchor chain](https://en.wikipedia.org/wiki/Anchor). What no horse has: the face is bare bone, and the mouth runs back to under the eyes.
+
+Three values carry it at the game camera: near-black hide, pale back and skull, dull green kelp. Eyes are Dusk green. Nothing is orange.
 
 ## Known gaps
 
 - The channel charge and the chain hook that drags the hero are not made.
 - Mane strands are stiff; only the tail and chain swing.
+- The white flash of a hit does not know the kelp's torn ends: for 50 ms the cut-away strips show as whole blades.
+- The loose chain lies on one height, the ground under its end, so on a slope the other links can float or sink a little.
+- The chain swings across the skull at the blow.
+- In the Drowned Strand the skull reads only a little paler than the neck; the pale back and the eyes do most of the work there, and the legs sink into dark water.

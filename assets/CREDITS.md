@@ -34,5 +34,8 @@ List every asset that was not created for this project: file path, author, sourc
 | `assets/models/gear/riveted_coif_*` | `docs/art/blender/gear/build_coif.py` and `mail_paint.py`, original |
 | `assets/models/gear/riveted_hauberk_*` | `docs/art/blender/gear/build_hauberk.py`, `covers.py` and `mail_paint.py`, original |
 | `assets/models/gear/riveted_greaves_*` | `docs/art/blender/gear/build_greaves.py`, `covers.py` and `mail_paint.py`, original |
+| `assets/models/gear/riveted_gauntlets_*` | `docs/art/blender/gear/build_gauntlets.py`, `covers.py` and `mail_paint.py`, original |
+| `assets/models/creatures/shellback_crab/*` | `docs/art/blender/creatures/build_shellback_crab.py` and `loft_kit.py`, original |
+| `assets/models/creatures/each_uisce/*` | `docs/art/blender/creatures/build_each_uisce.py`, original |
 | `assets/characters/*.glb` | `docs/art/blender/` scripts (body, gear, `animate.py`), original |
 | `assets/models/weapons/sparth*` | Emberfall Art department | The two-handed axe of our Warrior kit, on its own; textures cut to the part it uses | made for this project |

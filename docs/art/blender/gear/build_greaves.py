@@ -29,7 +29,8 @@ from build_coif import Build, Hero, export, to_mesh  # noqa: E402
 from build_hauberk import neighbours, smooth, strongest  # noqa: E402
 
 NAME = "Riveted_Greaves"
-HOSE = (0.008, 0.004)  # how far above the knee the hose reaches, and how far off his skin it lies
+HOSE, HOSE_BEHIND = 0.030, 0.022  # how far above the knee the hose reaches in front, and behind
+HOSE_OFF = 0.004  # and how far off his trousers it lies
 TOP, TOP_BEHIND = 0.040, 0.062  # below the knee: the legging's upper edge in front, and behind, where the calf folds
 PAD = 0.010  # padding over the skin
 ROLL = 0.006  # how far its upper edge bulges, a stuffed roll the iron hangs on
@@ -37,12 +38,18 @@ AROUND, DOWN = 16, 6  # columns and rows of the legging
 IRON_TOP, IRON_SIDE = 0.052, 0.030  # the plate starts here below the knee, and this much lower at its sides
 IRON_LOW = (0.058, 0.040)  # and ends this far above the ankle: over the instep, and at its sides
 WRAP = 1.95  # how far round it reaches to each side, in radians
+CALF_WRAP = 0.84  # and the calf plate behind it
+CALF_TOP, CALF_SCOOP = 0.084, 0.016  # it starts here below the knee, and this much lower in its middle, where the calf folds
+CALF_LOW = 0.052  # and ends this far above the ankle
+CALF_RIDGE = 0.008
+CALF_TONE = 1.12  # so much lighter than the shin: from the game camera it hangs in the coat's shade
 OFF = 0.0055  # iron over what lies under it
 RIDGE = 0.012  # how far the keel down its middle stands out: one side of it catches the light
 BAND = 0.045  # the riveted strip along its lower edge
 STUD = 0.006
-STRAPS = (0.30, 0.68)  # where the two straps lie, as a share of the way down the plate
-STRAP = 0.030
+STRAPS = (0.28, 0.72)  # where the two straps lie, as a share of the way down the plate
+STRAP = 0.043
+BUCKLE = (2.45, 0.22)  # where on the strap the buckle sits, and half its width, in radians
 SOLE = 0.013  # how thick the shoe's sole looks: a darker edge that stands out a little
 WELT = 0.0025
 SLIM = (0.14, 0.10)  # how much narrower and lower than his old boot the shoe's toe is
@@ -75,6 +82,12 @@ class Leg:
     def way(self, a):
         """A direction: 0 ahead, a quarter turn to the outer side of the leg."""
         return np.array([math.sin(a), -math.cos(a), 0.0])
+
+    def reach_from(self, start, a):
+        """Metres from a point inside the leg to the outermost of his rags."""
+        way = Vector(self.way(a))
+        hit = self.tree.ray_cast(Vector(start) + way * 0.11, -way, 0.11)  # short of the other leg
+        return 0.11 - hit[3] if hit[0] else 0.0
 
     def reach(self, t, a):
         """Metres from the leg's axis to his skin, and to the outermost of his rags."""
@@ -119,7 +132,8 @@ class Legging:
     def at(self, t, a, lift=0.0):
         return self.leg.middle(t) + self.leg.way(a) * (self.read(self.out, t, a) + lift)
 
-    def build(self, build):
+    def build(self, build, hidden):
+        """HIDDEN tells which directions and depths are shut in behind iron: nothing is built there."""
         turns = np.arange(AROUND) * 2 * math.pi / AROUND + math.pi  # the picture is cut down the back
         low = self.leg.long - COLLAR + 0.02  # down into the shoe
         rows = []
@@ -128,9 +142,12 @@ class Legging:
         for share in np.linspace(0, 1, DOWN)[1:]:
             rows.append([self.at(self.top(a) + 0.023 + (low - self.top(a) - 0.023) * share, a) for a in turns])
         first, n = build.points(rows), AROUND
+        shut = [[i > 5 and hidden(self.leg.knee[2] - p[2], a) for a, p in zip(turns, row)] for i, row in enumerate(rows)]
         for i in range(len(rows) - 1):
             build.add([[first + i * n + j, first + i * n + (j + 1) % n, first + (i + 1) * n + (j + 1) % n,
-                        first + (i + 1) * n + j][::-1] for j in range(n)], "lining" if i == 0 else "pad")
+                        first + (i + 1) * n + j][::-1] for j in range(n)
+                       if not (shut[i][j] and shut[i][(j + 1) % n] and shut[i + 1][j] and shut[i + 1][(j + 1) % n])],
+                      "lining" if i == 0 else "pad")
         build.seam([first + i * n for i in range(len(rows))])
         build.seam([first + n + j for j in range(n)] + [first + n])
         return range(first, len(build.at))
@@ -140,30 +157,34 @@ class Plate:
     """The greave: one curved plate, rounder than the leg, with a low keel down its middle."""
 
     ROWS, COLUMNS = 24, 41
+    MIDDLE, WRAP, KEEL, OVER = 0.0, WRAP, RIDGE, 0.7  # which way it faces, its half width, and its keel's height and half width
 
     def __init__(self, legging, shoe):
         self.legging, self.leg = legging, legging.leg
-        turns = np.linspace(-WRAP, WRAP, self.COLUMNS)
+        turns = np.linspace(-self.WRAP, self.WRAP, self.COLUMNS)
         self.far = np.zeros((self.ROWS, self.COLUMNS))
         for i in range(self.ROWS):
             for j, a in enumerate(turns):
                 t = self.depth(i / (self.ROWS - 1), a)
-                self.far[i, j] = legging.read(legging.out, t, a)
+                self.far[i, j] = legging.read(legging.out, t, a + self.MIDDLE)
         under = self.far.copy()
         near = cKDTree(shoe)
         for i in range(self.ROWS):  # and clear of the shoe's collar
             for j, a in enumerate(turns):
                 t = self.depth(i / (self.ROWS - 1), a)
-                p = self.leg.middle(t) + self.leg.way(a) * under[i, j]
+                p = self.leg.middle(t) + self.way(a) * under[i, j]
                 found = shoe[near.query_ball_point(p, 0.022)]
                 if len(found):
-                    under[i, j] = max(under[i, j], ((found - self.leg.middle(t)) @ self.leg.way(a)).max())
+                    under[i, j] = max(under[i, j], ((found - self.leg.middle(t)) @ self.way(a)).max())
         even = ndimage.gaussian_filter(under, (3.0, 5.0), mode="nearest")
         short = ndimage.gaussian_filter(np.maximum(under - even, 0), (3.0, 5.0), mode="nearest")
         self.far = np.maximum(even + short * 1.5, under) + OFF
         self.far = ndimage.gaussian_filter(self.far, (1.5, 1.5), mode="nearest")
         self.far = np.maximum(self.far, under + OFF)  # evened out, its corners had sunk into the padding
-        self.far += RIDGE * np.clip(1 - np.abs(turns) / 0.7, 0, 1)[None]
+        self.far += self.KEEL * np.clip(1 - np.abs(turns) / self.OVER, 0, 1)[None]
+
+    def way(self, a):
+        return self.leg.way(a + self.MIDDLE)
 
     def depth(self, u, a):
         side = (abs(a) / WRAP) ** 2
@@ -171,10 +192,22 @@ class Plate:
         low = self.leg.long - IRON_LOW[0] + (IRON_LOW[0] - IRON_LOW[1]) * side
         return top + (low - top) * u
 
+    def share(self, t, a):
+        """How far down the plate a depth below the knee lies."""
+        top, low = self.depth(0, a), self.depth(1, a)
+        return (t - top) / (low - top)
+
+    def reach(self, u, a):
+        return ndimage.map_coordinates(self.far, [[u * (self.ROWS - 1)], [(a / self.WRAP + 1) / 2 * (self.COLUMNS - 1)]],
+                                       order=1, mode="nearest")[0]
+
     def at(self, u, a, lift=0.0):
-        r = ndimage.map_coordinates(self.far, [[u * (self.ROWS - 1)], [(a / WRAP + 1) / 2 * (self.COLUMNS - 1)]],
-                                    order=1, mode="nearest")[0]
-        return self.leg.middle(self.depth(u, a)) + self.leg.way(a) * (r + lift)
+        return self.leg.middle(self.depth(u, a)) + self.way(a) * (self.reach(u, a) + lift)
+
+    def over(self, t, a):
+        """Whether the plate lies well over this spot of the padding."""
+        a = (a - self.MIDDLE + math.pi) % (2 * math.pi) - math.pi
+        return abs(a) < self.WRAP - 0.05 and 0.06 < self.share(t, a) < 0.94
 
     def patch(self, build, us, turns, stuff, lift, foot):
         """A piece of the plate, its edges turned down to FOOT."""
@@ -187,58 +220,78 @@ class Plate:
                    for i in range(n - 1) for j in range(m - 1)
                    if i not in (0, n - 2) or j not in (0, m - 2)], stuff)  # at a corner three points are one
 
-    def stud(self, build, u, a, lift, size=STUD):
-        q, out = self.at(u, a, lift), self.leg.way(a)
-        side, up = np.cross([0, 0, 1.0], out), np.array([0, 0, 1.0])
-        ring = [q + (side * math.cos(b) + up * math.sin(b)) * size for b in np.arange(6) * math.pi / 3]
-        first = build.points(ring + [q + out * size * 0.6])
-        build.add([[first + i, first + (i + 1) % 6, first + 6] for i in range(6)], "stud")
-
     def build(self, build):
         keel = np.array([0.0, 0.3, 0.7, 1.1, 1.5, WRAP])  # more would be wasted, fewer and the padding's corners come through
         turns = np.r_[-keel[:0:-1], keel]
-        self.patch(build, np.linspace(0, 1, 5), turns, "iron", 0.0, -0.007)
         tall = self.depth(1, 0) - self.depth(0, 0)
-        self.patch(build, np.array([1 - BAND / tall, 1 - BAND / tall / 2, 1.012]), turns * 1.01, "strip", 0.0035, -0.003)
+        low = 1 - BAND / tall  # a row of its own points lies under the strip's edge, or the iron comes through the strip
+        self.patch(build, np.array([0, low * 0.4, low, 1]), turns, "iron", 0.0, -0.007)
+        self.patch(build, np.array([low, 1 - BAND / tall / 2, 1.012]), turns * 1.01, "strip", 0.0035, -0.003)
         for a in np.linspace(-0.87, 0.87, 7) * WRAP:
-            self.stud(build, 1 - BAND / tall / 2, a, 0.0035)
-        for share in STRAPS:
-            self.strap(build, share, tall)
+            stud(build, self.at(1 - BAND / tall / 2, a, 0.0035), self.way(a))
 
-    def strap(self, build, share, tall):
-        """Hide round the calf from one side of the plate to the other, riveted on, buckled on the outer side."""
-        half = STRAP / 2 / tall
-        back = np.arange(AROUND) * 2 * math.pi / AROUND  # over the padding's own corners, or it comes through
-        back = back[(back > WRAP + 0.1) & (back < 2 * math.pi - WRAP - 0.1)]
-        turns = np.r_[WRAP - 0.28, WRAP - 0.04, back, 2 * math.pi - WRAP + 0.04, 2 * math.pi - WRAP + 0.28]
-        rows = []
-        for w, lift in ((-1, -0.001), (-0.85, 0.0045), (0.85, 0.0045), (1, -0.001)):
-            row = []
-            for a in turns:
-                behind = a if a <= math.pi else a - 2 * math.pi
-                u = share + w * half
-                if abs(behind) <= WRAP:
-                    row.append(self.at(u, behind, lift + 0.001))
-                    continue
-                t = self.depth(u, WRAP)  # level round the calf, from iron down onto the padding
-                down = smooth(0.0, 0.35, abs(behind) - WRAP)
-                edge = np.linalg.norm(self.at(u, math.copysign(WRAP, behind)) - self.leg.middle(t))
-                r = edge * (1 - down) + self.legging.read(self.legging.out, t, a) * down
-                row.append(self.leg.middle(t) + self.leg.way(a) * (r + lift))
-            rows.append(row)
+
+class Calf(Plate):
+    """The plate behind, over the calf: held by the two straps alone, so it opens like a door for the leg."""
+
+    MIDDLE, WRAP, KEEL, OVER = math.pi, CALF_WRAP, CALF_RIDGE, CALF_WRAP
+    TURNS = np.array([-1, -0.5, 0.0, 0.5, 1]) * CALF_WRAP
+
+    def depth(self, u, a):
+        off = abs(a) / CALF_WRAP
+        top = CALF_TOP + CALF_SCOOP * (1 - off**2) + 0.010 * off**6
+        low = self.leg.long - CALF_LOW - 0.008 * off**4
+        return top + (low - top) * u
+
+    def build(self, build):
+        self.patch(build, np.linspace(0, 1, 4), self.TURNS, "iron", 0.0, -0.007)
+
+
+def stud(build, at, out, size=STUD):
+    side, up = np.cross([0, 0, 1.0], out), np.array([0, 0, 1.0])
+    ring = [at + (side * math.cos(b) + up * math.sin(b)) * size for b in np.arange(6) * math.pi / 3]
+    first = build.points(ring + [at + out * size * 0.6])
+    build.add([[first + i, first + (i + 1) % 6, first + 6] for i in range(6)], "stud")
+
+
+class Strap:
+    """Blackened hide from one side of the shin plate, over the calf plate, to the other; riveted to both, buckled behind."""
+
+    def __init__(self, plate, calf, share):
+        self.plate, self.calf, self.leg = plate, calf, plate.leg
+        self.depth = plate.depth(share, WRAP)  # level round the leg
+
+    def at(self, w, a, lift):
+        """W metres below its middle, A from the front round over the outer side."""
+        t = self.depth + w
+        front = a if a <= math.pi else a - 2 * math.pi
+        if abs(front) <= WRAP:
+            far = self.plate.reach(self.plate.share(t, front), front)
+        else:  # taut from the one plate's edge to the other's
+            behind = np.clip(a - math.pi, -CALF_WRAP, CALF_WRAP)
+            far = self.calf.reach(self.calf.share(t, behind), behind)
+            edge = self.plate.reach(self.plate.share(t, math.copysign(WRAP, front)), math.copysign(WRAP, front))
+            far += (edge - far) * np.clip((math.pi - CALF_WRAP - abs(front)) / (math.pi - CALF_WRAP - WRAP), 0, 1)
+        return self.leg.middle(t) + self.leg.way(a) * (far + lift)
+
+    def build(self, build):
+        half = STRAP / 2
+        turns = np.r_[WRAP - 0.28, WRAP - 0.04, math.pi + Calf.TURNS, 2 * math.pi - WRAP + 0.04, 2 * math.pi - WRAP + 0.28]
+        rows = [[self.at(w * half, a, lift) for a in turns] for w, lift in ((-1, 0.0), (-0.85, 0.006), (0.85, 0.006), (1, 0.0))]
         first, n = build.points(rows), len(turns)
         build.add([[first + i * n + j, first + (i + 1) * n + j, first + (i + 1) * n + j + 1, first + i * n + j + 1]
                    for i in range(3) for j in range(n - 1)], "strap")
-        self.stud(build, share, -WRAP + 0.2, 0.0045, 0.006)
-        self.buckle(build, share, WRAP - 0.21, half)
+        for a in (WRAP - 0.17, 2 * math.pi - WRAP + 0.17, math.pi + 0.6):
+            stud(build, self.at(0, a, 0.006), self.leg.way(a), 0.007)
+        self.buckle(build)
 
-    def buckle(self, build, u, a, half):
-        """A plain iron frame, a little taller than the strap, with its tongue."""
-        wide = 0.15
-        outer = [(-1.3, -1.0), (1.3, -1.0), (1.3, 1.0), (-1.3, 1.0)]
+    def buckle(self, build):
+        """A plain iron frame, a little taller than the strap."""
+        a, wide = BUCKLE
         rings = []
-        for size, lift in ((1.0, 0.002), (0.92, 0.0095), (0.62, 0.0095), (0.55, 0.003)):
-            rings.append([self.at(u + x * half * size, a + y * wide * size, lift) for x, y in outer])
+        for size, lift in ((1.0, 0.002), (0.92, 0.012), (0.58, 0.012), (0.52, 0.006)):
+            rings.append([self.at(x * STRAP / 2 * size, a + y * wide * size, lift)
+                          for x, y in ((-1.22, -1.0), (1.22, -1.0), (1.22, 1.0), (-1.22, 1.0))])
         first = build.points(rings)
         build.add([[first + i * 4 + j, first + i * 4 + (j + 1) % 4, first + (i + 1) * 4 + (j + 1) % 4,
                     first + (i + 1) * 4 + j] for i in range(3) for j in range(4)], "stud")
@@ -311,7 +364,7 @@ def shoe_of(legging):
 def thong(build, leg, at, faces):
     """A hide strap round the ankle under the iron, over the shoe: its points and the shoe's points they lie on."""
     tree = BVHTree.FromPolygons(at.tolist(), faces)
-    n, rows = 16, []
+    n, rows = 12, []
     for w, lift in ((-1, -0.001), (-0.8, 0.0055), (0.8, 0.0055), (1, -0.001)):
         for a in np.arange(n) * 2 * math.pi / n + math.pi:
             z = leg.ankle[2] + THONG[0] + THONG[1] * (0.5 + 0.5 * math.cos(a)) + w * 0.010
@@ -327,41 +380,42 @@ def thong(build, leg, at, faces):
     return range(first, len(build.at)), cKDTree(at).query(np.array(rows), k=3)[1]
 
 
-def hose(build, leg, legging):
-    """Close wool hose behind the knee: there one of his trouser legs is torn off above the boot."""
+def hose(build, leg):
+    """Close wool hose drawn up over the torn ends of his trousers, from inside the padding to over the knee."""
     n, rows = 14, []
-    def lift(a, k):  # in front his trousers lie right on the kneecap and are whole: there it stays inside his leg
-        behind = smooth(0.2, 0.55, 0.5 - 0.5 * math.cos(a))
-        return -0.022 + (HOSE[1] + 0.022) * behind if k < 4 else -0.022
-
-    for k, up in enumerate(np.linspace(-TOP_BEHIND - 0.03, HOSE[0], 5)):
+    turns = np.arange(n) * 2 * math.pi / n + math.pi
+    # its depth inside the boot, then its height over the knee as a share of its upper edge; and how far off it lies
+    for down, share, lift in ((0.045, 0, -0.016), (0.012, 0, -0.008), (0, 0.06, -0.001), (0, 0.38, 0), (0, 0.7, 0), (0, 0.97, -0.0015),
+                              (0, 1.0, -0.005), (0, 0.9, -0.012)):
         ring = []
-        for a in np.arange(n) * 2 * math.pi / n + math.pi:
-            start = leg.knee + [0, 0, up] + (leg.hip - leg.knee) * [1, 1, 0] * max(up, 0) / (leg.hip - leg.knee)[2]
-            if up < 0:
-                start = leg.middle(-up)
-            hit = leg.tree.ray_cast(Vector(start), Vector(leg.way(a)), 0.2)[3]
-            ring.append([start, hit or 0.0])
+        for a in turns:
+            behind = 0.5 - 0.5 * math.cos(a)
+            rim = -(TOP + (TOP_BEHIND - TOP) * behind**1.5)
+            up = rim - down + (HOSE + (HOSE_BEHIND - HOSE) * behind - rim) * share
+            start = leg.middle(-up) if up < 0 else leg.knee + (leg.hip - leg.knee) * up / (leg.hip - leg.knee)[2]
+            hits = [leg.reach_from(start + [0, 0, z], a) for z in (-0.008, 0.0, 0.008)]
+            ring.append((start, max(hits)))
         far = np.array([h for _, h in ring])
-        even = ndimage.gaussian_filter1d(far, 0.8, mode="wrap")
-        rows += [s + leg.way(a) * (max(f, e) / math.cos(math.pi / n) ** 0.5 + lift(a, k)) for (s, _), f, e, a in zip(
-            ring, far, even, np.arange(n) * 2 * math.pi / n + math.pi)]
-    first = build.points(rows)
-    for i in range(4):
+        far = np.maximum(far, ndimage.gaussian_filter1d(far, 0.8, mode="wrap")) + HOSE_OFF + lift
+        rows.append([s + leg.way(a) * f for (s, _), f, a in zip(ring, far, turns)])
+    first, m = build.points(rows), len(rows)
+    for i in range(m - 1):
         build.add([[first + i * n + j, first + i * n + (j + 1) % n, first + (i + 1) * n + (j + 1) % n,
                     first + (i + 1) * n + j] for j in range(n)], "hose")
-    build.seam([first + i * n for i in range(5)])
+    build.seam([first + i * n for i in range(m)])
     return range(first, len(build.at))
 
 
 def marks(leg, low):
     """For the painter: how light and how high the shoe is at its seams and sole, and the iron along its keel."""
     def draw(kind, at):
-        if kind == "iron":  # the keel is worn bare, and falls off to both sides
+        if kind == "iron":  # the keels are worn bare, and fall off to both sides
             t = leg.knee[2] - at[:, 2]
             off = np.abs(at[:, 0] - leg.knee[0] - (leg.ankle[0] - leg.knee[0]) * t / leg.long)
-            off = np.where(at[:, 1] < leg.knee[1], off, 1.0)
-            return 1 + 0.55 * np.exp(-((off / 0.005) ** 2)), 0.004 * np.clip(1 - off / 0.02, 0, 1)
+            back = at[:, 1] - leg.knee[1] - (leg.ankle[1] - leg.knee[1]) * t / leg.long
+            behind = np.arctan2(off, -back) > (math.pi - CALF_WRAP + WRAP) / 2
+            tone = np.where(behind, CALF_TONE, 1.0) * (1 + np.where(behind, 0.2, 0.55) * np.exp(-((off / 0.005) ** 2)))
+            return tone, np.where(behind, 0, 0.004 * np.clip(1 - off / 0.02, 0, 1))
         off, ahead = at[:, 0] - leg.ankle[0], leg.ankle[1] - at[:, 1]
         up = at[:, 2] - low
         sole = up < SOLE
@@ -452,18 +506,23 @@ if __name__ == "__main__":
             seen.setdefault(frozenset((f[i - 1], v)), set()).add(piece)
     build.seams |= {e for e, ks in seen.items() if len(ks) > 1}
     start = len(build.at)
-    legging.build(build)
-    Plate(legging, at).build(build)
+    plates = Plate(legging, at), Calf(legging, at)
+    legging.build(build, lambda t, a: any(p.over(t, a) for p in plates))
+    for plate in plates:
+        plate.build(build)
+    for share in STRAPS:
+        Strap(*plates, share).build(build)
     out = through(build, leg)
     assert out < 0.5, "the padding comes %.1f mm through the iron" % out
     rigid = range(start, len(build.at))
     ring, lies_on = thong(build, leg, at, faces)
     w = weights(hero, build, shoe, rigid)
-    for v in hose(build, leg, legging):  # as his trousers over it move, or it comes through them at a bent knee
-        t = (leg.knee[2] - build.at[v][2]) * leg.long / (leg.knee[2] - leg.ankle[2])
-        off = build.at[v] - leg.middle(t)
-        a = math.atan2(off[0], -off[1])
-        row = hero.weights_at(leg.middle(t) + leg.way(a) * leg.reach(t, a)[1])
+    for v in hose(build, leg):  # as his trousers under it move
+        row = hero.weights_at(build.at[v])
+        off = build.at[v] - leg.knee
+        rim = TOP + (TOP_BEHIND - TOP) * (0.5 + 0.5 * off[1] / math.hypot(off[0], off[1])) ** 1.5
+        still = 1 - smooth(-rim - 0.005, -rim + 0.03, off[2])  # but where it goes into the boot, as that does
+        row = row * (1 - still) + np.eye(len(row))[hero.names.index("LeftLowerLeg")] * still
         w = np.vstack([w, np.zeros((v + 1 - len(w), w.shape[1]))])
         w[v] = strongest(row[None])[0]
     w[list(ring)] = strongest(w[first + lies_on].mean(1))
@@ -473,7 +532,7 @@ if __name__ == "__main__":
     channel = np.column_stack([np.arctan2(off[:, 0], -off[:, 1]) / (2 * math.pi) * 12, np.full(len(points), 12)])
     mail_paint.paint(ob, kinds, NAME.lower(), (leg.ankle[2] + 0.16, 0.2), along=channel,
                      marks=marks(leg, low))
-    ob["boot_top"] = [TOP, TOP_BEHIND]  # covers.py leaves out his old boots and trouser ends below this
+    ob["boot_top"] = [-HOSE, -HOSE_BEHIND]  # covers.py leaves out his old boots and trouser ends below this
     mirrored(ob)
     export(target)
     ob.data.calc_loop_triangles()
