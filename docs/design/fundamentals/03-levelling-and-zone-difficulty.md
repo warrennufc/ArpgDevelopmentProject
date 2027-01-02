@@ -49,13 +49,13 @@ The story takes 7,720 kills: 1,420 in Act 1, then 2,100 in each later act. From 
 
 ### Five levels under or over
 
-A level 30 zone, with an average hero for each level (`expected_hero`). The target is a normal chaser with 590 life that hits for 38.4. "Hits to die" is an average, with full life at the start.
+A level 30 zone, with an average hero for each level (`expected_hero`). The target is a normal chaser with 621 life that hits for 38.4. "Hits to die" is an average, with full life at the start.
 
 | Hero level | Kill time with skills | Hit before defences, of life | Hits to die: Warrior / Ranger / Mage | Kills to level |
 | --- | --- | --- | --- | --- |
 | 25 (5 under) | 3.2 s | 11.6% | 13.1 / 11.1 / 10.6 | 115 |
-| 30 (on level) | 2.6 s | 9.3% | 17.2 / 14.5 / 13.1 | 140 |
-| 35 (5 over) | 2.0 s | 7.4% | 22.9 / 19.2 / 16.3 | 243 |
+| 30 (on level) | 2.5 s | 9.3% | 17.2 / 14.5 / 13.1 | 140 |
+| 35 (5 over) | 1.9 s | 7.4% | 22.9 / 19.2 / 16.3 | 243 |
 
 - **5 under is hard but fair.** Fights take about a quarter longer and you die in about a fifth fewer hits. You level a little faster.
 - **5 over is comfortable.** Fights are about a fifth shorter and you survive 24 to 33% more hits. Each level needs about 75% more kills, so it pays to move on.
@@ -65,19 +65,19 @@ Kill time is the Warrior's (0.85 s swing). The Mage column counts one full barri
 
 ## Mob life and damage
 
-Mob life = 80 x 1.04^(level - 1) x (1 + 5.8% per level from 1 to 23, then + 2.15% per level to 60). Mob hit = 10 x 1.04^(level - 1) x (1 + 0.8% per level after 1). The extra slopes match the power heroes gain from gear, crit, speed and skills. Life climbs faster until level 23, because that is when gear slots and the skill trees (#152) fill in. Until 28 December 2026 it was 5% to level 30 and 2% after. The average hero worked out from real gear is strongest for his level around 15 to 23, so mobs there have 7 to 8% more life now; from level 30 on they are within 1% of the old line. About 2% of it answers the crit and life regen he now finds on gear (#323, #324).
+Mob life = 80 x 1.04^(level - 1) x (1 + 6.15% per level from 1 to 23, then + 1.94% per level to 60). Mob hit = 10 x 1.04^(level - 1) x (1 + 0.8% per level after 1). The extra slopes match the power heroes gain from gear, crit, speed and skills. Life climbs faster until level 23, because that is when gear slots and the skill trees (#152) fill in. Until 28 December 2026 it was 5% to level 30 and 2% after. The average hero worked out from real gear is strongest for his level around 15 to 23, so mobs there got 7 to 8% more life. On 2 January 2027 the early slope rose from 5.8% to 6.15%, because the axe lands sooner and the act 2 Warrior stood on his kill time floor ([doc 04](04-balance-targets.md), risk 11); the late slope fell from 2.15% to 1.94%, so level 60 stays at 2,485. Against the line of before 28 December that is 9 to 12% more life from level 15 to 23, and within 2% from level 30 on.
 
 **Normal rank, life / damage per hit:**
 
 | Role | Level 1 | Level 15 | Level 30 | Level 45 | Level 60 |
 | --- | --- | --- | --- | --- | --- |
-| Swarmer | 32 / 5.0 | 100 / 9.6 | 242 / 19.2 | 494 / 38.0 | 994 / 74.4 |
-| Chaser | 80 / 10.0 | 251 / 19.3 | 605 / 38.4 | 1,235 / 75.9 | 2,485 / 148.9 |
-| Ranged | 64 / 8.0 | 201 / 15.4 | 484 / 30.7 | 988 / 60.7 | 1,988 / 119.1 |
-| Bruiser | 200 / 20.0 | 628 / 38.5 | 1,513 / 76.8 | 3,088 / 151.9 | 6,214 / 297.8 |
-| Boss | 2,000 / 25.0 | 6,276 / 48.1 | 15,135 / 96.1 | 30,880 / 189.8 | 62,137 / 372.2 |
+| Swarmer | 32 / 5.0 | 103 / 9.6 | 248 / 19.2 | 500 / 38.0 | 994 / 74.4 |
+| Chaser | 80 / 10.0 | 258 / 19.3 | 621 / 38.4 | 1,249 / 75.9 | 2,485 / 148.9 |
+| Ranged | 64 / 8.0 | 206 / 15.4 | 497 / 30.7 | 999 / 60.7 | 1,988 / 119.1 |
+| Bruiser | 200 / 20.0 | 645 / 38.5 | 1,552 / 76.8 | 3,123 / 151.9 | 6,212 / 297.8 |
+| Boss | 2,000 / 25.0 | 6,445 / 48.1 | 15,523 / 96.1 | 31,226 / 189.8 | 62,122 / 372.2 |
 
-**Rank multiplies that:** magic x2 life and x1.15 damage; rare x5 life and x1.35 damage. **Example:** a level 30 rare chaser has 605.4 x 5 = 3,027 life and hits for 38.4 x 1.35 = 51.9. (Table values are rounded; the maths is not.)
+**Rank multiplies that:** magic x2 life and x1.15 damage; rare x5 life and x1.35 damage. **Example:** a level 30 rare chaser has 620.9 x 5 = 3,105 life and hits for 38.4 x 1.35 = 51.9. (Table values are rounded; the maths is not.)
 
 ## Telegraph check
 

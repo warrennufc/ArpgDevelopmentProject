@@ -35,9 +35,9 @@ For the build that leads with the tree, level 60, average gear. 100 is the mean 
 
 **The two agree, because #149 took its row from these trees.** So the match shows that both pages describe the same hero, not that the numbers are right. Only the Warrior at level 1 is outside ±15% (1.54 against 1.3), because Momentum starts at once.
 
-A hero climbs in a curve: one skill at level 1, four by level 10, five with a capstone at 30. After that the bar is full, and points add variety more than damage. #149's mob life follows a similar curve, +5.8% a level to 23 and then +2.15% to 60.
+A hero climbs in a curve: one skill at level 1, four by level 10, five with a capstone at 30. After that the bar is full, and points add variety more than damage. #149's mob life follows a similar curve, +6.15% a level to 23 and then +1.94% to 60.
 
-**Kill times.** All twelve builds are inside #149's bands in all four acts, for mobs and bosses, with no exceptions left. The means are 2.7 to 2.8 s a mob and 78 to 84 s a boss. The boss takes 85% of every damage type. #149 also ran its own simulation with these values and reports that all its targets hold; it uses the average rotation, not the single trees.
+**Kill times.** All twelve builds are inside #149's bands in all four acts, for mobs and bosses, with no exceptions left. The means are 2.7 to 2.9 s a mob and 79 to 85 s a boss. The boss takes 85% of every damage type. #149 also ran its own simulation with these values and reports that all its targets hold; it uses the average rotation, not the single trees.
 
 ## What the numbers say
 
@@ -52,7 +52,7 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
 
 ## Targets missed
 
-1. **Only if Mage gear is not halved (#155):** Mage 115 on level 60 bosses (limit 110). Packs are just inside (114 of 115), and one Mage build kills act 2 mobs too quickly.
+1. **Only if Mage gear is not halved (#155):** Mage 115 on level 60 bosses (limit 110). Packs are just inside (114 of 115).
 2. **Skill budget at level 1** for the Warrior: 1.54 against 1.3, 18% over.
 3. **Kill times by act:** none missed any more.
 4. **Level 1 kill times:** 2.2 s with the Sparth and 4.2 s with wand + focus, against 2.5 to 4 s.
@@ -64,21 +64,21 @@ A hero climbs in a curve: one skill at level 1, four by level 10, five with a ca
    - The level 60 figures are for Physical hits, the harshest case. Range, Blink and Freeze are not in them, so the Mage is safer than they say.
 7. **Single trees, not covered by a target:** Reaper's 124 and Stormglass's 117 on packs, against 84 for Bulwark and 83 for Icebreaker. Stormglass is at 129 with Mage gear not halved. Hunter's level 10 pack is 76.
 8. **Level 100** misses the class targets (Mage 119). #149 parks levels 61 to 100, and so do we.
-9. **Fighting without moving wins.** Every build beats the usual pack in every act from one spot, with 23% life or more left (#149, risk 9). It takes 5 to 9 chasers in act 1 and 5 to 8 in act 4 to kill the hero. Pack size is the lever, not these trees: M approved harder packs on 26 December, and #149 builds them (6 or 7 attackers, two of them bruisers). They [punish standing still](#the-harder-pack).
+9. **Fighting without moving wins.** Every build beats the usual pack in every act from one spot, with 23% life or more left (#149, risk 9). It takes 5 to 8 chasers in act 1 and in act 4 to kill the hero. Pack size is the lever, not these trees: M approved harder packs on 26 December, and #149 builds them (6 or 7 attackers, two of them bruisers). They [punish standing still](#the-harder-pack).
 10. **The harder pack, #149's targets for each build.**
-    - *Standing still:* met since 29 December: no build wins more than the 10% allowed. Gatekeeper is the highest, with 6% in act 3 and 7% in act 4. It had 14% and 18% once regen and life on hit from gear were counted. Two things carried it, and both changed (PROPOSED): Paid in Iron heals 0.3 / 0.4 / 0.5% of life a block instead of 0.6 / 0.8 / 1.0%, and The Last Gate's blow is 500% SP instead of 600%. Moving, Gatekeeper still wins 98% or more.
-    - *Moving, three hit at most:* met everywhere; the lowest are Lane Warden and Powder and Wire in act 1, with 88%. (The target was 90% until 27 December; #207 says why it moved.)
-    - *Clumsy:* met in 46 of 48 cases. Lane Warden and Powder and Wire in act 1 have 64% against 65%. Powder and Wire had 68% until the bruisers of a harder pack got 10% more life. Left open on purpose: 1,000 fights are good to about 1.5 points, so both are on the line and not clearly under it. The fixes tried on 29 December either did nothing (Piercing Shot at the most its budget allows, 235%) or overshot (its cooldown at 5 s lifted this to 75% but put the skill 24% over budget, made one Hunter build kill act 2 mobs too quickly and dropped Saboteur under 85% of the strongest tree at level 30).
+    - *Standing still:* met since 29 December: no build wins more than the 10% allowed. Gatekeeper is the highest, with 6% in act 3 and 8% in act 4. It had 14% and 18% once regen and life on hit from gear were counted. Two things carried it, and both changed (PROPOSED): Paid in Iron heals 0.3 / 0.4 / 0.5% of life a block instead of 0.6 / 0.8 / 1.0%, and The Last Gate's blow is 500% SP instead of 600%. Moving, Gatekeeper still wins 98% or more.
+    - *Moving, three hit at most:* met everywhere; the lowest is Lane Warden in act 1, with 88%. (The target was 90% until 27 December; #207 says why it moved.)
+    - *Clumsy:* met in 47 of 48 cases. Lane Warden in act 1 has 64% against 65%; Powder and Wire has 66% there. Left open on purpose: 1,000 fights are good to about 1.5 points, so it is on the line and not clearly under it. The fixes tried on 29 December either did nothing (Piercing Shot at the most its budget allows, 235%) or overshot (its cooldown at 5 s lifted this to 75% but put the skill 24% over budget, made one Hunter build kill act 2 mobs too quickly and dropped Saboteur under 85% of the strongest tree at level 30).
     - Moving with two hit at most is met everywhere.
 
 ## The harder pack
 
 M's decision of 26 December: standing still must be punished. #149's `hard_pack` was tested there with one average hero per class. Here it meets the twelve builds, with their real kill order, defences, heals, buffs and capstones.
 
-1. **It works.** From one spot, no build without a targe wins more than 3% of its fights in any act (Icebreaker in act 4; most win none).
-2. **Gatekeeper comes closest,** with 6% in act 3 and 7% in act 4, inside the limit since Paid in Iron and The Last Gate were lowered on 29 December (with the targe's old Armor it would be 11 and 17%). With every hit in front, as in a doorway, Gatekeeper wins 68% in act 4. A shield should shine there, so a zone should not put every harder pack behind a door.
-3. **Moving wins with every class.** Averaged over a class's four builds and act by act, the Warrior wins 98 to 99%, the Mage 97 to 99% and the Ranger 91 to 95%.
-4. **The Ranger has the least room.** Slams ignore Dodge (M's decision), so the two bruisers skip the Ranger's only defence, and with the capstone on cooldown 1 of 16 Ranger cases misses the goal instead of none. Act 1 is the weak spot, for the Hunter and the Saboteur: packs before level 30.
+1. **It works.** From one spot, no build without a targe wins more than 4% of its fights in any act (Icebreaker in act 4; most win none).
+2. **Gatekeeper comes closest,** with 6% in act 3 and 8% in act 4, inside the limit since Paid in Iron and The Last Gate were lowered on 29 December (with the targe's old Armor it would be 11 and 19%). With every hit in front, as in a doorway, Gatekeeper wins 67% in act 4. A shield should shine there, so a zone should not put every harder pack behind a door.
+3. **Moving wins with every class.** Averaged over a class's four builds and act by act, the Warrior wins 98 to 99%, the Mage 96 to 100% and the Ranger 92 to 95%.
+4. **The Ranger has the least room.** Slams ignore Dodge (M's decision), so the two bruisers skip the Ranger's only defence, and with the capstone on cooldown 2 of 16 Ranger cases miss the goal instead of none (Powder and Wire in act 3 drops to 76%). Act 1 is the weak spot, for the Hunter and the Saboteur: packs before level 30.
 
 **PROPOSED: change no number yet.** The Ranger's result rests on one guess, that a moving hero avoids 70% of ordinary swings. At 60%, 6 of 16 cases miss. The first measurements are kinder: with the axe and a dodge, a scripted average player avoids about 69% of three chasers' blows and 82% of seven (spec 0007). The bow cannot be measured until it is playable. If the 70% holds, raise the Hunter's early pack damage first, and leave the bruisers and Dodge alone.
 
@@ -178,11 +178,11 @@ With a tree, Block matters more than Armor. But Block is what a targe is for, an
 | Rotation ÷ basic attack, level 100: 2.6 ±15% (#149) | met | mean 2.58; mage 2.95 |  |
 | Level 1 mob, core and basics: 2.5 to 4 s | **missed** | 2.2 to 4.2 s |  |
 | Act 1 normal mob: 2.4 to 3.5 s (#149) | met | 2.6 to 3.2 s, 12 of 12 builds inside | 2.6 to 3.0 s, 12 of 12 builds inside |
-| Act 1 boss: 60 to 120 s (#149) | met | 77 to 94 s, 12 of 12 builds inside | 77 to 87 s, 12 of 12 builds inside |
-| Act 2 normal mob: 2.4 to 3.5 s (#149) | met | 2.4 to 3.2 s, 12 of 12 builds inside | 2.3 to 2.9 s, 11 of 12 builds inside, **missed** |
-| Act 2 boss: 60 to 120 s (#149) | met | 71 to 95 s, 12 of 12 builds inside | 68 to 87 s, 12 of 12 builds inside |
-| Act 3 normal mob: 2.2 to 3.2 s (#149) | met | 2.5 to 3.1 s, 12 of 12 builds inside | 2.4 to 3.1 s, 12 of 12 builds inside |
-| Act 3 boss: 60 to 120 s (#149) | met | 74 to 90 s, 12 of 12 builds inside | 71 to 90 s, 12 of 12 builds inside |
+| Act 1 boss: 60 to 120 s (#149) | met | 79 to 95 s, 12 of 12 builds inside | 79 to 88 s, 12 of 12 builds inside |
+| Act 2 normal mob: 2.4 to 3.5 s (#149) | met | 2.5 to 3.3 s, 12 of 12 builds inside | 2.4 to 3.0 s, 12 of 12 builds inside |
+| Act 2 boss: 60 to 120 s (#149) | met | 74 to 97 s, 12 of 12 builds inside | 70 to 91 s, 12 of 12 builds inside |
+| Act 3 normal mob: 2.2 to 3.2 s (#149) | met | 2.5 to 3.1 s, 12 of 12 builds inside | 2.5 to 3.1 s, 12 of 12 builds inside |
+| Act 3 boss: 60 to 120 s (#149) | met | 75 to 91 s, 12 of 12 builds inside | 72 to 91 s, 12 of 12 builds inside |
 | Act 4 normal mob: 2 to 3 s (#149) | met | 2.4 to 3.0 s, 12 of 12 builds inside | 2.1 to 3.0 s, 12 of 12 builds inside |
 | Act 4 boss: 60 to 150 s (#149) | met | 72 to 87 s, 12 of 12 builds inside | 63 to 87 s, 12 of 12 builds inside |
 | Pack of 5, level 10: 5 to 15 s | **missed** | Muster 4.3 s, lane_warden 9.9 s |  |
@@ -193,11 +193,11 @@ With a tree, Block matters more than Armor. But Block is what a targe is for, an
 | Hits survived, great gear, with tree and bar, no targe: within 1.6 times | **missed** | 1.72 (Muster 47, long_burn 27, Physical); 1.45 on the other mix |  |
 | Hits survived, great gear, with tree and bar, targe builds too: within 2.3 times | met | 2.27 (Shield and Drum 62, long_burn 27, Physical); 1.51 on the other mix |  |
 | Hits survived, average gear alone, off-hands included, middle of every act: within 1.4 times (#149) | met | 1.38, 1.33, 1.23, 1.20 in acts 1 to 4 |  |
-| Fighting the usual pack without moving loses (#149, risk 9) | **missed** | 48 of 48 cases win; it takes 5 to 9 chasers in act 1, 5 to 8 in act 4 |  |
+| Fighting the usual pack without moving loses (#149, risk 9) | **missed** | 48 of 48 cases win; it takes 5 to 8 chasers in act 1, 5 to 8 in act 4 |  |
 | Harder pack won while moving, 3 hit at most: at least 85% (#149) | met | lane_warden act 1 88%; 0 of 48 cases below |  |
 | Harder pack won while moving, 2 hit at most: at least 50% (#149) | met | powder_and_wire act 3 76%; 0 of 48 cases below |  |
-| Harder pack won while clumsy, 3 hit at most: at least 65% (#149) | **missed** | powder_and_wire act 1 64%; 2 of 48 cases below |  |
-| Harder pack won standing still: 10% at most (#149) | met | Gatekeeper act 4 7%; 0 of 48 cases above |  |
+| Harder pack won while clumsy, 3 hit at most: at least 65% (#149) | **missed** | lane_warden act 1 64%; 1 of 48 cases below |  |
+| Harder pack won standing still: 10% at most (#149) | met | Gatekeeper act 4 8%; 0 of 48 cases above |  |
 
 ### Boss damage per second, 100 = mean of the three classes
 
@@ -311,21 +311,21 @@ Running: life ÷ damage per second, the way #149's quick column counts. Fresh: e
 
 | Build | Act 1, level 8 | Act 2, level 23 | Act 3, level 38 | Act 4, level 53 | 60, great gear: mob / pack / boss |
 | --- | --- | --- | --- | --- | --- |
-| Gatekeeper | 2.7 / 2.4 / 9.7 / 81 | 2.8 / 3.8 / 7.5 / 82 | 2.9 / 3.7 / 7.7 / 84 | 3.0 / 3.3 / 6.7 / 87 | 0.7 / 4.9 / 58 |
-| Reaper | 2.7 / 2.9 / 5.1 / 80 | 2.7 / 3.3 / 4.9 / 79 | 2.6 / 3.1 / 4.8 / 76 | 2.7 / 2.7 / 4.0 / 82 | 1.3 / 2.6 / 54 |
-| Muster | 2.6 / 1.0 / 4.3 / 77 | 2.7 / 1.0 / 4.8 / 78 | 2.5 / 1.8 / 5.3 / 74 | 2.8 / 2.8 / 5.7 / 81 | 1.6 / 2.9 / 51 |
-| Shield and Drum | 2.7 / 2.4 / 9.4 / 78 | 2.8 / 3.8 / 7.7 / 84 | 2.7 / 1.4 / 5.7 / 78 | 2.6 / 1.4 / 5.6 / 75 | 0.7 / 4.9 / 52 |
-| lane_warden | 2.7 / 2.4 / 7.9 / 80 | 2.4 / 2.8 / 7.3 / 72 | 2.5 / 3.0 / 4.0 / 74 | 2.5 / 2.3 / 3.2 / 72 | 2.3 / 2.3 / 46 |
-| in_and_out | 2.7 / 1.9 / 7.8 / 79 | 2.4 / 2.1 / 8.6 / 71 | 2.8 / 3.3 / 8.3 / 83 | 2.7 / 2.6 / 6.5 / 80 | 1.7 / 4.5 / 51 |
-| powder_and_wire | 2.8 / 2.4 / 6.0 / 84 | 2.9 / 2.4 / 6.5 / 87 | 3.1 / 3.2 / 7.9 / 90 | 2.6 / 2.4 / 7.3 / 77 | 2.3 / 3.6 / 47 |
-| bog_thief | 2.6 / 2.5 / 5.3 / 78 | 2.6 / 2.4 / 5.6 / 75 | 2.6 / 2.6 / 5.5 / 78 | 2.7 / 2.6 / 6.1 / 79 | 2.1 / 4.0 / 51 |
-| long_burn | 3.2 / 3.5 / 8.0 / 93 | 3.2 / 3.3 / 7.3 / 95 | 2.7 / 3.8 / 8.0 / 80 | 2.4 / 3.1 / 7.8 / 72 | 1.8 / 5.4 / 46 |
-| icebreaker | 3.2 / 2.8 / 9.7 / 94 | 2.6 / 2.7 / 9.2 / 76 | 2.9 / 3.1 / 9.3 / 85 | 2.6 / 3.1 / 9.1 / 78 | 1.6 / 5.4 / 49 |
-| stormglass | 3.1 / 1.9 / 7.1 / 92 | 2.7 / 1.8 / 4.9 / 78 | 2.9 / 2.6 / 5.6 / 85 | 2.7 / 2.6 / 5.8 / 78 | 1.5 / 3.6 / 49 |
-| flint_and_steel | 3.0 / 3.1 / 8.0 / 89 | 2.7 / 2.8 / 5.4 / 80 | 2.8 / 2.8 / 6.1 / 81 | 2.6 / 2.1 / 5.5 / 75 | 1.5 / 5.3 / 47 |
-| **Mean** | **2.8 / 2.4 / 7.4 / 84** | **2.7 / 2.7 / 6.6 / 80** | **2.7 / 2.9 / 6.5 / 81** | **2.7 / 2.6 / 6.1 / 78** |  |
+| Gatekeeper | 2.8 / 2.4 / 9.7 / 82 | 2.9 / 3.8 / 7.5 / 85 | 2.9 / 3.7 / 7.8 / 84 | 3.0 / 3.3 / 6.7 / 87 | 0.7 / 4.9 / 58 |
+| Reaper | 2.8 / 2.9 / 5.1 / 82 | 2.8 / 3.3 / 4.9 / 82 | 2.6 / 3.1 / 4.8 / 77 | 2.8 / 2.7 / 4.0 / 83 | 1.3 / 2.6 / 54 |
+| Muster | 2.6 / 2.0 / 5.1 / 79 | 2.8 / 1.9 / 5.5 / 81 | 2.5 / 1.8 / 5.3 / 75 | 2.8 / 2.8 / 5.7 / 81 | 1.6 / 2.9 / 51 |
+| Shield and Drum | 2.7 / 2.4 / 9.4 / 80 | 2.9 / 3.8 / 7.7 / 86 | 2.7 / 1.4 / 5.7 / 79 | 2.6 / 1.4 / 5.6 / 78 | 0.7 / 4.9 / 52 |
+| lane_warden | 2.7 / 2.4 / 7.9 / 81 | 2.5 / 2.8 / 7.3 / 74 | 2.6 / 3.0 / 4.0 / 76 | 2.5 / 2.3 / 3.2 / 72 | 2.3 / 2.3 / 46 |
+| in_and_out | 2.7 / 1.9 / 8.2 / 80 | 2.5 / 2.1 / 8.6 / 74 | 2.9 / 3.3 / 8.3 / 84 | 2.7 / 2.6 / 6.5 / 81 | 1.7 / 4.5 / 51 |
+| powder_and_wire | 2.9 / 2.4 / 6.0 / 86 | 3.0 / 2.4 / 6.5 / 91 | 3.1 / 3.2 / 7.9 / 91 | 2.6 / 2.6 / 7.3 / 77 | 2.3 / 3.6 / 47 |
+| bog_thief | 2.7 / 2.5 / 5.3 / 79 | 2.7 / 2.4 / 5.6 / 78 | 2.7 / 2.6 / 5.5 / 79 | 2.7 / 2.6 / 6.1 / 79 | 2.1 / 4.0 / 51 |
+| long_burn | 3.2 / 3.5 / 8.9 / 95 | 3.3 / 3.3 / 7.3 / 97 | 2.8 / 3.8 / 8.0 / 81 | 2.4 / 3.1 / 7.8 / 72 | 1.8 / 5.4 / 46 |
+| icebreaker | 3.2 / 2.8 / 9.7 / 95 | 2.7 / 3.3 / 9.2 / 79 | 2.9 / 3.2 / 9.3 / 86 | 2.6 / 3.1 / 9.1 / 78 | 1.6 / 5.4 / 49 |
+| stormglass | 3.2 / 2.3 / 7.1 / 93 | 2.8 / 2.1 / 5.2 / 81 | 2.9 / 3.0 / 6.1 / 86 | 2.7 / 2.6 / 5.8 / 78 | 1.5 / 3.6 / 49 |
+| flint_and_steel | 3.1 / 3.1 / 8.0 / 90 | 2.8 / 2.8 / 5.8 / 82 | 2.8 / 2.8 / 6.1 / 82 | 2.6 / 2.1 / 5.5 / 76 | 1.5 / 5.3 / 47 |
+| **Mean** | **2.9 / 2.5 / 7.5 / 85** | **2.8 / 2.8 / 6.8 / 83** | **2.8 / 2.9 / 6.6 / 82** | **2.7 / 2.6 / 6.1 / 79** |  |
 | #149 band | 2.4 to 3.5 / / / 60 to 120 | 2.4 to 3.5 / / / 60 to 120 | 2.2 to 3.2 / / / 60 to 120 | 2 to 3 / / / 60 to 150 |  |
-| Mean with Mage gear not halved | 2.8 / / / 81; inside: 12 and 12 of 12 | 2.6 / / / 77; inside: 11 and 12 of 12 | 2.6 / / / 77; inside: 12 and 12 of 12 | 2.6 / / / 75; inside: 12 and 12 of 12 |  |
+| Mean with Mage gear not halved | 2.8 / / / 83; inside: 12 and 12 of 12 | 2.7 / / / 80; inside: 12 and 12 of 12 | 2.7 / / / 78; inside: 12 and 12 of 12 | 2.6 / / / 75; inside: 12 and 12 of 12 |  |
 
 ### Group attacks: seconds between skills that hit two or more
 
@@ -352,12 +352,12 @@ Life ÷ (Skill Power × the average hero's attribute and spell damage bonus), be
 
 | Weapon | SP, level 1 | Level 1 | Level 10 | Level 20 | Level 30 | Level 45 | Level 60 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| sparth | 18.0 | 444% | 597% | 701% | 897% | 896% | 1129% |
-| axe_targe | 17.1 | 469% | 631% | 740% | 947% | 946% | 1191% |
-| bow | 15.6 | 513% | 689% | 809% | 1035% | 1034% | 1302% |
-| skeans | 14.4 | 556% | 747% | 876% | 1122% | 1120% | 1411% |
-| staff | 13.2 | 566% | 747% | 851% | 1071% | 1051% | 1296% |
-| wand_focus | 10.3 | 727% | 958% | 1092% | 1374% | 1348% | 1662% |
+| sparth | 18.0 | 444% | 610% | 723% | 920% | 906% | 1128% |
+| axe_targe | 17.1 | 469% | 644% | 764% | 972% | 957% | 1191% |
+| bow | 15.6 | 513% | 704% | 835% | 1062% | 1045% | 1302% |
+| skeans | 14.4 | 556% | 762% | 904% | 1151% | 1133% | 1410% |
+| staff | 13.2 | 566% | 762% | 878% | 1099% | 1062% | 1296% |
+| wand_focus | 10.3 | 727% | 978% | 1126% | 1410% | 1363% | 1662% |
 
 ### Chaser hits survived, level 60: gear alone / with its tree and bar
 
@@ -415,37 +415,37 @@ Chasers in reach from the start, each swinging every 1.6 s until it dies. Averag
 
 | Build | Act 1, level 8, usual 3 | Act 2, level 23, usual 3.25 | Act 3, level 38, usual 3.5 | Act 4, level 53, usual 4 |
 | --- | --- | --- | --- | --- |
-| Gatekeeper | 69%, 7 | 70%, 7 | 61%, 7 | 59%, 7 |
-| Reaper | 68%, 7 | 65%, 8 | 65%, 8 | 69%, 8 |
-| Muster | 86%, 9 | 88%, 8 | 63%, 7 | 55%, 7 |
+| Gatekeeper | 69%, 7 | 70%, 7 | 60%, 7 | 59%, 7 |
+| Reaper | 67%, 7 | 63%, 8 | 65%, 8 | 69%, 8 |
+| Muster | 78%, 8 | 80%, 8 | 63%, 7 | 55%, 7 |
 | Shield and Drum | 68%, 6 | 70%, 7 | 67%, 8 | 66%, 8 |
-| lane_warden | 59%, 6 | 73%, 6 | 62%, 7 | 64%, 8 |
+| lane_warden | 57%, 5 | 73%, 6 | 62%, 7 | 64%, 8 |
 | in_and_out | 70%, 6 | 70%, 6 | 56%, 6 | 52%, 7 |
-| powder_and_wire | 69%, 6 | 70%, 7 | 48%, 6 | 52%, 6 |
-| bog_thief | 71%, 7 | 72%, 7 | 57%, 6 | 51%, 7 |
-| long_burn | 56%, 5 | 59%, 5 | 35%, 5 | 23%, 5 |
-| icebreaker | 59%, 5 | 66%, 5 | 50%, 5 | 38%, 5 |
-| stormglass | 94%, 6 | 98%, 7 | 73%, 7 | 65%, 7 |
-| flint_and_steel | 74%, 5 | 92%, 7 | 78%, 7 | 63%, 7 |
+| powder_and_wire | 68%, 6 | 68%, 6 | 47%, 6 | 52%, 6 |
+| bog_thief | 71%, 7 | 72%, 7 | 56%, 6 | 51%, 7 |
+| long_burn | 52%, 5 | 59%, 5 | 35%, 5 | 23%, 5 |
+| icebreaker | 59%, 5 | 62%, 5 | 46%, 5 | 37%, 5 |
+| stormglass | 94%, 6 | 95%, 7 | 69%, 6 | 64%, 7 |
+| flint_and_steel | 74%, 5 | 92%, 7 | 73%, 6 | 58%, 6 |
 
 ### The harder pack: fights won standing still / moving, 3 hit at most (life left) / moving, 2 at most / clumsy, 3 at most
 
-#149's `hard_pack`, two of them bruisers with 10% more life, 1000 fights a cell. Standing, a skill hits as many as its table says. The moving hero is #149's: attacks 70% of the time, avoids 80% of slams (clumsy 70%) and 50% (Warrior) or 70% of other swings. Life left counts a loss as 0. #149 lets every attack hit three; here three is the most, and a shot still hits one.
+#149's `hard_pack`, two of them bruisers with 5% more life, 1000 fights a cell. Standing, a skill hits as many as its table says. The moving hero is #149's: attacks 70% of the time, avoids 80% of slams (clumsy 70%) and 50% (Warrior) or 70% of other swings. Life left counts a loss as 0. #149 lets every attack hit three; here three is the most, and a shot still hits one.
 
 | Build | Act 1, level 8, 6 attackers | Act 2, level 23, 7 attackers | Act 3, level 38, 7 attackers | Act 4, level 53, 7 attackers |
 | --- | --- | --- | --- | --- |
-| Gatekeeper | 1% / 100% (71%) / 100% / 97% | 0% / 98% (61%) / 94% / 93% | 6% / 100% (73%) / 99% / 98% | 7% / 100% (72%) / 98% / 96% |
-| Reaper | 0% / 97% (54%) / 96% / 88% | 0% / 96% (51%) / 83% / 82% | 0% / 95% (51%) / 88% / 83% | 0% / 92% (43%) / 80% / 77% |
-| Muster | 0% / 100% (67%) / 99% / 97% | 0% / 99% (60%) / 95% / 93% | 0% / 99% (56%) / 96% / 96% | 0% / 98% (54%) / 94% / 91% |
-| Shield and Drum | 0% / 97% (59%) / 97% / 87% | 0% / 99% (62%) / 94% / 92% | 0% / 99% (59%) / 92% / 94% | 4% / 100% (71%) / 98% / 98% |
-| lane_warden | 0% / 88% (51%) / 85% / 64% | 0% / 93% (55%) / 83% / 71% | 0% / 95% (58%) / 84% / 79% | 0% / 96% (62%) / 88% / 86% |
-| in_and_out | 0% / 96% (56%) / 94% / 81% | 0% / 90% (48%) / 87% / 69% | 0% / 90% (50%) / 88% / 70% | 0% / 94% (56%) / 87% / 77% |
-| powder_and_wire | 0% / 88% (50%) / 83% / 64% | 0% / 95% (64%) / 89% / 74% | 0% / 90% (51%) / 76% / 67% | 0% / 97% (65%) / 84% / 85% |
-| bog_thief | 0% / 98% (61%) / 97% / 88% | 0% / 94% (55%) / 92% / 82% | 0% / 89% (47%) / 86% / 69% | 0% / 91% (49%) / 87% / 71% |
-| long_burn | 0% / 96% (73%) / 86% / 83% | 0% / 97% (84%) / 91% / 87% | 0% / 98% (88%) / 93% / 91% | 0% / 98% (85%) / 93% / 92% |
-| icebreaker | 0% / 97% (76%) / 88% / 84% | 0% / 94% (66%) / 82% / 78% | 0% / 99% (81%) / 95% / 94% | 3% / 99% (84%) / 96% / 96% |
-| stormglass | 0% / 99% (85%) / 99% / 96% | 0% / 99% (82%) / 96% / 95% | 0% / 98% (80%) / 93% / 92% | 0% / 100% (93%) / 99% / 99% |
-| flint_and_steel | 0% / 98% (84%) / 97% / 92% | 0% / 98% (77%) / 90% / 89% | 0% / 99% (90%) / 96% / 94% | 0% / 100% (95%) / 99% / 99% |
+| Gatekeeper | 1% / 100% (71%) / 99% / 98% | 0% / 99% (63%) / 94% / 93% | 6% / 100% (73%) / 99% / 98% | 8% / 100% (71%) / 99% / 98% |
+| Reaper | 0% / 98% (54%) / 96% / 87% | 0% / 94% (49%) / 77% / 81% | 0% / 95% (51%) / 85% / 83% | 0% / 92% (43%) / 80% / 78% |
+| Muster | 0% / 99% (61%) / 99% / 94% | 0% / 99% (60%) / 94% / 93% | 0% / 99% (56%) / 96% / 96% | 0% / 98% (53%) / 94% / 93% |
+| Shield and Drum | 0% / 98% (60%) / 98% / 90% | 0% / 99% (60%) / 94% / 94% | 0% / 99% (59%) / 92% / 92% | 3% / 100% (71%) / 98% / 98% |
+| lane_warden | 0% / 88% (51%) / 86% / 64% | 0% / 92% (55%) / 81% / 74% | 0% / 95% (59%) / 84% / 81% | 0% / 97% (62%) / 89% / 87% |
+| in_and_out | 0% / 96% (56%) / 93% / 81% | 0% / 90% (48%) / 87% / 69% | 0% / 92% (51%) / 88% / 72% | 0% / 94% (56%) / 88% / 76% |
+| powder_and_wire | 0% / 89% (51%) / 85% / 66% | 0% / 93% (63%) / 88% / 72% | 0% / 91% (50%) / 76% / 68% | 0% / 98% (65%) / 87% / 87% |
+| bog_thief | 0% / 98% (61%) / 97% / 89% | 0% / 95% (54%) / 92% / 83% | 0% / 89% (48%) / 88% / 67% | 0% / 92% (51%) / 87% / 74% |
+| long_burn | 0% / 96% (72%) / 86% / 82% | 0% / 96% (83%) / 91% / 86% | 0% / 99% (86%) / 93% / 93% | 0% / 99% (86%) / 94% / 94% |
+| icebreaker | 0% / 97% (76%) / 88% / 84% | 0% / 93% (65%) / 81% / 78% | 0% / 99% (79%) / 96% / 92% | 4% / 100% (83%) / 96% / 97% |
+| stormglass | 0% / 99% (84%) / 98% / 96% | 0% / 99% (77%) / 93% / 93% | 0% / 98% (80%) / 93% / 92% | 0% / 100% (93%) / 99% / 99% |
+| flint_and_steel | 0% / 98% (83%) / 97% / 92% | 0% / 97% (76%) / 91% / 88% | 0% / 99% (88%) / 96% / 96% | 0% / 100% (94%) / 98% / 99% |
 
 ### What the moving result rests on: cases under 85%, and the lowest
 
@@ -453,11 +453,11 @@ Moving, 3 hit at most. Frozen seconds are taken off the end of a mob's life, so 
 
 | Change | Warrior | Ranger | Mage |
 | --- | --- | --- | --- |
-| As above | 0 of 16, Reaper act 4 92% | 0 of 16, lane_warden act 1 88% | 0 of 16, icebreaker act 2 94% |
-| Avoids 10 points fewer swings | 1 of 16, Reaper act 4 84% | 6 of 16, powder_and_wire act 3 82% | 1 of 16, icebreaker act 2 84% |
-| Avoids 10 points more swings | 0 of 16, Reaper act 4 98% | 0 of 16, powder_and_wire act 1 93% | 0 of 16, icebreaker act 1 98% |
-| A Frozen mob does not swing | 0 of 16, Reaper act 4 92% | 0 of 16, lane_warden act 1 88% | 0 of 16, long_burn act 1 96% |
-| Capstones still on cooldown | 0 of 16, Muster act 4 94% | 1 of 16, powder_and_wire act 3 81% | 0 of 16, icebreaker act 2 94% |
+| As above | 0 of 16, Reaper act 4 92% | 0 of 16, lane_warden act 1 88% | 0 of 16, icebreaker act 2 93% |
+| Avoids 10 points fewer swings | 1 of 16, Reaper act 4 85% | 6 of 16, in_and_out act 2 82% | 1 of 16, icebreaker act 2 83% |
+| Avoids 10 points more swings | 0 of 16, Reaper act 4 97% | 0 of 16, powder_and_wire act 1 93% | 0 of 16, long_burn act 1 98% |
+| A Frozen mob does not swing | 0 of 16, Reaper act 4 92% | 0 of 16, lane_warden act 1 88% | 0 of 16, icebreaker act 2 96% |
+| Capstones still on cooldown | 0 of 16, Reaper act 2 94% | 2 of 16, powder_and_wire act 3 76% | 0 of 16, icebreaker act 3 89% |
 
 ### Standing in the harder pack behind a targe: fights won in acts 1 / 2 / 3 / 4
 
@@ -465,12 +465,12 @@ Moving, 3 hit at most. Frozen seconds are taken off the end of a mob's life, so 
 
 | Case | Gatekeeper | Shield and Drum |
 | --- | --- | --- |
-| Block, no Armor (decided), 33% front | 0% / 0% / 1% / 2% | 0% / 0% / 0% / 0% |
-| Block, no Armor (decided), 50% front | 1% / 0% / 6% / 7% | 0% / 0% / 0% / 4% |
-| Block, no Armor (decided), 100% front | 30% / 24% / 60% / 68% | 0% / 19% / 29% / 58% |
-| With its old Armor, 33% front | 0% / 0% / 3% / 4% | 0% / 0% / 0% / 2% |
-| With its old Armor, 50% front | 4% / 1% / 11% / 17% | 0% / 1% / 2% / 8% |
-| With its old Armor, 100% front | 61% / 47% / 76% / 81% | 3% / 40% / 49% / 74% |
+| Block, no Armor (decided), 33% front | 0% / 0% / 1% / 2% | 0% / 0% / 0% / 1% |
+| Block, no Armor (decided), 50% front | 1% / 0% / 6% / 8% | 0% / 0% / 0% / 3% |
+| Block, no Armor (decided), 100% front | 30% / 26% / 60% / 67% | 0% / 22% / 29% / 58% |
+| With its old Armor, 33% front | 0% / 0% / 3% / 6% | 0% / 0% / 0% / 2% |
+| With its old Armor, 50% front | 4% / 1% / 11% / 19% | 0% / 1% / 2% / 8% |
+| With its old Armor, 100% front | 60% / 51% / 76% / 84% | 3% / 41% / 49% / 75% |
 
 ### Damage left against special enemies, level 60, one target
 

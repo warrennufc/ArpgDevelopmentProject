@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs and warnings: the numbers behind spec 0015.
 
-    python3 tools/design/pack_fight.py             prints every table, all acts (about 80 s)
+    python3 tools/design/pack_fight.py             prints every table, all acts (about 2 minutes on two processors)
     python3 tools/design/pack_fight.py --validate  compares the model with the generated tables of doc 04 (30 s)
     python3 tools/design/pack_fight.py --write     puts the short tables into the spec
     python3 tools/design/pack_fight.py --check     fails when the spec's tables are out of date
@@ -18,6 +18,7 @@ over time, supports' tricks. Every attack does the average hero's average hit, a
 import functools
 import json
 import math
+import os
 import random
 import re
 import sys
@@ -27,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import skill_data
+from blow_timing import number
 
 SPEC = ROOT / "docs" / "design" / "specs" / "0015-packs-and-warnings.md"
 DOC_04 = ROOT / "docs" / "design" / "fundamentals" / "04-balance-targets.md"
@@ -40,6 +42,7 @@ HEAVY = ("bruiser", "boss")
 OLD_AXE = {"windup_seconds": 0.40, "recovery_seconds": 0.45}
 SEED = 20270101
 ALL = 99
+PROCESSES = min(4, len(os.sched_getaffinity(0)))  # the seeds are per job, so their number changes nothing
 
 
 def resource(path):
@@ -72,9 +75,13 @@ BODY = {"swarmer": (0.3, 1.2), "chaser": (body_radius("melee_chaser.tscn"), CHAS
 TELL = {"swarmer": (0.6, False), "chaser": (CHASER["windup_time"], True), "ranged": (0.9, True),
         "bruiser": (0.9, True)}
 HEAVY_GAP = 0.7  # seconds between two heavy blows
-HARD_BRUISER_LIFE = T["hard_pack"]["bruiser_life_multiplier"]  # a hard pack's bruisers have this much more life; they pay the usual XP
+# A hard pack's bruisers have this much more life; they pay the usual XP.
+HARD_BRUISER_LIFE = T["hard_pack"]["bruiser_life_multiplier"]
+MORE_LIFE = f"{100 * HARD_BRUISER_LIFE - 100:.0f}% more life"
 REACTION = {"sharp": 0.25, "average": 0.35}  # spec 0007
-HERO_SPEED, HERO_SPEED_UP, HERO_EASE = 6.0, 30.0, 0.35  # spec 0001: the push fades to 35% at full speed
+# Spec 0001, read from the game: run speed, push, and the share of the push left at full speed.
+HERO_SPEED, HERO_SPEED_UP, HERO_EASE = (number("scripts/player/player.gd", name)
+                                        for name in ("move_speed", "acceleration", "acceleration_ease"))
 
 # recipe: act -> roles; "rare" is a rare chaser. Weight: how many of them stand among the packs of one MIX.
 RECIPES = {
@@ -397,14 +404,18 @@ def hard_tries(act):
 
 
 def levers():
-    """{name: (change to the pack, settings)} tried on the axe's new timing. The pack is the decided one, plain."""
+    """{name: (change to the pack, settings)} tried on the axe's new timing. The pack is the decided one, plain.
+    The last two ask what the first seconds are worth: the model, like doc 04, lets a blow land from the first instant."""
+    chosen = dict(bruiser_life=HARD_BRUISER_LIFE)
     return {"The old axe, 0.40 s, no gaps": ({}, dict(old_axe=True, room=False)),
             "Axe 0.25 s, no gaps": ({}, dict(room=False)),
             "The old axe, 0.40 s, W2 and W3": ({}, dict(old_axe=True)), "**Axe 0.25 s, W2 and W3: before**": ({}, {}),
             "W3 at 0.5 s": ({}, dict(heavy_gap=0.5)), "One more chaser": ({"chaser": 1}, {}),
             "First slams in half the time": ({}, dict(first=0.5)),
-            "Bruiser life x1.05": ({}, dict(bruiser_life=1.05)),
-            "**Bruiser life x1.1: recommended**": ({}, dict(bruiser_life=HARD_BRUISER_LIFE))}
+            f"**Bruiser life x{HARD_BRUISER_LIFE:g}: recommended**": ({}, chosen),
+            "Bruiser life x1.1": ({}, dict(bruiser_life=1.1)),
+            "Recommended, no blow before a full warning": ({}, dict(chosen, arrive="wound up")),
+            "Recommended, every first blow a warning later": ({}, dict(chosen, arrive="late"))}
 
 
 def lever_job(args):
@@ -421,6 +432,11 @@ def lever_job(args):
                 mob["life"] *= opts.get("bruiser_life", 1)
                 mob["full"] = mob["life"]
                 mob["next"] *= opts.get("first", 1)
+            tell = TELL[mob["role"]][0]
+            if opts.get("arrive") == "wound up":
+                mob["next"] = max(mob["next"], tell)
+            elif opts.get("arrive") == "late":
+                mob["next"] += tell
         won += fight(hero, mobs, T["acts"][act]["elemental_share_pct"], targets, rng, opts.get("room", True),
                      opts.get("heavy_gap", HEAVY_GAP))["won"]
     return args, 100 * won / trials
@@ -429,7 +445,7 @@ def lever_job(args):
 def lever_rows(trials=2000):
     jobs = [(name, act, play, targets, trials) for name in levers()
             for play, targets in (("stands", ALL), ("moves", 3), ("clumsy", 3)) for act in ACTS]
-    with Pool(2) as pool:
+    with Pool(PROCESSES) as pool:
         done = dict(pool.map(lever_job, jobs, chunksize=4))
     return [[name] + [" / ".join(f"{done[name, a, play, n, trials]:.0f}" for a in ACTS) + "%"
                       for play, n in (("stands", ALL), ("moves", 3), ("clumsy", 3))] for name in levers()]
@@ -626,8 +642,8 @@ def _job(args):
 
 
 def run_all(jobs):
-    """Runs the fights on two processes and keeps the answers for trial()."""
-    with Pool(2) as pool:
+    """Runs the fights on several processes and keeps the answers for trial()."""
+    with Pool(PROCESSES) as pool:
         return dict(pool.imap_unordered(_job, jobs, chunksize=4))
 
 
@@ -709,8 +725,8 @@ def build_report(short=False, trials=300, hard_trials=1000):
     placed = [xp_placed(a) for a in ACTS]
     parts.append("XP in the built zones, of doc 03's need, in chasers: "
                  + ", ".join(f"act {a} {have:.0f} of {need:.0f}" for a, (have, need) in zip(ACTS, placed)) + ".")
-    parts += ["**Recipes.** S swarmer, C chaser, R ranged, B bruiser; B* a hard pack's bruiser, 10% more life; "
-              "after the = life in chasers:",
+    parts += ["**Recipes.** S swarmer, C chaser, R ranged, B bruiser; B* a hard pack's bruiser, "
+              f"{MORE_LIFE}; after the = life in chasers:",
               table(["Kind", "Act 1", "Act 2", "Acts 3 and 4"], rows)]
     rows = []
     for act in ACTS:
@@ -721,7 +737,7 @@ def build_report(short=False, trials=300, hard_trials=1000):
         metres, mobs = (sum(x) for x in zip(*ways()[act]))
         rows.append([act, f"{len(today)} to {sum(new.values()):.0f}", f"{new['Hard']:.0f}",
                      f"{now_bodies / len(today):.1f} to {new_bodies / sum(new.values()):.1f}",
-                     f"{100 * (sum(n * worth(RECIPES[k][act]) for k, n in new.items()) / life - 1):+.0f}%",
+                     f"{round(100 * (sum(n * worth(RECIPES[k][act]) for k, n in new.items()) / life - 1)):+d}%",
                      f"{100 * mobs / metres:.0f} to {100 * (mobs + new_bodies - now_bodies) / metres:.0f}",
                      " / ".join("%+.0f%%" % (100 * new_time(done, act, c, new, trials)
                                              / old_time(done, act, c, per_pack) - 100) for c in CLASSES)])

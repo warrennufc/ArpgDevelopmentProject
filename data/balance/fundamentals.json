@@ -66,9 +66,9 @@
   },
   "mobs": {
     "life_at_level_1": 80.0,
-    "life_extra_per_level": 0.058,
+    "life_extra_per_level": 0.0615,
     "life_slope_change_level": 23,
-    "life_extra_per_level_late": 0.0215,
+    "life_extra_per_level_late": 0.0194,
     "life_extra_per_level_after_60": 0.16,
     "damage_extra_per_level": 0.008,
     "telegraph_above_pct_of_base_life": 15.0,
@@ -114,7 +114,7 @@
       "3": {"attackers": 7, "bruisers": 2},
       "4": {"attackers": 7, "bruisers": 2}
     },
-    "bruiser_life_multiplier": 1.1,
+    "bruiser_life_multiplier": 1.05,
     "moving_hero": {
       "attacking_time_pct": 70.0,
       "swings_avoided_pct": {"warrior": 50.0, "ranger": 70.0, "mage": 70.0},

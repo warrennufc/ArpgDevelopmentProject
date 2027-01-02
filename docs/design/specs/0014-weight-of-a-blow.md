@@ -71,11 +71,22 @@ Ticks at 60 / 120 Hz, input tick 1, `ceil(seconds × rate − 0.001)`:
 
 **The new data files (#115)** hold the first hit of each combo (spec 0004 §4).
 
-| File | Reach | Why |
-| --- | --- | --- |
-| `warrior_hand_axe_basic` | 2.4 m, 120° | 0004 §5a |
-| `ranger_skean_basic` | 1.3 m, 36° | The jab. `AttackData` can't hold 0004's 0.8 m wide line yet; 36° is that wide at 1.3 m |
-| `mage_wand_basic` | 10 m, 22 m/s, no burst | Range as the staff; speed from `mage_basic_wand` |
+- **Hand axe:** 0004 §5a.
+- **Skeans:** the jab. `AttackData` can't hold 0004's 0.8 m wide line yet; 36° is that wide at 1.3 m.
+- **Wand:** range as the staff, speed from `mage_basic_wand`, no burst.
+
+**Who each file can hit.** CI compares this with the files, so a changed reach or arc is noticed:
+
+<!-- blow:reach -->
+| Weapon | File | Reach | Arc | Shot | Burst |
+| --- | --- | --- | --- | --- | --- |
+| Two-handed axe | `warrior_axe_basic` | 2.5 m | 150° | none | none |
+| Hand axe + targe | `warrior_hand_axe_basic` | 2.4 m | 120° | none | none |
+| Paired skeans | `ranger_skean_basic` | 1.3 m | 36° | none | none |
+| Wand + focus | `mage_wand_basic` | 10 m | none, a shot | 22 m/s | none |
+| Bow, PROPOSED | `ranger_bow_basic` | 12 m | none, a shot | 28 m/s | none |
+| Staff | `mage_staff_basic` | 10 m | none, a shot | 18 m/s | 1.5 m |
+<!-- /blow:reach -->
 
 ## What changes for the player
 
@@ -93,7 +104,7 @@ Ticks at 60 / 120 Hz, input tick 1, `ceil(seconds × rate − 0.001)`:
 <!-- /blow:player -->
 
 - **The fewer blows a kill takes, the bigger the gain:** only the first blow moved.
-- **The balance model feels it.** `simulate.gd` with the new axe: a Warrior who stands still and hits everything wins 9 / 16 / 4 / 4% of hard packs in acts 1 to 4, up from 3 / 9 / 2 / 2. **Act 2 breaks the 10% limit.** Moving wins rise 1 to 2 points. Kills are about 0.1 s quicker: act 2's normal mob is on its 2.4 s floor (2.392 s in the simulation's 100 fights, a hair under it; doc 04, risk 11). [Spec 0015](0015-packs-and-warnings.md) names the lever, 10% more life for the two bruisers of a hard pack, which stands in `fundamentals.json` together with the 0.25 s. With it he wins 2 / 5 / 1 / 0%.
+- **The balance model feels it.** `simulate.gd` with the new axe: a Warrior who stands still and hits everything won 9 / 16 / 4 / 4% of hard packs in acts 1 to 4, up from 3 / 9 / 2 / 2. **Act 2 broke the 10% limit.** Moving wins rose 1 to 2 points. Kills were about 0.1 s quicker, which put act 2's normal mob a hair under its 2.4 s floor (2.392 s). Two levers answer that, both in `fundamentals.json` and PROPOSED: a little more enemy life up to level 23 ([doc 04](../fundamentals/04-balance-targets.md), risk 11) and 5% more life for the two bruisers of a hard pack ([spec 0015](0015-packs-and-warnings.md)). With both he wins 3 / 4 / 1 / 2%, and the mob lasts 2.43 s.
 - **"Out" is for a blow already under way.** A player who first sees the warning after 0.25 to 0.35 s still can't swing the axe and then walk or Leap out.
 
 **Worked example, axe, 120 Hz.** The warning is ticks 1 to 72 and a walk must begin by 38. A swing begun on tick 8 lands on 37 and he walks on 38: safe. From tick 9 he must dodge.

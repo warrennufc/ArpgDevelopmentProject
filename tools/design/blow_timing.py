@@ -211,7 +211,18 @@ def retreat_table() -> str:
     return table(["Shot", "Contact", "Caught after", "With +25% speed"], rows)
 
 
-TABLES = {"shape": shape_table, "ticks": tick_table, "player": player_table, "retreat": retreat_table}
+def reach_table() -> str:
+    """Who an attack can hit, straight from its file, so that --check notices when a file changes (specs 0002, 0004)."""
+    rows = []
+    for name, d in weapons().items():
+        arc = f"{d['arc_degrees']:g}°" if d["arc_degrees"] else "none, a shot"
+        speed = f"{d['projectile_speed']:g} m/s" if d["projectile_speed"] else "none"
+        burst = f"{d['burst_radius']:g} m" if d["burst_radius"] else "none"
+        rows.append([name, f"`{WEAPONS[name][0]}`", f"{d['attack_range']:g} m", arc, speed, burst])
+    return table(["Weapon", "File", "Reach", "Arc", "Shot", "Burst"], rows)
+
+
+TABLES = {"shape": shape_table, "reach": reach_table, "ticks": tick_table, "player": player_table, "retreat": retreat_table}
 
 
 def fill(text: str) -> str:

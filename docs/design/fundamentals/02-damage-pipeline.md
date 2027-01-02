@@ -50,7 +50,7 @@ Gameplay builds all twelve as one function. Design owns the numbers.
 
 ## Worked example 1: hero hits mob
 
-A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,513 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
+A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 190% on a level 30 bruiser. The bruiser has 1,552 life, takes 80% Physical, and has 2 stacks of Shock. The axe carries +10 Fire.
 
 | Step | Physical | Fire | Working |
 | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ A level 30 Warrior with average gear (`expected_hero`) uses an example skill of 
 | 6, 7 | 208.4 | 39.1 | Mobs have no Dodge or Block |
 | 8 Mitigation | 166.7 | 39.1 | Physical x 0.8; no Fire resistance |
 | 9 Taken | 183.4 | 43.0 | 2 Shock = x 1.10 |
-| 10, 11 | **226.4 total** | | 1,513 to 1,287 life |
+| 10, 11 | **226.4 total** | | 1,552 to 1,326 life |
 
 The same hit without the crit deals 139.2.
 

@@ -104,7 +104,7 @@ def test_hard_packs_hold_the_limits():
 
 
 def test_the_hard_pack_needs_its_lever():
-    """Without the 10% more bruiser life the act 2 Warrior wins standing far too often. Fails once it is not needed."""
+    """Without the extra bruiser life the act 2 Warrior wins standing far too often. Fails once it is not needed."""
     before = next(n for n in pf.levers() if n.endswith("before**"))
     assert pf.lever_job((before, "2", "stands", pf.ALL, 1000))[1] > 14
 

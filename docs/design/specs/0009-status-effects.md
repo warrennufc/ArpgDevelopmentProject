@@ -16,7 +16,7 @@ Each damage type should feel like a different way to win a fight, and you should
 
 | # | Found | Rule |
 | --- | --- | --- |
-| 1 | The game has only a stand-in for Stagger: an elite staggers after losing 25% of its life, and wins back 2% a second. A boss fight lasts 75 to 118 s, so a boss loses about 1% a second and **can never stagger** | 4 |
+| 1 | The game has only a stand-in for Stagger: an elite staggers after losing 25% of its life, and wins back 2% a second. A boss fight lasts 79 to 119 s, so a boss loses about 1% a second and **can never stagger** | 4 |
 | 2 | The smallest "adds Frost damage" mod would give the full slow, and small mods of three types would give slow, Shock and Blind at once | 1 |
 | 3 | Nothing says what Freeze does to the hero. With the enemies' 1.5 s and no pause, a pack that deals Frost holds him **48 to 73% of the time** | 7 |
 | 4 | Effects of different kinds can follow each other: a normal mob can be held 77% of the time | 6 |
@@ -113,7 +113,7 @@ From [`status_sim.gd`](../../../tools/design/status/status_sim.gd). They are cal
 | Hand axe | dies first | 3.7 to 4.5 s, 2 | 7.6 to 9.3 s, 1 to 2 | 15 to 18 s, 5 to 6 | **0** |
 | Bow | dies first | 4.5 to 5.5 s, 1 | 8.8 to 10.7 s, 1 | 18 to 22 s, 3 to 5 | **0** |
 | Skeans | dies first | 6.4 to 7.8 s, 1 | 13 to 16 s, 1 | 26 to 32 s, 3 to 4 | **0** |
-| Staff | dies first | 4.9 to 6.0 s, 1 | 9.5 to 11.6 s, 1 | 19 to 24 s, 3 to 4 | **0** |
+| Staff | dies first | 4.9 to 6.0 s, 1 | 9.5 to 11.6 s, 1 | 19 to 24 s, 4 | **0** |
 
 So Stagger is for the big ones, and the Warrior is best at it. To stagger a chaser you need a skill that says so.
 
