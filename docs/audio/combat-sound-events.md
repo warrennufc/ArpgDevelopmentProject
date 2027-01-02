@@ -77,6 +77,14 @@ How it works in the build:
   and names the surface for every metre; a step takes what covers most of the nine metres
   round the foot. Plank ways (bodies named `Togher_`) are `wood`. **A new ground shader
   needs its rules in `GroundSounds.surface()`**; a test fails until it has them.
+- **Water and wet sand come from the picture too.** `GroundSounds` also reads the zone's
+  drawn water (meshes whose shader is named `..._water`). Where it stands more than 3 cm
+  over the foot the surface is `shallow_water`; a deck over it, or a bar that stands out of
+  it, keeps its own. He can wade in two zones today: the Wrack Mother's lair (up to 20 cm)
+  and Barrowdeep's rimstone pans (up to 10 cm); all other water is walled off. Beach sand
+  is `wet_sand` where the ground's baked wetness is over 0.6, and as far as the swash runs
+  (4 m off the sea, 1 m off a channel). Puddles that only a ground shader paints have no
+  sound of their own. Creatures step softly (`step_soft`) in water and on wet sand.
 - **Recordings:** nine: `stone`, `wet_stone`, `sand`, `mud`, `grass`, `wood`, `shingle`,
   `snow`, `earth` (trodden soil). The other contract surfaces play the nearest one:
 
