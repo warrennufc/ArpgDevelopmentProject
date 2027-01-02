@@ -147,18 +147,39 @@ func _toppled() -> void:
 	var lean := Basis(Vector3.UP.cross(over), 0.95)
 	var pot := Transform3D(lean, over * -0.12 + Vector3(0, 1.0, 0))
 	pot.origin -= lean * Vector3(0, 1.08, 0)
-	var dents := [[Vector3(0.9, 1.2, 0.5), 0.26, 0.45]]
+	# The head took the fall: flat on its upper side, stove in toward the yard.
+	var dents := [
+		[Vector3(0.9, 1.2, 0.5), 0.34, 0.45],
+		[Vector3(0.3, 2.2, -0.35), 0.34, 0.3],
+		[Vector3(0.4, 2.1, 0.3), 0.26, 0.24],
+		[Vector3(-0.1, 2.35, 0.4), 0.2, 0.22],
+	]
 	_pot(pot, COPPER, {"dents": dents, "sole": true})
-	var neck := PackedVector3Array([pot * Vector3(0, 2.44, 0), pot * Vector3(0, 2.64, 0)])
-	for q: Vector2 in [
-		Vector2(1.4, 1.5), Vector2(1.46, 1.0), Vector2(1.4, 0.5), Vector2(1.3, 0.08)
-	]:
-		neck.append(over * q.x + Vector3.UP * q.y)
-	_pipe(neck, PackedFloat32Array([0.24, 0.23, 0.2, 0.13, 0.17, 0.16]), COPPER)
+	_disc(pot, 2.5, 0.2, HOLLOW, 9)
+	for k in range(5):
+		# Where the neck tore off, and the neck itself in two pieces on the ground.
+		var a := TAU * (k + rng.randf_range(0.0, 0.5)) / 5.0
+		var p := pot * _on(Vector2(0.23, 2.47), a)
+		var q := pot * _on(Vector2(0.23, 2.47), a + 0.9)
+		var tip := pot * _on(Vector2(0.3, 2.5 + rng.randf_range(0.06, 0.2)), a + 0.45)
+		_leaf(p, q, tip, tip.lerp(p, 0.2))
+	_broken_pipe(over * 1.1 + RIGHT * 0.05 + Vector3(0.2, 0, 0.2), Vector3(0.9, 0, 0.45), 0.72)
+	_broken_pipe(over * 1.2 - Vector3(0.45, 0, 0.3), Vector3(-0.35, 0, 0.9), 0.4)
 	for k in range(7):
 		var a := rng.randf_range(0.2, 2.2)
 		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.9, 1.25) + Vector3.UP * 0.1
 		_loose_brick(p, 0.34)
+
+
+## A length of crushed neck lying at `p` along `way`, open and dark at its near end.
+func _broken_pipe(p: Vector3, way: Vector3, long: float) -> void:
+	var fwd := way.normalized()
+	var bow := fwd.cross(Vector3.UP) * 0.12
+	var line := PackedVector3Array()
+	for t: float in [-0.5, -0.1, 0.2, 0.5]:
+		line.append(p + fwd * t * long + bow * (1.0 - 4.0 * t * t) + Vector3.UP * 0.13)
+	_pipe(line, PackedFloat32Array([0.17, 0.15, 0.1, 0.16]), COPPER_DULL)
+	_disc(Transform3D(Basis(Quaternion(Vector3.UP, fwd)), line[3]), 0.0, 0.14, HOLLOW, 8)
 
 
 func _dented() -> void:
@@ -206,19 +227,28 @@ func _headless() -> void:
 	var dir := Vector3(1, 0, 0)
 	var pot := _pot_at(dir)
 	_hearth(pot, 1.12, 0.1)
-	_pot(pot, COPPER, {"neck": false, "head": false, "seam": 0.2})
+	# It stands in the full light of a fire, where clean copper would glow like a prize.
+	var burnt := Color(0.15, 0.1, 0.075, 0.0)
+	var rubbed := Color(0.36, 0.25, 0.17, 0.0)
+	var stove := [[Vector3(0.75, 1.3, 0.65), 0.22, 0.4]]
+	_pot(pot, burnt, {"head": false, "seam": 0.2, "worn": rubbed, "dents": stove})
 	var mouth := [Vector2(0.44, 1.86), Vector2(0.4, 1.7), Vector2(0.46, 1.5)]
 	_hull(pot, mouth, 16, HOLLOW, {"inward": true, "flat": true})
 	_disc(pot, 1.62, 0.46, Color(0.1, 0.075, 0.06, 0.0), 12)
 	var pole := pot * Vector3(0.1, 1.6, 0.05)
 	KIT.beam(st, pole, pot * Vector3(-0.42, 2.75, 0.3), 0.1, OAK)
 	KIT.beam(st, pot * Vector3(-0.56, 2.62, 0.1), pot * Vector3(-0.26, 2.72, 0.5), 0.09, OAK)
-	var tip := Basis(Vector3(0, 0, 1), -1.9) * Basis(Vector3.UP, 0.5)
-	var head := Transform3D(tip, Vector3(0.95, 0.5, 0.62))
-	head.origin -= tip * Vector3(0, 2.1, 0)
-	_hull(head, HEAD, 14, COPPER, {"worn": COPPER_WORN})
-	_hull(head, COLLAR, 14, COPPER_WORN)
-	_disc(head, 1.85, 0.34, HOLLOW, 12)
+	# The head lies crushed half flat, its torn skirt gaping at the yard.
+	var tip := Basis(Quaternion(Vector3.UP, Vector3(-0.9, 0.22, 0.05).normalized()))
+	var head := Transform3D(tip.scaled(Vector3(1.0, 0.74, 1.0)), Vector3(0.9, 0.33, 0.8))
+	head.origin -= head.basis * Vector3(0, 2.1, 0)
+	var crushed := [
+		[head.affine_inverse() * Vector3(0.9, 0.7, 0.85), 0.3, 0.26],
+		[head.affine_inverse() * Vector3(0.75, 0.4, 1.25), 0.2, 0.2],
+	]
+	var ripped := func(i: int, k: int) -> bool: return i == 0 and k % 3 == 0
+	_hull(head, HEAD, 12, burnt, {"worn": rubbed, "dents": crushed, "gone": ripped, "hollow": true})
+	_disc(head, 2.5, 0.22, HOLLOW, 8)
 	_worm_tub(Vector3(0.95, 0, -0.75), 0.34)
 
 
