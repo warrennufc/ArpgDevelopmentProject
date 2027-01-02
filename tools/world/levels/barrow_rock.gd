@@ -29,6 +29,9 @@ const LIP := [-0.6, -0.35, -0.1, 0.1, 0.35, 0.65, 1.0, 1.4, 1.9, 2.5, 3.2]
 ## this far back in the rock, so the wall never shades itself in patches.
 const SHADE_STEP := 0.8
 const SHADE_BACK := 0.22
+## How far the dark over a wall takes on the colour of the hill behind it. Not all the
+## way: this rock's shader comes out paler than the ground's from the same colour.
+const BEHIND := 0.38
 
 var nz := FastNoiseLite.new()
 var _partings := PackedFloat32Array()  ## the heights of the beds' joints, bottom up
@@ -301,6 +304,8 @@ func _over(p: Vector2, n: Vector2, top: float, cap: Color, depth: float) -> Arra
 	## The dark over the wall: on over the terrain's own slope until that has gone
 	## black too, or its triangles show as teeth; never as far as the next room. On the
 	## open hill there is turf or a cairn behind, and the rock only turns under it.
+	## Near that hill the ground behind is not black, so the dark takes on its colour
+	## toward its back edge, or it ends as a hard black patch on paler rock.
 	var dark := cap
 	dark.a = 0.0
 	var cave: bool = float(b.rock_over(p.x, p.y)) > 0.6
@@ -313,7 +318,11 @@ func _over(p: Vector2, n: Vector2, top: float, cap: Color, depth: float) -> Arra
 		var y := top + float(q[1])
 		if cave and float(q[0]) > 1.5:
 			y = maxf(top, float(b.h_at(at.x, at.y))) + float(q[1])
-		out.append([Vector3(at.x, y, -at.y), dark, 0.0])
+		var tone := dark
+		if cave and float(q[0]) > 1.5 and float(b.field_at(b.sd_walk, at.x, at.y)) > 1.8:
+			tone = dark.lerp(d.terrain_color(b, roundi(at.x), roundi(at.y)), BEHIND)
+			tone.a = 0.0
+		out.append([Vector3(at.x, y, -at.y), tone, 0.0])
 	return out
 
 

@@ -183,6 +183,19 @@ Measured again: the hero passes at all 83 spots in the worst of four facings, th
 
 The hero was also run through the whole zone and read every 0.2 s (`way_run` of #442, with the new light of #447): he is under the limit of 8 in 44 of 458 looks. Most lie at 118 to 127 m and 172 to 200 m, where his own light stays on over middling ground and makes him as light as the floor (#452, for Art). With the light off he still falls short for a step or two at 36 m and 115 m (something stands before him), and at 355 to 371 m and 393 m (the floor is as dark as he is). Those are for the next pass here.
 
+## Ledges that fall away into the dark (2027-01-02)
+
+#458: a flat black shape with a sharp curved edge lay beside the drystone wall, near (74, 148). In the same pass, the ledges under the floor, lit evenly along their tops, looked like a row of full sacks, and a birch over the sinkhole ended in a bare pale pole.
+
+- **The black shape** was the dark over a cave wall, which ran 5.5 m back and ended on paler rock. Toward its back edge it now takes on the colour of the hill behind (`BEHIND` in `barrow_rock.gd`).
+- **The birches** are now Slieve Morne's, with twigs to the top.
+- **The ledges** are uneven slabs with splits and bites out of them (`cave_ledge_lines.gd`), and much darker on top, so the eye stays on the floor. References: limestone pavement and its grikes in the Burren.
+- They cost less: 81,918 triangles before, 70,928 now.
+
+![Before and after: the black wedge, the squeeze](wedge_before_after.jpg)
+
+Measured again: the hero passes at all 83 spots in the worst of four facings, the weakest 10.5, at 330 m (limit 8), and the weakest pack is 25.3, at the Dunkeel Warden (limit 5). The heaviest view is still the forecourt: 1.32 million triangles at rest (limit 1.4) and 2.20 in a full fight (limit 2.5). These are the first numbers read from the painted picture (#465), so they are not to be compared with the older ones.
+
 ## Performance
 
 2026-12-30, full fight (the hero and 40 moving stand-ins of 10,000 triangles, limits 2.5 million triangles and 1,500 draw calls, PLACEHOLDER, #363), from `zone_load.gd` at its standard size:
@@ -232,6 +245,6 @@ Tracked in issue #165.
 - Above ground the light is still flatter than the concept.
 - The forecourt, at rest, is close to the 1.4 million triangle limit: measure again after any planting there.
 - Beside the steep sides of the caves the dark is still nearly empty, with only dust in it. At the souterrain's foot the dust ends in a faint hard line behind the hill.
-- The hero has not been measured with the new axe carry (PR 312).
+- The ledges below the floor are now very dark: on a dim screen they may not be seen at all.
 - The small cairns are plainer than the great one.
 - Bats fly in the bestiary; here they are capsules on the ground like every other stand-in.

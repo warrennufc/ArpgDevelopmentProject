@@ -148,6 +148,12 @@ No sun. Every lamp in the layout names the landmark it comes from, and the test 
 
 14. **The hero on the run.** He was run through the whole zone and read every 0.2 s (`way_run` of #442, with the new hero light of #447). He is under the limit of 8 in 35 of 378 looks, in three stretches: 64 to 70 m, 155 to 167 m and 246 to 263 m. The cause is his own light, which stays on over middling ground and makes him as light as the floor (#452, for Art). Standing, with the light off, he passes at every spot, so the floors were not repainted.
 
+15. **Ledges that fall away into the dark (2027-01-02, #458).** Four pale stones hung in the black above the wheel pit's wall, near (67, 101): the ring of stones round the pool ran on over the top of the wall. Stones more than 1.2 m above the water are left out now, and a test holds it. The ledges past the floor's edge were lit evenly along their tops and looked like a row of full sacks. They are now uneven slabs with splits and bites out of them (`cave_ledge_lines.gd`), and much darker on top, so the eye stays on the floor. They cost less: 123,590 triangles before, 108,437 now. The small shelves that hold the lamps below still look like pale wedges.
+   - In the painted picture (#465) the hero had sunk into his surroundings at two spots on the way. On the miners' bridge he walked along its edge, half of him against black water (a step of 1.3, limit 8); the bridge now lies half a metre further over, so the planks are behind him (14.2). At the mouth of the heart he stood before a dark hollow (7.5); the floor there is trodden paler (19.2).
+   - Measured again: the hero passes at all 63 spots in the worst of four facings, the weakest 9.7, at the east of the sorting floor (limit 8), and the weakest pack is 14.9, on the tub road (limit 5). The heaviest view is the harvest hall: 0.47 million triangles at rest and 1.21 in a full fight (limits 1.4 and 2.5). These are the first numbers read from the painted picture (#465), so they are not to be compared with the older ones.
+
+![Before and after: the iron door, the miners' bridge](dark_ledges_before_after.jpg)
+
 ![Concept beside game](concept_vs_game.jpg)
 
 ## Performance

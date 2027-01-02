@@ -243,7 +243,7 @@ z = {
             [81, 88, 6.0], [88, 88.2, 6.2], [95, 88, 6.5], [101, 87.5, 6.5]]},
     ],
     "togher": [
-        {"name": "miners_bridge", "from": [77.5, 79.5], "to": [71, 95.8], "width": 2.8,
+        {"name": "miners_bridge", "from": [76.9, 79.5], "to": [70.8, 95.8], "width": 2.8,
          "slope": True, "clear_mist": False},
     ],
     "markers": {
@@ -386,7 +386,7 @@ z = {
     ],
     "walked": WALKED,
     # Ground ground finer and paler where he was hardest to find: [x, y, radius].
-    "worn_spots": [[44, 146, 4.2], [53, 127, 3.4], [133.4, 268.6, 6.5]],
+    "worn_spots": [[44, 146, 4.2], [53, 127, 3.4], [115.8, 232, 4], [133.4, 268.6, 6.5]],
     "preview_shots": [
         ["iron_door", 151.5, 85], ["miners_level", 156, 69], ["last_landing", 160, 49],
         ["tub_road", 143, 35], ["sorting_floor", 116, 34], ["sorting_west", 104, 34],

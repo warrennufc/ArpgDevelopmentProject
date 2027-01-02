@@ -13,6 +13,11 @@ const OFF_FLOOR := 1.0
 const HILL_CLEAR := 6.0
 ## A lamp this strong casts shadows (shared contract), and those are for fights.
 const SHADOWLESS := 2.0
+## The black over the caves, and how far off the floor a wall's back edge lies (m).
+const ROOF_BLACK := 0.01
+const BACK_EDGE := 3.6
+## The shore's stones stay this near to the water, up and sideways (m).
+const SHORE_WIDE := 2.0
 
 
 func _load(zone: String) -> Node3D:
@@ -96,6 +101,55 @@ func test_no_ledge_runs_out_over_the_lit_hill() -> void:
 			nearest = minf(nearest, Vector2(at.x - hill[0], -at.z - hill[1]).length())
 	assert_true(nearest > float(hill[2]) + HILL_CLEAR, "%.1f m from its middle" % nearest)
 	zone.free()
+
+
+func test_the_dark_over_a_wall_takes_on_the_hill() -> void:
+	# A wall's black top ran out over the pale rock round the barrow and ended there in a
+	# hard black edge (#458).
+	var hill: Array = _layout("barrowdeep")["underground"]["open_hill"]
+	var middle := Vector3(hill[0], 0.0, -hill[1])
+	var zone := _load("barrowdeep")
+	var map: RID = await _map(zone)
+	var looked := 0
+	var black := 0
+	for part: MeshInstance3D in zone.find_children("Wall_*", "MeshInstance3D", true, false):
+		var box := part.global_transform * part.get_aabb()
+		if (box.get_center() - middle).length() > float(hill[2]) + 30.0:
+			continue
+		var parts := part.mesh.surface_get_arrays(0)
+		var corners := parts[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		var tones := parts[Mesh.ARRAY_COLOR] as PackedColorArray
+		for i in range(corners.size()):
+			var at := part.global_transform * corners[i]
+			if Vector2(at.x - middle.x, at.z - middle.z).length() > float(hill[2]) + HILL_CLEAR:
+				continue
+			var floor_at := NavigationServer3D.map_get_closest_point(map, at)
+			if Vector2(at.x - floor_at.x, at.z - floor_at.z).length() < BACK_EDGE:
+				continue
+			looked += 1
+			black += int(tones[i].get_luminance() < ROOF_BLACK * 1.3)
+	assert_true(looked > 20, "%d corners at the back" % looked)
+	assert_eq(black, 0, "black corners out on the pale rock")
+	zone.free()
+
+
+func test_no_shore_stone_hangs_over_a_wall() -> void:
+	# Where a wall rises out of a pool, the shore's ring of stones ran up over its black
+	# top, and the stones hung in the dark there (#458).
+	for name in CAVES:
+		var zone := _load(name)
+		var levels: Array[AABB] = []
+		for water: MeshInstance3D in zone.get_node("Water").get_children():
+			levels.append((water.global_transform * water.get_aabb()).grow(SHORE_WIDE))
+		var stones := zone.find_child("ShoreStones", true, false) as MeshInstance3D
+		var high := 0
+		var corners := stones.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array
+		for corner in corners:
+			var at := stones.global_transform * corner
+			high += int(not levels.any(func(box: AABB) -> bool: return box.has_point(at)))
+		assert_true(corners.size() > 1000, "%s: %d corners" % [name, corners.size()])
+		assert_eq(high, 0, "%s: corners high over the water" % name)
+		zone.free()
 
 
 func test_every_far_lamp_burns_and_casts_no_shadow() -> void:

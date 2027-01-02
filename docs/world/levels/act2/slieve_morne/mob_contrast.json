@@ -1,196 +1,197 @@
 {
   "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-  "built_sha256": "63b0b2f8268376ed8ddb7764cd48390d948230533d6ce290a3fab050a9c5dea7",
+  "built_sha256": "acd9d9adde81314bffab084a7f219bb5f8e648f5938af814796bb9895ab0524f",
   "packs": {
     "p01_road_wolves": {
-      "colour": 31.2,
-      "ground": 46.2,
-      "mobs": 18.4,
-      "shown": 0.99,
-      "step": 27.8
+      "colour": 33.7,
+      "ground": 34.6,
+      "mobs": 10.7,
+      "shown": 0.98,
+      "step": 23.9
     },
     "p02_turf_kerns": {
-      "colour": 35.8,
-      "ground": 51.1,
-      "mobs": 18.8,
+      "colour": 36.0,
+      "ground": 35.9,
+      "mobs": 10.5,
       "shown": 0.99,
-      "step": 32.2
+      "step": 25.4
     },
     "p03_turf_peist": {
-      "colour": 34.4,
-      "ground": 50.3,
-      "mobs": 19.6,
-      "shown": 0.99,
-      "step": 30.6
+      "colour": 24.8,
+      "ground": 22.7,
+      "mobs": 4.1,
+      "shown": 0.94,
+      "step": 18.6
     },
     "p04_slide_car_leader": {
-      "colour": 34.3,
-      "ground": 48.4,
-      "mobs": 18.4,
-      "shown": 0.99,
-      "step": 30.0
+      "colour": 29.8,
+      "ground": 28.8,
+      "mobs": 10.2,
+      "shown": 0.97,
+      "step": 18.6
     },
     "p05_road_kerns": {
-      "colour": 29.7,
-      "ground": 43.3,
-      "mobs": 18.2,
-      "shown": 0.98,
-      "step": 25.0
+      "colour": 25.7,
+      "ground": 27.4,
+      "mobs": 10.5,
+      "shown": 0.93,
+      "step": 16.9
     },
     "p06_booley_north": {
-      "colour": 43.3,
-      "ground": 55.5,
-      "mobs": 18.8,
-      "shown": 0.98,
-      "step": 36.7
+      "colour": 45.3,
+      "ground": 42.1,
+      "mobs": 10.9,
+      "shown": 0.85,
+      "step": 31.3
     },
     "p07_green_east": {
-      "colour": 35.5,
-      "ground": 50.2,
-      "mobs": 18.3,
-      "shown": 0.99,
-      "step": 31.9
+      "colour": 28.8,
+      "ground": 29.1,
+      "mobs": 10.2,
+      "shown": 0.97,
+      "step": 18.9
     },
     "p08_erratic_goats": {
-      "colour": 37.7,
-      "ground": 52.2,
-      "mobs": 19.2,
-      "shown": 0.99,
-      "step": 33.1
+      "colour": 26.4,
+      "ground": 23.0,
+      "mobs": 4.1,
+      "shown": 0.91,
+      "step": 19.0
     },
     "p09_erratic_wolves": {
-      "colour": 40.7,
-      "ground": 54.0,
-      "mobs": 19.3,
-      "shown": 0.99,
-      "step": 34.8
+      "colour": 36.5,
+      "ground": 33.4,
+      "mobs": 10.1,
+      "shown": 0.98,
+      "step": 23.4
     },
     "p10_puca": {
-      "colour": 36.9,
-      "ground": 51.3,
-      "mobs": 20.7,
-      "shown": 1.0,
-      "step": 30.7
+      "colour": 34.3,
+      "ground": 29.0,
+      "mobs": 6.5,
+      "shown": 0.99,
+      "step": 22.4
     },
     "p11_moraine_kerns": {
-      "colour": 33.9,
-      "ground": 48.7,
-      "mobs": 18.3,
-      "shown": 0.99,
-      "step": 30.3
+      "colour": 37.1,
+      "ground": 37.2,
+      "mobs": 10.6,
+      "shown": 1.0,
+      "step": 26.5
     },
     "p12_moraine_neck": {
-      "colour": 34.0,
-      "ground": 48.8,
-      "mobs": 18.4,
+      "colour": 37.4,
+      "ground": 37.3,
+      "mobs": 10.7,
       "shown": 0.99,
-      "step": 30.4
+      "step": 26.7
     },
     "p13_grove_road": {
-      "colour": 35.9,
-      "ground": 51.4,
-      "mobs": 18.8,
+      "colour": 36.9,
+      "ground": 37.6,
+      "mobs": 10.5,
       "shown": 0.98,
-      "step": 32.6
+      "step": 27.1
     },
     "p14_grove_wolves": {
-      "colour": 39.6,
-      "ground": 54.6,
-      "mobs": 19.2,
+      "colour": 42.0,
+      "ground": 41.2,
+      "mobs": 10.6,
       "shown": 1.0,
-      "step": 35.3
+      "step": 30.6
     },
     "p15_grove_peist": {
-      "colour": 42.1,
-      "ground": 55.2,
-      "mobs": 17.9,
-      "shown": 1.0,
-      "step": 37.3
+      "colour": 31.3,
+      "ground": 26.7,
+      "mobs": 4.0,
+      "shown": 0.98,
+      "step": 22.7
     },
     "p16_goat_path": {
-      "colour": 44.8,
-      "ground": 62.5,
-      "mobs": 18.8,
+      "colour": 46.6,
+      "ground": 52.5,
+      "mobs": 11.1,
       "shown": 0.99,
-      "step": 43.7
+      "step": 41.3
     },
     "p17_shoulder_kerns": {
-      "colour": 31.6,
-      "ground": 51.1,
-      "mobs": 20.3,
+      "colour": 28.7,
+      "ground": 33.7,
+      "mobs": 10.2,
       "shown": 0.97,
-      "step": 30.8
+      "step": 23.5
     },
     "p18_cailleachs_daughter": {
-      "colour": 33.5,
-      "ground": 50.8,
-      "mobs": 18.1,
-      "shown": 0.97,
-      "step": 32.7
+      "colour": 32.3,
+      "ground": 35.2,
+      "mobs": 6.7,
+      "shown": 0.98,
+      "step": 28.5
     },
     "p19_way_down": {
-      "colour": 31.8,
-      "ground": 49.1,
-      "mobs": 17.9,
-      "shown": 0.98,
-      "step": 31.2
+      "colour": 31.9,
+      "ground": 37.3,
+      "mobs": 10.2,
+      "shown": 0.97,
+      "step": 27.1
     },
     "p20_hags_west": {
-      "colour": 43.0,
-      "ground": 62.2,
-      "mobs": 20.7,
-      "shown": 0.97,
-      "step": 41.5
+      "colour": 39.5,
+      "ground": 44.6,
+      "mobs": 11.1,
+      "shown": 0.98,
+      "step": 33.5
     },
     "p21_hags_south": {
-      "colour": 42.4,
-      "ground": 60.3,
-      "mobs": 19.6,
+      "colour": 35.0,
+      "ground": 37.3,
+      "mobs": 8.1,
       "shown": 0.98,
-      "step": 40.7
+      "step": 29.3
     },
     "p22_hags_peist": {
-      "colour": 41.6,
-      "ground": 62.0,
-      "mobs": 21.9,
+      "colour": 32.0,
+      "ground": 32.2,
+      "mobs": 5.4,
       "shown": 0.98,
-      "step": 40.1
+      "step": 26.8
     },
     "p23_hags_east": {
-      "colour": 41.7,
-      "ground": 61.4,
-      "mobs": 21.5,
+      "colour": 31.4,
+      "ground": 35.3,
+      "mobs": 10.6,
       "shown": 0.99,
-      "step": 39.9
+      "step": 24.7
     },
     "p24_beacon_knoll": {
-      "colour": 37.3,
-      "ground": 54.9,
-      "mobs": 18.7,
-      "shown": 0.99,
-      "step": 36.1
+      "colour": 36.3,
+      "ground": 41.9,
+      "mobs": 10.7,
+      "shown": 1.0,
+      "step": 31.2
     },
     "p25_watch_hut": {
-      "colour": 35.2,
-      "ground": 55.1,
-      "mobs": 21.1,
-      "shown": 0.99,
-      "step": 34.0
+      "colour": 21.3,
+      "ground": 22.6,
+      "mobs": 4.5,
+      "shown": 1.0,
+      "step": 18.1
     },
     "p26_toll_gate": {
-      "colour": 44.5,
-      "ground": 62.7,
-      "mobs": 19.3,
-      "shown": 0.99,
-      "step": 43.3
+      "colour": 46.6,
+      "ground": 52.4,
+      "mobs": 11.1,
+      "shown": 1.0,
+      "step": 41.3
     },
     "p27_north_lip": {
-      "colour": 36.4,
-      "ground": 54.3,
-      "mobs": 18.7,
+      "colour": 35.6,
+      "ground": 41.4,
+      "mobs": 10.7,
       "shown": 0.99,
-      "step": 35.5
+      "step": 30.8
     }
   },
+  "picture_sha256": "628d414737174656c4258c057aaf6fd08d5766af012444a380a315bc503b344e",
   "zone": "res://scenes/zones/act2/slieve_morne.tscn"
 }
