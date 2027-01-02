@@ -161,7 +161,7 @@ func test_a_body_thrown_off_an_edge_is_heard_at_the_bottom() -> void:
 	var death := HitTable.death(&"physical")
 	var way := Vector3.RIGHT
 	var fall := BodyFall.new(chaser, chaser.figure, way, 1.0, chaser.hit_radius, death)
-	assert_almost_eq(fall.hits_ground_at(), 0.45, 0.01, "on the flat")
+	assert_almost_eq(fall.hits_ground_at(), HitTable.limit(&"throw_seconds"), 0.01, "on the flat")
 	fall._drop = 4.0
 	fall._drop_from = 0.2
 	fall.age = fall.hits_ground_at()

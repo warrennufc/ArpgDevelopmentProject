@@ -9,6 +9,7 @@ const ROW := [
 	"flash", "flash_seconds", "push_m", "kick_px", "kick_seconds", "particles", "dust", "mark_m"
 ]
 const TYPES := ["physical", "fire", "frost", "lightning", "chaos"]
+const AXE: AttackData = preload("res://data/skills/warrior_axe_basic.tres")
 ## Words in a sound field that the game turns into a key: the weapon's own
 ## impact, the creature's own blow or death, the hero's own cry, the burst of the
 ## damage type.
@@ -61,6 +62,18 @@ func test_a_heavier_hit_is_bigger_in_every_layer() -> void:
 	for field: String in ["flash", "push_m", "particles"]:
 		assert_true(light[field] < medium[field] and medium[field] < heavy[field], field)
 	assert_eq(medium["kick_px"], 0.0, "only heavy hits move the camera")
+	assert_true(heavy["impact_m"] > medium["impact_m"], "and the flash of the blow")
+
+
+## At most three flashes a second is safe whatever their size (WCAG 2.3.1). One swing is
+## one flash, however many it strikes, so the fastest axe decides.
+func test_the_flash_of_the_blow_is_short_and_never_strobes() -> void:
+	var look: Dictionary = t["impact"]
+	assert_true(look["grow_seconds"] <= 0.05, "full size within three frames")
+	assert_true(look["seconds"] <= 0.15, "and gone")
+	var tunables: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FUNDAMENTALS))
+	var fastest := 1.0 + float(tunables["offence"]["attack_speed_cap_pct"]) / 100.0
+	assert_true(AXE.total_time(fastest) > 1.0 / 3.0, "three swings in a second")
 
 
 ## What the game still keeps a copy of may not drift from the table (#11).
@@ -105,10 +118,9 @@ func test_bodies_that_never_burst_say_so() -> void:
 func test_the_worst_fight_stays_inside_the_limits() -> void:
 	var limits: Dictionary = t["limits"]
 	var tunables: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FUNDAMENTALS))
-	var axe := load("res://data/skills/warrior_axe_basic.tres") as AttackData
 	var fastest := 1.0 + float(tunables["offence"]["attack_speed_cap_pct"]) / 100.0
 	var life: float = limits["mark_seconds"] + limits["mark_fade_seconds"]
-	var swings := ceili(life / axe.total_time(fastest))
+	var swings := ceili(life / AXE.total_time(fastest))
 	assert_true(swings * limits["weapon_marks_per_tick"] + 7 <= limits["marks_max"], "marks")
 
 	var hit: Dictionary = t["weights"]["heavy"]
@@ -120,7 +132,7 @@ func test_the_worst_fight_stays_inside_the_limits() -> void:
 	var full: float = limits["full_bursts_per_tick"]
 	var worst := each * full + each * (7.0 - full) * float(limits["rest_particle_share"])
 	assert_true(worst <= limits["particles_max"], "%d particles in one tick" % worst)
-	assert_true(limits["particle_seconds"] < axe.total_time(fastest), "sprays never pile up")
+	assert_true(limits["particle_seconds"] < AXE.total_time(fastest), "sprays never pile up")
 
 	for group: String in ["weights", "events"]:
 		for row: Dictionary in t[group].values():

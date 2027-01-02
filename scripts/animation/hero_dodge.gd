@@ -140,8 +140,10 @@ func is_hidden() -> bool:
 	return has_vanished() and not _is_past(_events[&"appear"], seconds)
 
 
+## Where in the clip he is drawn. Only a landing that is held differs from the clock.
 func phase() -> float:
-	return clampf((seconds - _clip_start) / clip.length, 0.0, 0.9999)
+	var shown := DodgeAccent.clip_seconds(kind, seconds)
+	return clampf((shown - _clip_start) / clip.length, 0.0, 0.9999)
 
 
 func advance(delta: float) -> void:

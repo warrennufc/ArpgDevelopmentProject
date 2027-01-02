@@ -21,10 +21,8 @@ const FREE_TO := 0.4
 const TOUCH := 0.03
 ## Farthest it drops when thrown off an edge, in metres.
 const DEEPEST := 20.0
-## Share of the time until it lies still that the tilting takes.
-const TILT_SHARE := 0.75
-## Metres it rises in flight, for each metre thrown.
-const HOP := 0.12
+## Share of the time until it lies still that the tilting takes: it lands flat.
+const TILT_SHARE := 2.0 / 3.0
 ## Its thickness lying down, as a share of its width standing.
 const FLAT := 0.47
 const LENGTH := 1.7
@@ -34,7 +32,9 @@ const HEAP := 0.3
 
 var age := 0.0
 ## Seconds until it lies still.
-var _down: float
+var down_seconds: float
+## Share of its way it slides after it has landed.
+var _slide := HitTable.limit(&"throw_slide")
 var _throw_time: float
 var _hop: float
 ## Middle of the lower end of the capsule, over the feet.
@@ -69,11 +69,11 @@ func _init(
 	radius: float,
 	death: Dictionary
 ) -> void:
-	_down = death["down_seconds"]
+	down_seconds = death["down_seconds"]
 	_throw_time = HitTable.limit(&"throw_seconds")
 	_radius = radius
 	_places = GroundTravel.path(body, way, metres) if metres > 0.0 else [body.global_position]
-	_hop = HOP * MeleeChaser.planar_distance(_places[0], _places[-1])
+	_hop = HitTable.limit(&"throw_rise") * MeleeChaser.planar_distance(_places[0], _places[-1])
 	_plan_drop(body)
 
 	_yaw = body.global_basis
@@ -95,7 +95,7 @@ func _init(
 ## Seconds until the body hits the ground: tilted all the way, and down from any edge.
 ## The ground may lie a hair higher than where it died, which is no drop.
 func hits_ground_at() -> float:
-	return maxf(_down * TILT_SHARE, _drop_from + sqrt(2.0 * maxf(_drop, 0.0) / _gravity))
+	return maxf(down_seconds * TILT_SHARE, _drop_from + sqrt(2.0 * maxf(_drop, 0.0) / _gravity))
 
 
 ## Where the feet are now, in the world.
@@ -104,20 +104,20 @@ func place() -> Vector3:
 	var falling := maxf(age - _drop_from, 0.0)
 	var height := _hop * 4.0 * share * (1.0 - share)
 	height -= minf(0.5 * _gravity * falling * falling, _drop)
-	return _along(1.0 - pow(1.0 - share, 2.0)) + Vector3.UP * height
+	return _along(_way_gone(age)) + Vector3.UP * height
 
 
 ## The figure's place in the world. crumbled runs from 0 to 1 as it falls to dust.
 func pose(crumbled: float) -> Transform3D:
-	var share := clampf(age / (_down * TILT_SHARE), 0.0, 1.0)
-	var tilt := lerpf(_tilt_from, _tilt_to, share * share)
+	var share := clampf(age / (down_seconds * TILT_SHARE), 0.0, 1.0)
+	var tilt := lerpf(_tilt_from, _tilt_to, pow(share, 1.4))
 	var turned := smoothstep(0.0, 1.0, share)
 	var axis := Vector3.RIGHT.rotated(Vector3.UP, _way_from + _turn * turned)
 	var turn := Basis(axis, -tilt)
 	var facing := Basis(Vector3.UP, _roll * turned) * _yaw
 	# The lower end rolls on the spot, so the body never dips into the ground.
 	var end := place() + Vector3.UP * _radius
-	var settled := smoothstep(TILT_SHARE * 0.7, 1.0, age / _down)
+	var settled := smoothstep(TILT_SHARE * 0.7, 1.0, age / down_seconds)
 	var thick := lerpf(1.0, _thick, settled) * lerpf(1.0, 0.1, crumbled)
 	var flatten := _flatten(_ground_up, thick)
 	var ground := end - _ground_up * _radius
@@ -158,7 +158,26 @@ func _plan_drop(body: CharacterBody3D) -> void:
 			break
 		gone += _places[i - 1].distance_to(_places[i])
 	if length > 0.0:
-		_drop_from = _throw_time * (1.0 - sqrt(1.0 - minf(gone / length, 1.0)))
+		_drop_from = _when_gone(minf(gone / length, 1.0))
+
+
+## Share of its way behind it: at one speed through the air, then sliding to a stop.
+func _way_gone(seconds: float) -> float:
+	if seconds < _throw_time:
+		return (1.0 - _slide) * seconds / _throw_time
+	var slid := clampf((seconds - _throw_time) / _slide_time(), 0.0, 1.0)
+	return 1.0 - _slide * (1.0 - slid) * (1.0 - slid)
+
+
+## The second at which it has this share of its way behind it.
+func _when_gone(share: float) -> float:
+	if share <= 1.0 - _slide:
+		return _throw_time * share / (1.0 - _slide)
+	return _throw_time + _slide_time() * (1.0 - sqrt((1.0 - share) / _slide))
+
+
+func _slide_time() -> float:
+	return maxf(down_seconds - _throw_time, 0.05)
 
 
 ## Feet to head once it lies: along the blow, or the nearest way with room, and up,

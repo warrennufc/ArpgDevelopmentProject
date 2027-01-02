@@ -956,8 +956,7 @@ func _splay() -> float:
 
 ## Puts hips, spine and legs together and writes the skeleton.
 func _compose(delta: float) -> void:
-	_body.dip = 0.0
-	_body.fall_speed = _blend.fall_speed if state == State.DODGING else INF
+	_body.follow_dodge(dodge if state == State.DODGING else null, delta, _blend.fall_speed)
 	if state == State.MOVING and _is_reversing():
 		_body.dip = settings.pivot_dip
 	elif _brake_left > 0.0:

@@ -17,6 +17,16 @@ Regenerate with `python3 docs/art/vfx/make_hit_death_sheet.py` (Pillow only). It
   - Chaos: dark purple bubbles with a lighter rim and a dark core (M: chaos is dark purple, never green).
 - **Readable on both floors.** Every effect is checked on the white test floor and on the Long Dusk navy floor. Chaos is the only dark effect, so its lighter rim (`#7C3EB2`) does the work on navy.
 
+## In the game: the axe
+
+Built for the heavy axe blow (spec 0008 has the numbers, M to review). Learned from studying Diablo 3, with nothing taken from it: an effect is larger than life, at full size in two or three frames, points along the blow, and is gone at once.
+
+- **`HitImpact`**: a bent slash along the swing and seven spikes along the blow. White-hot, ember orange, dark red, in 0.15 s. Hardly any of it points back, and it is drawn only just in front of the struck body, so a hero who strikes away from the camera stays in front of it.
+- **`HitSpray`**: few big pieces and many small ones, along the blow.
+- **Deaths**: thrown in an arc, down in dust, a short slide. An overkill leaves no body, only pieces.
+
+Each is one mesh from a fixed pool: a blow makes no node.
+
 ## Sluagh deaths
 
 Three beats each: impact (the hit spark), break (about 0.15 s), aftermath (lingers about 2 s, then fades). Sluagh never bleed red: physical deaths spray black ichor (`#141018`, with an oily `#2B2440` sheen), drop bone chips and lift a few crows. Red blood (`#5E0B12`) is only for living people.

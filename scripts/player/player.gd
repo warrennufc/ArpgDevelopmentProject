@@ -215,7 +215,7 @@ func _dodge_step(aim: Vector3, delta: float) -> void:
 		# The run builds up again from nothing (spec 0001).
 		velocity = Vector3.ZERO
 	model.sound_dodge(dodge.tick * delta)
-	if dodge.lands_now() and dodge.data.landing_radius > 0.0:
+	if dodge.happens_now(&"land") and dodge.data.landing_radius > 0.0:
 		_push_small_enemies()
 
 

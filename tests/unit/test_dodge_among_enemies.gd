@@ -215,7 +215,7 @@ func test_leap_lands_with_a_shove_that_breaks_a_windup() -> void:
 			chaser.move_speed = 0.0
 			var label := "%d Hz, chaser at %s" % [hz, at]
 			await stage.tap(&"dodge")
-			while not player.dodge.lands_now():
+			while not player.dodge.happens_now(&"land"):
 				if chaser.brain.state == ChaserBrain.State.IDLE:
 					chaser.brain.step(0.0, 0.0)
 				if chaser.brain.state == ChaserBrain.State.CHASE:
