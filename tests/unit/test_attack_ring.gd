@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The red warning circle lies over the ground, so that all of it can be seen
 ## wherever a mob stands (#267). It is measured from the drawn triangles.
 
+const FREE_CLOCK := true
 const RADIUS := 1.0
 const MIDDLE := Vector3(3.0, 5.0, -2.0)
 ## Half of the line's width in from the edge of the blow.

@@ -6,6 +6,7 @@ extends "res://tests/test_case.gd"
 ## and what is seen, heard and hurt by a blow all falls on one tick. Nothing may
 ## ever stop the clock (hit-stop is 0 ms, M 2026-12-18).
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const WASD := Player.ControlScheme.WASD_MOUSE_AIM
 const CLICK := Player.ControlScheme.CLICK_TO_MOVE

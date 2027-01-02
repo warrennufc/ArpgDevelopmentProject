@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## A body that stands inside the hero for one tick must never fling him (#123):
 ## pack spawns, pushes and gap-closers all overlap bodies sooner or later.
 
+const FREE_CLOCK := true
 const RATES: Array[int] = [60, 120]
 const MOBS: Array[String] = [
 	"res://scenes/world/mobs/training_dummy.tscn",

@@ -15,6 +15,8 @@ const FALL := 1.5
 const ELBOW := 1.1
 const POCKET_GRID := 0.35
 const ISLAND := 30.0
+## How far past the floor's drawn edge tight_pockets still looks, in metres.
+const RIM := 0.2
 
 
 static func walk(map: RID, from: Vector3, to: Vector3) -> float:
@@ -347,10 +349,17 @@ static func tight_pockets(zone: Node3D, layout: Dictionary) -> Array[String]:
 	var space := zone.get_world_3d().direct_space_state
 	var bounds: Array = layout["bounds"]
 	var room := {}  # grid cell -> where the body stands
-	for i in range(int((bounds[2] - bounds[0]) / POCKET_GRID)):
-		for j in range(int((bounds[3] - bounds[1]) / POCKET_GRID)):
-			var at := Vector2(bounds[0], bounds[1]) + Vector2(i, j) * POCKET_GRID
-			if _metres_out(layout, at) > 0.2:
+	var corner := Vector2(bounds[0], bounds[1])
+	var cells := Vector2i(
+		int((bounds[2] - bounds[0]) / POCKET_GRID), int((bounds[3] - bounds[1]) / POCKET_GRID)
+	)
+	var near := cells_near_floor(layout, corner, POCKET_GRID, cells, RIM)
+	for i in range(cells.x):
+		for j in range(cells.y):
+			if near[i * cells.y + j] == 0:
+				continue
+			var at := corner + Vector2(i, j) * POCKET_GRID
+			if _metres_out(layout, at) > RIM:
 				continue
 			var floor_y := _floor_under(space, at)
 			look.transform.origin = Vector3(at.x, floor_y + 1.15, -at.y)
@@ -382,6 +391,45 @@ static func tight_pockets(zone: Node3D, layout: Dictionary) -> Array[String]:
 	if room.is_empty():
 		out.append("no floor found")
 	return out
+
+
+static func cells_near_floor(
+	layout: Dictionary, corner: Vector2, grid: float, cells: Vector2i, reach: float
+) -> PackedByteArray:
+	## 1 for each grid cell (x * cells.y + y) that may lie within `reach` of the floor, by
+	## boxes round its pieces. Most of a zone's bounds is nowhere near its floor, and asking
+	## _metres_out there took nine tenths of tight_pockets' time (#310). The boxes may hold
+	## cells that are too far out, never leave out one that is near enough.
+	var boxes: Array[Rect2] = []
+	for path in layout["paths"]:
+		var points: Array = path["points"]
+		for i in range(points.size() - 1):
+			var wide := maxf(points[i][3], points[i + 1][3]) * 0.5
+			boxes.append(_box(points[i], points[i + 1]).grow(wide))
+	for clearing in layout["clearings"]:
+		var radii := Vector2(clearing["radii"][0], clearing["radii"][1])
+		# _metres_out measures a clearing in shares of its radii: stretched with the longer one.
+		radii *= 1.0 + reach / minf(radii.x, radii.y)
+		var middle := Vector2(clearing["center"][0], clearing["center"][1])
+		boxes.append(Rect2(middle - radii, radii * 2.0))
+	for t in layout.get("togher", []):
+		boxes.append(_box(t["from"], t["to"]).grow(float(t["width"]) * 0.5))
+	var out := PackedByteArray()
+	out.resize(cells.x * cells.y)
+	for box in boxes:
+		# One cell more on every side, against rounding.
+		var low := Vector2i(((box.position - corner - Vector2.ONE * reach) / grid).floor())
+		var high := Vector2i(((box.end - corner + Vector2.ONE * reach) / grid).ceil())
+		low = (low - Vector2i.ONE).clamp(Vector2i.ZERO, cells)
+		high = (high + Vector2i.ONE * 2).clamp(Vector2i.ZERO, cells)
+		for i in range(low.x, high.x):
+			for j in range(low.y, high.y):
+				out[i * cells.y + j] = 1
+	return out
+
+
+static func _box(a: Array, b: Array) -> Rect2:
+	return Rect2(Vector2(a[0], a[1]), Vector2.ZERO).expand(Vector2(b[0], b[1]))
 
 
 static func _floor_under(space: PhysicsDirectSpaceState3D, at: Vector2) -> float:

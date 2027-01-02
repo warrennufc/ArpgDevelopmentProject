@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The two-handed axe in the hero's hands (#57): both fists stay on the haft whatever
 ## he does, and the swing lands where and when the rules say (spec 0004, 5a).
 
+const FREE_CLOCK := true
 ## Most a fist may be off the haft (docs/animation/weapon-handling.md).
 const OFF_HAFT := 0.02
 

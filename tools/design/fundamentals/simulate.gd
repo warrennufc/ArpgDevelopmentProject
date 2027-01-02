@@ -31,6 +31,9 @@ const POOR_GEAR := {"weapon": 0.8, "attributes": 0.5, "defences": 0.6, "resistan
 const GREAT_GEAR := {"weapon": 1.4, "attributes": 1.5, "defences": 2.0, "resistance": 1.5}
 const NAKED := {"weapon": 1.0, "attributes": 0.0, "defences": 0.0, "resistance": 0.0, "regen": 0.0}
 
+## What pack_fight has worked out, by everything it was asked with.
+static var _fought := {}
+
 
 func _initialize() -> void:
 	var block := build_report(Rules.load_tunables())
@@ -308,8 +311,20 @@ static func time_to_die(
 ## The hero trades blows with the same pack without moving or dodging,
 ## unless moving_hero() made them:
 ## {"won_pct", "life_left_pct" (average over wins and losses), "seconds"}.
+## The random numbers are seeded, so the same question has one answer: it is worked out
+## once. The tests and the tables ask for nearly the same fights (#310).
 static func pack_fight(
 	t: Dictionary, hero: Dictionary, level: float, act: String, targets: int, hard := false
+) -> Dictionary:
+	var asked := var_to_bytes([t, hero, level, act, targets, hard])
+	if not _fought.has(asked):
+		_fought[asked] = _pack_fight(t, hero, level, act, targets, hard)
+		(_fought[asked] as Dictionary).make_read_only()
+	return _fought[asked]
+
+
+static func _pack_fight(
+	t: Dictionary, hero: Dictionary, level: float, act: String, targets: int, hard: bool
 ) -> Dictionary:
 	var rng := _rng()
 	var won := 0

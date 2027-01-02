@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## His steps are soft while he runs by himself and barely there near an enemy
 ## (M, 2027-01-01).
 
+const FREE_CLOCK := true
 const STEPS := AnimationSoundBridge.STEPS
 const MOB := "res://scenes/world/mobs/melee_chaser.tscn"
 const POST := "res://scenes/world/mobs/training_dummy.tscn"

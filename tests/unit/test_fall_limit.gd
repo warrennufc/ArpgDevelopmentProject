@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## A fall out of the world brings the hero back to the zone's start; a zone that goes
 ## deep doesn't (#266). The stage's own floor lies far below everything here.
 
+const FREE_CLOCK := true
 const TICK_RATES: Array[int] = [60, 120]
 const THICK := 1.0
 
