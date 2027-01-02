@@ -170,37 +170,41 @@ func _band() -> void:
 		)
 		x += 1.0
 	for c: float in BAYS:
-		for k in [-1, 0, 1]:
-			if c > 4.0 and c < 6.0 and k == 1:
-				continue  # the porch stands there
-			if rng.randf() > 0.1:
-				_device(Vector3(c + k * 1.3, 1.36, 0.0))
+		_device(Vector3(c + 0.45, 1.36, 0.0))
 
 
+## One to a bay, set to the side the buttresses leave in view: a star standing over a long
+## lens seen from its edge, on a sunk panel. Worn, for the windows are what the eye should
+## find.
 func _device(c: Vector3) -> void:
-	var glow := Vector2(0.3, 0)
+	var glow := Vector2(0.24, 0)
 	var uvs := [glow, glow, glow, glow]
-	var n := 16
-	for k in range(n):
-		var u := Vector3(sin(TAU * k / n), cos(TAU * k / n), 0)
-		var v := Vector3(sin(TAU * (k + 1) / n), cos(TAU * (k + 1) / n), 0)
-		# The lens: a raised rim round a dished glass, cut dark so that the star stands out.
-		var up := Vector3(0, 0, 0.09)
-		var rim := [c + u * 0.45 + up, c + v * 0.45 + up, c + v * 0.38 + up, c + u * 0.38 + up]
-		var skirt := [c + u * 0.48, c + v * 0.48, rim[1], rim[0]]
-		var dish := [rim[3], rim[2], c, c]
-		for q: Array in [[rim, 0.8, Vector3.BACK], [skirt, 0.7, u + Vector3.BACK * 0.4]]:
-			LAID.quad(lit, _on_wall(q[0]), _tint(DRESSED, q[1]), xf.basis * q[2], uvs)
-		LAID.quad(lit, _on_wall(dish), _tint(ASHLAR, 0.3), xf.basis.z, uvs)
-		# The star: eight points, one flank of each in light and one in shade.
-		var r0 := 0.17 if k % 2 == 1 else (0.52 if k % 4 == 0 else 0.35)
-		var r1 := 0.17 if k % 2 == 0 else (0.52 if (k + 1) % 4 == 0 else 0.35)
-		var low := Vector3(0, 0, 0.11)
-		var ray := [
-			c + u * r0 + low, c + v * r1 + low, c + Vector3(0, 0, 0.2), c + Vector3(0, 0, 0.2)
-		]
-		var tone := 1.6 if k % 2 == 1 else 0.95
+	var up := Vector3(0, 0, 0.02)
+	var star := c + Vector3(0, 0.14, 0)
+	var sunk := [Vector3(-1.1, -0.49, 0), Vector3(1.1, -0.49, 0), Vector3(1.1, 0.49, 0)]
+	sunk = (sunk + [Vector3(-1.1, 0.49, 0)]).map(func(q: Vector3) -> Vector3: return c + q)
+	LAID.quad(lit, _on_wall(sunk), _tint(ASHLAR, 0.36), xf.basis.z, uvs)
+	for k in range(16):
+		var u := Vector3(sin(TAU * k / 16), cos(TAU * k / 16), 0)
+		var v := Vector3(sin(TAU * (k + 1) / 16), cos(TAU * (k + 1) / 16), 0)
+		var r0 := 0.17 if k % 2 == 1 else (0.36 if k % 4 == 0 else 0.29)
+		var r1 := 0.17 if k % 2 == 0 else (0.36 if (k + 1) % 4 == 0 else 0.29)
+		var peak := star + Vector3(0, 0, 0.15)
+		var ray := [star + u * r0 + up, star + v * r1 + up, peak, peak]
+		var tone := 1.2 if k % 2 == 1 else 0.8
 		LAID.quad(lit, _on_wall(ray), _tint(DRESSED, tone), xf.basis.z, uvs)
+	# Two bowed faces that meet in sharp ends.
+	var low := c + Vector3(0, -0.34, 0.02)
+	for k in range(8):
+		var x0 := lerpf(-0.85, 0.85, k / 8.0)
+		var x1 := lerpf(-0.85, 0.85, (k + 1) / 8.0)
+		var h0 := 0.14 * (1.0 - pow(x0 / 0.85, 2.0))
+		var h1 := 0.14 * (1.0 - pow(x1 / 0.85, 2.0))
+		var ridge := [low + Vector3(x1, 0, h1 * 0.9), low + Vector3(x0, 0, h0 * 0.9)]
+		for s: float in [-1.0, 1.0]:
+			var edge := [low + Vector3(x0, s * h0, 0), low + Vector3(x1, s * h1, 0)]
+			var tone := 1.1 if s > 0.0 else 0.7
+			LAID.quad(lit, _on_wall(edge + ridge), _tint(DRESSED, tone), xf.basis.z, uvs)
 
 
 func _on_wall(p: Array) -> Array:

@@ -169,3 +169,21 @@ static func slab(
 			var m := c + n * h
 			var p := [at * (m - u - v), at * (m + u - v), at * (m + u + v), at * (m - u + v)]
 			quad(to, p, col, at.basis * n, uvs)
+
+
+## The corners over a pointed opening, out to `reach` from its middle, which courses that
+## end square beside the arch leave open.
+static func spandrels(
+	to: SurfaceTool, at: Transform3D, o: Dictionary, reach: float, col: Color
+) -> void:
+	for k in range(5):
+		var y0 := lerpf(o["spring"] - 0.1, o["apex"] + 0.5, k / 5.0)
+		var y1 := lerpf(o["spring"] - 0.1, o["apex"] + 0.5, (k + 1) / 5.0)
+		for s: float in [-1.0, 1.0]:
+			var p := [
+				at * Vector3(s * half_at(o, y0), y0, -0.05),
+				at * Vector3(s * reach, y0, -0.05),
+				at * Vector3(s * reach, y1, -0.05),
+				at * Vector3(s * half_at(o, y1), y1, -0.05)
+			]
+			quad(to, p, col, at.basis.z)
