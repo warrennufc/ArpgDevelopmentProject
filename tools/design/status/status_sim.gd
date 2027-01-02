@@ -5,13 +5,14 @@ extends SceneTree
 const Rules := preload("res://tools/design/status/status_rules.gd")
 const Maths := preload("res://scripts/combat/combat_math.gd")
 const TICK := 1.0 / 60.0
-## Name, class, weight, basic attack seconds, damage share of the class weapon, stagger_pct.
+## Name, class, weight, slot in gear_bases.json, slot of the class's first weapon, and the
+## seconds of a basic attack that count only while the weapon has no attack data (#115).
 const WEAPONS := [
-	["Sparth", "warrior", "heavy", 0.85, 1.0, 11.0],
-	["Hand axe", "warrior", "medium", 0.60, 11.0 / 18.0, 11.0],
-	["Bow", "ranger", "medium", 0.65, 1.0, 0.0],
-	["Skeans", "ranger", "light", 0.40, 6.0 / 13.0, 0.0],
-	["Staff", "mage", "medium", 0.70, 1.0, 0.0],
+	["Sparth", "warrior", "heavy", "two_hand_axe", "two_hand_axe", 0.0],
+	["Hand axe", "warrior", "medium", "one_hand_axe", "two_hand_axe", 0.60],
+	["Bow", "ranger", "medium", "bow", "bow", 0.0],
+	["Skeans", "ranger", "light", "dagger", "bow", 0.40],
+	["Staff", "mage", "medium", "staff", "staff", 0.0],
 ]
 
 var s: Dictionary = Rules.load_table()
@@ -59,6 +60,23 @@ func best_roll(id: String, level: int) -> float:
 	return best
 
 
+## The first base of a kind of weapon.
+func first_base(slot: String) -> Dictionary:
+	for base: Dictionary in _json("res://data/items/gear_bases.json")["bases"]:
+		if base["slot"] == slot:
+			return base
+	return {}
+
+
+## Seconds of a whole basic attack, from the weapon's own attack data.
+func weapon_seconds(weapon: Array) -> float:
+	var path: String = first_base(weapon[3])["attack_data"]
+	if not ResourceLoader.exists(path):
+		return weapon[5]
+	var attack: Resource = load(path)
+	return float(attack.get("windup")) + float(attack.get("recovery"))
+
+
 ## Tries every type on the weapon, the gloves and both rings.
 func most_types(slot: Array, level: int) -> int:
 	var pieces: Array = [slot[1], 0.25, 0.25, 0.25]
@@ -98,20 +116,23 @@ func stagger_fight(weapon: Array, level: int, role: String, rank: String) -> Dic
 	var pct: float = hero["main_attribute"][i] * f["attributes"]["damage_pct_per_main_attribute"]
 	if weapon[1] == "mage":
 		pct += hero["mage_spell_damage_pct"][i]
-	var damage: float = (basic[0] + basic[1]) / 2.0 * weapon[4] * hero["weapon"][i]
-	damage *= Maths.reference_hit(f, level) / 10.0 * (1.0 + pct / 100.0) * hero["skill"][i]
+	var share := weapon_damage(weapon[3], 1) / weapon_damage(weapon[4], 1)
+	var damage: float = (basic[0] + basic[1]) / 2.0 * share * hero["weapon"][i]
+	damage *= Maths.reference_hit(f, level) / Maths.reference_hit(f, 1)
+	damage *= (1.0 + pct / 100.0) * hero["skill"][i]
 	damage *= Maths.average_crit_multiplier(
 		hero["crit_chance_pct"][i] / 100.0, hero["crit_damage_pct"][i]
 	)
 	damage *= Maths.mob_taken(f, role)
 	var life := Maths.mob_life(f, level, role, rank)
 	var left := life
-	var gap: float = weapon[3] / (1.0 + hero["speed_pct"][i] / 100.0)
+	var gap: float = weapon_seconds(weapon) / (1.0 + hero["speed_pct"][i] / 100.0)
 	var status := Rules.new(rank, s, f)
 	var out := {"seconds": 0.0, "first": -1.0, "new": 0, "old": 0}
 	var poise := 0.0
 	var old_until := -1.0
-	var blow := {"parts": {"physical": 1.0}, "weight": weapon[2], "stagger_pct": weapon[5]}
+	var stagger_pct: float = first_base(weapon[3])["implicit"].get("stagger_pct", 0.0)
+	var blow := {"parts": {"physical": 1.0}, "weight": weapon[2], "stagger_pct": stagger_pct}
 	var now := 0.0
 	var next := gap / 2.0
 	while left > 0.0:
@@ -150,7 +171,7 @@ func held(kind: String, table: Dictionary) -> float:
 	var total := 60 * 120
 	for k in total:
 		status.tick(TICK)
-		status.chill_steps = 3
+		status.chill_steps = int(s["chill"]["max_steps"])
 		status._left["chill"] = 1.0
 		(
 			status
@@ -210,7 +231,7 @@ func frost_pack(table: Dictionary, moving: bool, fights: int, seed_value := 1) -
 		var status := Rules.new("hero", table, f)
 		var next := []
 		for m in int(pack["attackers"]):
-			next.append(rng.randf_range(0.0, 1.6))
+			next.append(rng.randf_range(0.0, f["mobs"]["roles"]["chaser"]["attack_interval"]))
 		var was: Array[int] = []
 		for k in ticks:
 			status.tick(TICK)
