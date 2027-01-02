@@ -103,6 +103,13 @@ func play(animation: StringName, blend := -1.0, speed := 1.0) -> void:
 		anim.seek(0.0, true)
 
 
+## From the contact pose the skill's clip goes on at the speed of the recovery.
+func carry_on(skill: SkillFx) -> void:
+	if anim == null or anim.current_animation != skill.animation:
+		return
+	anim.play(skill.animation, -1.0, skill.recovery_speed(anim.current_animation_length))
+
+
 static func blend_time(animation: StringName) -> float:
 	return BLEND.get(animation, DEFAULT_BLEND)
 
