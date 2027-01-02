@@ -369,7 +369,8 @@ def build_bases():
             if w["avg"] > 0:
                 lo, hi = weapon_damage(kind, band)
                 entry.update({"damage": [lo, hi], "base_crit_pct": w["crit"],
-                              "attack_data": f"res://data/skills/{w['attack_data']}.tres"})
+                              "attack_data": f"res://data/skills/{w['attack_data']}.tres",
+                              "damage_type": "physical"})
             bases.append(entry)
     for j in JEWELLERY:
         bases.append(dict(j, level_req=j["drop_level"]))

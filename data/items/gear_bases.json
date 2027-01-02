@@ -5467,7 +5467,8 @@
     21
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b2",
@@ -5485,7 +5486,8 @@
     31
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b3",
@@ -5503,7 +5505,8 @@
     47
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b4",
@@ -5521,7 +5524,8 @@
     69
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b5",
@@ -5539,7 +5543,8 @@
     102
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b6",
@@ -5557,7 +5562,8 @@
     151
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b7",
@@ -5575,7 +5581,8 @@
     223
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b8",
@@ -5593,7 +5600,8 @@
     331
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b9",
@@ -5611,7 +5619,8 @@
     490
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "two_hand_axe_b10",
@@ -5629,7 +5638,8 @@
     725
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b1",
@@ -5647,7 +5657,8 @@
     13
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b2",
@@ -5665,7 +5676,8 @@
     19
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b3",
@@ -5683,7 +5695,8 @@
     28
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b4",
@@ -5701,7 +5714,8 @@
     42
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b5",
@@ -5719,7 +5733,8 @@
     62
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b6",
@@ -5737,7 +5752,8 @@
     92
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b7",
@@ -5755,7 +5771,8 @@
     137
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b8",
@@ -5773,7 +5790,8 @@
     202
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b9",
@@ -5791,7 +5809,8 @@
     299
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "one_hand_axe_b10",
@@ -5809,7 +5828,8 @@
     443
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres"
+   "attack_data": "res://data/skills/warrior_hand_axe_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "shield_b1",
@@ -5947,7 +5967,8 @@
     15
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b2",
@@ -5965,7 +5986,8 @@
     22
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b3",
@@ -5983,7 +6005,8 @@
     33
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b4",
@@ -6001,7 +6024,8 @@
     48
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b5",
@@ -6019,7 +6043,8 @@
     72
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b6",
@@ -6037,7 +6062,8 @@
     106
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b7",
@@ -6055,7 +6081,8 @@
     157
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b8",
@@ -6073,7 +6100,8 @@
     233
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b9",
@@ -6091,7 +6119,8 @@
     345
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "bow_b10",
@@ -6109,7 +6138,8 @@
     510
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/ranger_bow_basic.tres"
+   "attack_data": "res://data/skills/ranger_bow_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b1",
@@ -6127,7 +6157,8 @@
     8
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b2",
@@ -6145,7 +6176,8 @@
     11
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b3",
@@ -6163,7 +6195,8 @@
     16
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b4",
@@ -6181,7 +6214,8 @@
     24
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b5",
@@ -6199,7 +6233,8 @@
     36
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b6",
@@ -6217,7 +6252,8 @@
     53
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b7",
@@ -6235,7 +6271,8 @@
     79
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b8",
@@ -6253,7 +6290,8 @@
     117
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b9",
@@ -6271,7 +6309,8 @@
     173
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "dagger_b10",
@@ -6289,7 +6328,8 @@
     256
    ],
    "base_crit_pct": 7.5,
-   "attack_data": "res://data/skills/ranger_skean_basic.tres"
+   "attack_data": "res://data/skills/ranger_skean_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b1",
@@ -6307,7 +6347,8 @@
     14
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b2",
@@ -6325,7 +6366,8 @@
     20
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b3",
@@ -6343,7 +6385,8 @@
     30
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b4",
@@ -6361,7 +6404,8 @@
     45
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b5",
@@ -6379,7 +6423,8 @@
     66
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b6",
@@ -6397,7 +6442,8 @@
     98
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b7",
@@ -6415,7 +6461,8 @@
     145
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b8",
@@ -6433,7 +6480,8 @@
     215
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b9",
@@ -6451,7 +6499,8 @@
     318
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "staff_b10",
@@ -6469,7 +6518,8 @@
     471
    ],
    "base_crit_pct": 5.0,
-   "attack_data": "res://data/skills/mage_staff_basic.tres"
+   "attack_data": "res://data/skills/mage_staff_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b1",
@@ -6487,7 +6537,8 @@
     8
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b2",
@@ -6505,7 +6556,8 @@
     12
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b3",
@@ -6523,7 +6575,8 @@
     18
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b4",
@@ -6541,7 +6594,8 @@
     26
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b5",
@@ -6559,7 +6613,8 @@
     39
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b6",
@@ -6577,7 +6632,8 @@
     57
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b7",
@@ -6595,7 +6651,8 @@
     85
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b8",
@@ -6613,7 +6670,8 @@
     125
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b9",
@@ -6631,7 +6689,8 @@
     186
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "wand_b10",
@@ -6649,7 +6708,8 @@
     275
    ],
    "base_crit_pct": 6.0,
-   "attack_data": "res://data/skills/mage_wand_basic.tres"
+   "attack_data": "res://data/skills/mage_wand_basic.tres",
+   "damage_type": "physical"
   },
   {
    "id": "focus_b1",

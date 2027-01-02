@@ -100,7 +100,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** The hit crits. 30% of the damage is burn. Speed matters most here: it is a 0.6 s cast on a 3 s cooldown.
 - **Control:** Standard.
 - **Reads as:** A straight, needle-thin streak, no arc, no burst.
-- **Later: animation / VFX / sound:** one-handed staff jab, wand flick / white-hot needle, orange thread of sparks, small flame left on the target / short breath, dry snap like a struck match.
+- **Later: animation / VFX / sound:** one-handed staff jab, wand flick / white-hot needle, orange thread of sparks, small flame left on the target / dry snap like a struck match.
 
 ### Pyre · `pyre` · Fire, tier 1
 
@@ -112,7 +112,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** All damage over time: no crit. Speed only shortens the cast. Fire's burn talents apply in full.
 - **Control:** Standard. Aimed past 9 m it lands at 9 m.
 - **Reads as:** A flat, ragged pool of low flames, wider than it is high, with a dark centre.
-- **Later: animation / VFX / sound:** two-handed butt strike, wand kneel / flames under 0.6 m so enemies stay visible, soot edge; never a tall column, which is the loot beam's shape / heavy breath, floor knock, crackle loop that fades with the patch.
+- **Later: animation / VFX / sound:** two-handed butt strike, wand kneel / flames under 0.6 m so enemies stay visible, soot edge; never a tall column, which is the loot beam's shape / floor knock, crackle loop that fades with the patch.
 
 ### Cauterize · `cauterize` · Fire, tier 2
 
@@ -148,7 +148,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** Damage over time: no crit. Speed helps by fitting more Lightning in.
 - **Control:** Standard. Fixed where it is cast.
 - **Reads as:** A disc of fire hanging above the fight with every shadow pointing away from it.
-- **Later: animation / VFX / sound:** two-handed upward heave, lantern opened overhead / white-gold core, moving orange corona, smoke; round and flickering, never a still amber beam / long effort, deep roar, then quiet breathing flame.
+- **Later: animation / VFX / sound:** two-handed upward heave, lantern opened overhead / white-gold core, moving orange corona, smoke; round and flickering, never a still amber beam / one long grunt of effort, deep roar, then a flame that swells and sinks quietly.
 
 ### Frost Shard · `frost_shard` · Frost, tier 1
 
@@ -160,7 +160,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** Crits well; the Shatter does not crit. No damage over time.
 - **Control:** Standard.
 - **Reads as:** A long, straight, pale spike that sticks in the target and breaks.
-- **Later: animation / VFX / sound:** full-body staff thrust, wand stab / hard-edged ice, pale blue `#BFE6FF` PLACEHOLDER, frost on the ground beneath / sharp breath, glassy crack; a deeper split on a Shatter.
+- **Later: animation / VFX / sound:** full-body staff thrust, wand stab / hard-edged ice, pale blue `#BFE6FF` PLACEHOLDER, frost on the ground beneath / sleeve snap, glassy crack; a deeper split on a Shatter.
 
 ### Hoar Ring · `hoar_ring` · Frost, tier 1
 
@@ -193,7 +193,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** The break can crit; its Shatters cannot.
 - **Control:** The second press is the same key in both schemes and follows the README's "Second press" rule: a new key-down, at least 0.2 s after contact. Holding the key does not break the Ward.
 - **Reads as:** A jagged white outline on the hero; attackers go stiff mid-swing.
-- **Later: animation / VFX / sound:** short guard gesture / frost plates on robe and weapon, thinning as time runs out, outward splinters on the break / inhale, creaking ice, crack.
+- **Later: animation / VFX / sound:** short guard gesture / frost plates on robe and weapon, thinning as time runs out, outward splinters on the break / creaking ice, crack.
 
 ### Glacier Shell · `glacier_shell` · Frost, tier 4
 
@@ -205,7 +205,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** None.
 - **Control:** Movement keys (WASD) and ground clicks (click-to-move) never end it, new or held; movement still held when it ends is followed then. In click-to-move, a click on an enemy is an attack and ends it. A button held from before the cast, or a skill still on cooldown, does not; a new press of the Shell's own key does.
 - **Reads as:** A tall rough block of ice where the hero stood; afterwards the same block, split and empty.
-- **Later: animation / VFX / sound:** staff planted, head bowed / opaque pale ice with the ember glowing dimly inside, cracks open on one side, then slumps after 3 s / held breath, dull muffled world, one hard crack on leaving.
+- **Later: animation / VFX / sound:** staff planted, head bowed / opaque pale ice with the ember glowing dimly inside, cracks open on one side, then slumps after 3 s / dull muffled world, one hard crack on leaving.
 
 ### Long Winter · `long_winter` · Frost, tier 5, capstone
 
@@ -217,7 +217,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** Wave and shards crit; Shatter does not. Speed matters: more heavy hits in 12 s.
 - **Control:** Standard; centred on the hero.
 - **Reads as:** White ground around the hero, and frozen enemies bursting into flat stars of splinters.
-- **Later: animation / VFX / sound:** slow two-handed plant, lantern swung low / snow drawn along the floor, pale shards with short trails / long exhale, deep ice groan, bright splinters.
+- **Later: animation / VFX / sound:** slow two-handed plant, lantern swung low / snow drawn along the floor, pale shards with short trails / rush of cold air over the floor, deep ice groan, bright splinters.
 
 ### Spark Lash · `spark_lash` · Storm, tier 1
 
@@ -241,7 +241,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** Five chances to crit per enemy: the best source for Struck Tinder. Speed does not change the orb, as with all travel.
 - **Control:** Second press needs no aim and never moves the hero, so in click-to-move it does not clear a held walk.
 - **Reads as:** A calm, round, white-violet orb with threads to everything near it.
-- **Later: animation / VFX / sound:** slow push from the staff head, lantern swung forward / soft orb `#EDE6FF` PLACEHOLDER, violet threads, no purple dark enough to pass for Chaos / steady breath, rising hum, small ticks.
+- **Later: animation / VFX / sound:** slow push from the staff head, lantern swung forward / soft orb `#EDE6FF` PLACEHOLDER, violet threads, no purple dark enough to pass for Chaos / rising hum, small ticks.
 
 ### Storm Mantle · `storm_mantle` · Storm, tier 2
 
@@ -253,7 +253,7 @@ These fill gaps the README leaves open and change one of its values, the wait be
 - **Crit, speed, DoT:** Speed for every skill and basic attack for 6 s; basics also cut cooldowns faster.
 - **Control:** Blink aims with the movement keys in WASD and the cursor in click-to-move; the strike follows the path actually travelled.
 - **Reads as:** A close cage of thin arcs from weapon to shoulders, then a streak when the hero Blinks.
-- **Later: animation / VFX / sound:** weapon drawn in, then snapped out / white-violet arcs, lantern flares when the Barrier fills / sharp inhale, rising crackle, clear chime.
+- **Later: animation / VFX / sound:** weapon drawn in, then snapped out / white-violet arcs, lantern flares when the Barrier fills / rising crackle, clear chime.
 
 ### Static Field · `static_field` · Storm, tier 4
 

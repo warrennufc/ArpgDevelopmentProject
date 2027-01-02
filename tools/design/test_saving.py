@@ -70,6 +70,17 @@ class Example(unittest.TestCase):
         for item in self.save["worn"].values():
             self.assertLessEqual(BASES[item["base"]]["level_req"], self.level)
 
+    def test_it_holds_what_the_smith_needs(self):
+        """Spec 0012: the purse, the one line that can be reworked, and what gives no silver."""
+        self.assertGreaterEqual(self.save["hero"]["silver"], 0)
+        items = [i for i in [*self.save["worn"].values(), *self.save["bag"]] if i]
+        reworked = [i for i in items if "reworked" in i]
+        self.assertTrue(reworked and any("no_silver" in i for i in items))
+        for item in reworked:
+            self.assertIn(item["reworked"], [m["id"] for m in item["mods"]])
+        for item in items:
+            self.assertIs(item.get("no_silver", True), True)
+
     def test_the_axe_reads_as_the_spec_says(self):
         self.assertEqual([value(m["id"], m["tier"], m["roll"]) for m in self.save["worn"]["main_hand"]["mods"]], [6, 10])
 
