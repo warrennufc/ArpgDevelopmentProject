@@ -382,33 +382,75 @@ func _kibbles(_s: float) -> Shape3D:
 
 
 func _road_cairn(_s: float) -> Shape3D:
-	# A march stone: a tall slab set on end, leaning, packed round with split stones that
-	# travellers have added to.
+	# A march stone: a tall thin slab set on end, leaning a little, in a cone of stones split
+	# from the same bed. Its one mark, a flame over a bowl, says a beacon burns ahead.
 	var split := preload("res://tools/world/levels/split_stone.gd")
-	var tone := func(col: Color) -> Callable:
-		return func(_p: Vector3, _n: Vector3, _i: int) -> Color: return col
-	var slab: Array[Plane] = split.block(Vector3(0.46, 1.12, 0.25), rng, 0.09, 4, 0.34)
-	slab.append(Plane(Vector3(0.62, 0.78, 0.1).normalized(), 0.86))  # a broken shoulder
-	slab.append(Plane(Vector3(-0.97, 0.22, 0.05).normalized(), 0.5))
-	slab = split.weathered(slab, 0.06, rng)
-	var lean := Basis(Vector3.BACK, 0.1) * Basis(Vector3.UP, 0.35)
-	var at := Transform3D(lean, on_ground(0.02, -0.08, 0.86))
-	split.draw(st, at, slab, tone.call(Color(0.44, 0.415, 0.405, 0.25)))
-	for k in range(25):
-		# Big ones at the foot, small ones thrown on top.
-		var t := k / 25.0
-		var a := k * 2.4 + rng.randf_range(-0.3, 0.3)
-		var r := 0.86 * (1.0 - t) + 0.24
-		var size := Vector3(0.34, 0.15, 0.24) * (1.15 - t * 0.55) * rng.randf_range(0.8, 1.15)
-		var stone: Array[Plane] = split.block(size, rng, 0.14, 3, 0.4)
-		stone = split.weathered(stone, 0.04, rng)
-		var turn := Basis(Vector3.UP, -a + rng.randf_range(-0.5, 0.5) + PI * 0.5)
-		turn = turn * Basis(Vector3.RIGHT, rng.randf_range(0.1, 0.4))
-		var y := 0.06 + 0.62 * pow(t, 0.8)
-		split.draw(
+	var grow := preload("res://tools/world/levels/dunkeel_pine.gd")
+	var stone := Color(0.4, 0.375, 0.37, 0.25)
+	var slab: Array[Plane] = split.block(Vector3(0.34, 1.05, 0.16), rng, 0.025, 0, 0.0)
+	slab.append(Plane(Vector3(0.5, 0.86, 0.0).normalized(), 0.99))  # worn shoulders
+	slab.append(Plane(Vector3(-0.6, 0.8, 0.0).normalized(), 0.97))
+	slab.append(Plane(Vector3(-0.99, 0.12, 0.0).normalized(), 0.33))
+	var front := slab[5]
+	slab = split.weathered(slab, 0.05, rng)
+	var lean := Basis(Vector3.BACK, -0.07) * Basis(Vector3.UP, 0.1) * Basis(Vector3.RIGHT, -0.05)
+	var at := Transform3D(lean, on_ground(0.0, -0.1, 0.84))
+	split.draw(st, at, slab, func(_p: Vector3, _n: Vector3, _i: int) -> Color: return stone)
+	var top := lean * Vector3(0, 1, 0)
+	var crown := at * Vector3(0.0, 0.97, 0.0)
+	var snow := Color(SNOW.r, SNOW.g, SNOW.b, 0.0)
+	# Snow on its head, a little longer than wide.
+	for x: float in [-0.13, 0.0, 0.13]:
+		var foot := crown + lean * Vector3(x, -0.3 * absf(x), 0)
+		grow.limb(
 			st,
-			Transform3D(turn, on_ground(cos(a) * r, sin(a) * r, y)),
-			stone,
-			tone.call(vary(Color(0.38, 0.355, 0.35, 0.25), 0.22))
+			[foot - top * 0.03, foot + top * 0.03, foot + top * 0.085, foot + top * 0.11],
+			[0.16, 0.185, 0.12, 0.03],
+			[snow, snow, snow, snow],
+			9,
+			true
 		)
+	_beacon_mark(at, front)
+	# The foot: rings of stones, each leaning in on the one below.
+	for ring: Array in [[11, 0.76, 0.1, 1.1], [9, 0.56, 0.28, 1.0], [7, 0.37, 0.46, 0.85]]:
+		var n: int = ring[0]
+		for k in range(n):
+			var a := TAU * (k + rng.randf_range(-0.2, 0.2) + 0.5 * float(ring[2])) / n
+			var size := Vector3(0.24, 0.12, 0.19) * float(ring[3]) * rng.randf_range(0.85, 1.2)
+			var block: Array[Plane] = split.block(size, rng, 0.12, 2, 0.35)
+			block = split.weathered(block, 0.04, rng)
+			var turn := Basis(Vector3.UP, PI * 0.5 - a + rng.randf_range(-0.25, 0.25))
+			turn = turn * Basis(Vector3.RIGHT, rng.randf_range(0.3, 0.5))
+			var tone := vary(stone, 0.12)
+			split.draw(
+				st,
+				Transform3D(turn, on_ground(cos(a) * ring[1], sin(a) * ring[1] - 0.05, ring[2])),
+				block,
+				func(_p: Vector3, _n: Vector3, _i: int) -> Color: return tone
+			)
 	return b.call("_cyl", 0.7, 1.6)
+
+
+## A flame over a bowl, cut broad and shallow in the face of the march stone.
+func _beacon_mark(at: Transform3D, front: Plane) -> void:
+	var flame := [[0.0, 0.66], [0.1, 0.44], [0.13, 0.27], [0.08, 0.13], [0.0, 0.09]]
+	for k in range(4, 0, -1):
+		flame.append([-flame[k - 1][0] * 0.94, flame[k - 1][1] - 0.02 * (k - 1)])
+	flame[flame.size() - 1] = flame[0]
+	var bowl := [
+		[-0.22, 0.14], [-0.17, 0.0], [-0.07, -0.08], [0.07, -0.08], [0.17, 0.0], [0.22, 0.14]
+	]
+	for line: Array in [flame, bowl]:
+		for k in range(line.size() - 1):
+			var p := Vector2(line[k][0], line[k][1])
+			var q := Vector2(line[k + 1][0], line[k + 1][1])
+			var side := (q - p).orthogonal().normalized() * 0.027
+			var on := (q - p).normalized() * 0.012
+			var four := []
+			for c: Vector2 in [p - side - on, q - side + on, q + side + on, p + side - on]:
+				var n := front.normal
+				var z := (front.d - n.x * c.x - n.y * (c.y + 0.1)) / n.z + 0.006
+				four.append(at * Vector3(c.x, c.y + 0.1, z))
+			KIT.quad(
+				st, four[0], four[1], four[2], four[3], Color(0.1, 0.09, 0.095, 0.1), at.basis.z
+			)

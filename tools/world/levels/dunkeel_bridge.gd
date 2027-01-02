@@ -8,15 +8,31 @@ extends "res://tools/world/levels/dunkeel_piece.gd"
 
 const GROW := preload("res://tools/world/levels/dunkeel_pine.gd")
 ## Swept clear (alpha 0.1): what snow lies on the bridge is modelled.
-const LOG := Color(0.27, 0.215, 0.165, 0.1)
-const LOG_GREY := Color(0.33, 0.295, 0.26, 0.1)
-const WORN := Color(0.345, 0.3, 0.255, 0.1)
+const LOG := Color(0.31, 0.215, 0.135, 0.1)
+const LOG_GREY := Color(0.35, 0.29, 0.225, 0.1)
+const WORN := Color(0.38, 0.3, 0.215, 0.1)
 const ROPE := Color(0.42, 0.33, 0.21, 0.1)
 const FLUFF := Color(0.74, 0.79, 0.88, 0.0)
 ## Where the mended and the broken logs lie, by number from the town.
 const GAPS := [6, 15, 24, 37]
 const SNAPPED := {11: 1.0, 29: -1.0, 41: 1.0}
 const MENDED := [[18, 0.62], [33, -0.66]]
+
+## Where snow lies on the deck: side, metres from the middle, half its length, its reach in
+## from the rail. Between them the logs are bare to their ends.
+const DRIFTS := [
+	[-1.0, -8.9, 1.0, 1.0],
+	[-1.0, -5.3, 2.0, 1.15],
+	[-1.0, -1.5, 0.7, 0.65],
+	[-1.0, 2.2, 1.5, 1.05],
+	[-1.0, 6.3, 0.8, 1.3],
+	[-1.0, 9.4, 0.9, 0.8],
+	[1.0, -7.9, 1.5, 1.1],
+	[1.0, -4.0, 0.6, 0.7],
+	[1.0, -0.7, 1.9, 1.25],
+	[1.0, 3.9, 0.9, 0.8],
+	[1.0, 8.0, 1.6, 1.1]
+]
 
 var _half := 0.0
 var _wide := 0.0
@@ -198,28 +214,27 @@ func _way(z: float) -> float:
 
 ## Depth of snow on the deck; below zero the logs are bare.
 func _heap(x: float, z: float) -> float:
-	var off := x - _way(z)
-	var side := signf(off) * 40.0
-	var clear := 0.92 + 0.5 * _lie.get_noise_2d(z * 1.1, side)
-	clear += 0.22 * _lie.get_noise_2d(z * 4.0, side + 9.0)
-	var rise := (absf(off) - clear) * 0.3
 	var lump := _lie.get_noise_2d(x * 2.6, z * 2.2)
-	var deep := rise * (1.0 + lump * 0.9) + lump * 0.03
-	# It piles against the posts, and thins out where the wind gets under the rail.
-	var most := 0.07 + 0.04 * lump
-	if deep > 0.0:
-		deep = most * (1.0 - exp(-deep / most))
-	deep += 0.07 * smoothstep(1.5, 1.9, absf(x)) * smoothstep(-0.3, 0.35, lump)
-	return deep
+	var ragged := 0.5 * _lie.get_noise_2d(x * 3.0 + 50.0, z * 3.4) + 0.35 * lump
+	var from_rail := _wide + 0.2 - absf(x)
+	var deep := -0.05
+	for q: Array in DRIFTS:
+		if signf(x) != q[0]:
+			continue
+		var along := (z - float(q[1])) / float(q[2])
+		# Blown from the left: each has a long thin tail and a blunt head.
+		var far := Vector2(along, from_rail / float(q[3]) + along * 0.25).length() + ragged
+		deep = maxf(deep, 0.1 * (1.0 - far * far))
+	return deep + 0.03 * smoothstep(1.5, 1.9, absf(x)) if deep > 0.0 else deep
 
 
 func _snow() -> void:
 	var nx := 30
-	var nz := int((_half * 2.0 + 0.9) / 0.27)
+	var nz := int((_half * 2.0 + 0.9) / 0.2)
 	var far := _wide + 0.16
 	var at := func(i: int, j: int) -> Vector3:
 		var x := lerpf(-far, far, float(i) / nx)
-		var z := -_half - 0.36 + j * 0.27
+		var z := -_half - 0.36 + j * 0.2
 		return Vector3(x, _deck(z) + _heap(x, z) - 0.012, z)
 	for j in range(nz):
 		for i in range(nx):
@@ -300,9 +315,9 @@ func _rail(a: Vector3, c: Vector3, s: float, top: bool) -> void:
 	_pole(pts, r, LOG_GREY if top else LOG, 7)
 	if not top:
 		return
-	var i := rng.randi_range(0, 1)
+	var i := rng.randi_range(0, 3)
 	while i < 4:
-		var n := rng.randi_range(1, 2)
+		var n := 1
 		var run := []
 		var radii := []
 		for k in range(n * 2 + 1):
@@ -312,7 +327,7 @@ func _rail(a: Vector3, c: Vector3, s: float, top: bool) -> void:
 			run.append(at + Vector3(0, r * (0.45 if end else 0.72), 0))
 			radii.append(r * (0.35 if end else rng.randf_range(0.85, 1.2)))
 		GROW.limb(st, run, radii, run.map(func(_p: Vector3) -> Color: return FLUFF), 6)
-		i += n + rng.randi_range(1, 2)
+		i += n + rng.randi_range(2, 3)
 
 
 ## Where the lower rail is gone somebody has strung a rope.
