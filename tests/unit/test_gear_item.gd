@@ -64,8 +64,8 @@ func test_a_weapon_counts_its_own_mods_in_its_damage() -> void:
 			{"id": &"weapon_damage_pct", "value": 50.0, "tier": 5}
 		]
 	)
-	assert_eq(axe.damage(), Vector2(15 * 1.5 + 4, 21 * 1.5 + 4))
-	assert_almost_eq(axe.stats()["damage"], 31.0, 0.001)
+	assert_eq(axe.damage(), Vector2((15 + 4) * 1.5, (21 + 4) * 1.5))
+	assert_almost_eq(axe.stats()["damage"], 33.0, 0.001)
 	assert_false(axe.stats().has("added"), "already in the damage")
 
 
@@ -77,7 +77,7 @@ func test_armour_counts_its_own_mods_in_its_defence() -> void:
 			{"id": &"defence_pct", "value": 20.0, "tier": 1}
 		]
 	)
-	assert_almost_eq(coif.stats()["armor"], 17.0, 0.001)
+	assert_almost_eq(coif.stats()["armor"], 18.0, 0.001)
 
 
 func test_lines_read_as_words_with_their_number() -> void:

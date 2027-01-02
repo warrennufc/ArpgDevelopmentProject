@@ -187,12 +187,14 @@ func damage() -> Vector2:
 	for mod in mods:
 		if String(mod["id"]).begins_with("added_"):
 			added += mod["value"]
-	return Vector2(base["damage"][0], base["damage"][1]) * more + Vector2.ONE * added
+	# What is added counts before the percentage (spec 0005, worked row).
+	return (Vector2(base["damage"][0], base["damage"][1]) + Vector2.ONE * added) * more
 
 
 ## The item's own defence with its own mods in it, 0 for none.
 func defence(stat: String) -> float:
-	return roundf(implicit.get(stat, 0.0) * (1.0 + _mod_value(&"defence_pct") / 100.0))
+	var own: float = implicit.get(stat, 0.0) + _mod_value(StringName(stat + "_flat"))
+	return roundf(own * (1.0 + _mod_value(&"defence_pct") / 100.0))
 
 
 ## What wearing it gives, by stat. The damage and defence it boosts itself are already
@@ -211,7 +213,10 @@ func stats() -> Dictionary:
 			continue
 		if id.begins_with("added_"):
 			id = "added"
-		_add(sum, id.trim_suffix("_flat"), mod["value"])
+		var stat := id.trim_suffix("_flat")
+		if stat != id and implicit.has(stat):
+			continue  # in the item's own defence above
+		_add(sum, stat, mod["value"])
 	return sum
 
 
