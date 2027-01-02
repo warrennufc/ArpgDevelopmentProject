@@ -198,17 +198,14 @@ func test_it_glides_to_rest_and_the_circle_counts_from_there() -> void:
 
 func test_one_held_by_a_wall_never_strikes_early() -> void:
 	for rate in RATES:
-		await _open(CHASER, rate, Vector3(0, 0, -5))
-		# Low enough to see over. Its edge stops the body 1.7 m from him.
-		var wall := StaticBody3D.new()
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(40, 0.8, 0.2)
-		shape.shape = box
-		wall.add_child(shape)
-		wall.position = Vector3(0, 0.4, -5 + 1.7 - 0.4 - 0.1)
-		stage.add_child(wall)
-		await _ticks(hz * 4)
+		await _open(CHASER, rate, Vector3(0, 0, -1.7))
+		# Low enough to see over. Closed all round, or it would walk round (#438).
+		_pen_in(0.8)
+		_brain().hear_call(0.0)
+		for i in hz * 4:
+			await _ticks(1)
+			if _brain().state != ChaserBrain.State.CHASE:
+				break
 		var gap := MeleeChaser.planar_distance(mob.global_position, prey.global_position)
 		assert_almost_eq(gap, 1.7, 0.02, "it pushes against the wall")
 		assert_eq(_brain().state, ChaserBrain.State.CHASE, "%d Hz" % hz)
@@ -218,16 +215,10 @@ func test_one_that_comes_free_gathers_speed_again() -> void:
 	for path in MOBS:
 		for rate in RATES:
 			await _open(path, rate, Vector3(0, 0, -11))
-			var wall := StaticBody3D.new()
-			var shape := CollisionShape3D.new()
-			shape.shape = BoxShape3D.new()
-			(shape.shape as BoxShape3D).size = Vector3(40, 3, 0.2)
-			wall.add_child(shape)
-			wall.position = Vector3(0, 1.5, -3)
-			stage.add_child(wall)
+			var pen := _pen_in(3.0)
 			_brain().hear_call(0.0)
 			await _ticks(hz * 3)
-			wall.free()
+			pen.free()
 			var last := 0.0
 			for i in hz:
 				var before := mob.global_position
@@ -319,6 +310,21 @@ func _open(path: String, rate: int, hero_at: Vector3) -> void:
 	await _ticks(5)
 	mob.global_position = Vector3(0, mob.global_position.y, 0)
 	stage.add_child(prey)
+
+
+## Four walls so close round it that it can only push against them.
+func _pen_in(height: float) -> StaticBody3D:
+	var pen := StaticBody3D.new()
+	var out: float = mob.get(&"hit_radius") + 0.11
+	for side: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(0.2, height, 0.2) + side.cross(Vector3.UP).abs() * out * 2.0
+		shape.shape = box
+		shape.position = mob.global_position + side * out + Vector3.UP * height / 2.0
+		pen.add_child(shape)
+	stage.add_child(pen)
+	return pen
 
 
 func _close() -> void:
