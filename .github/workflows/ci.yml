@@ -106,7 +106,10 @@ jobs:
           python3 -m unittest tools/design/test_smith_sim.py
           python3 tools/design/smith_sim.py --check
       - name: Blow timing, packs and warnings, zone limits (specs 0014 and 0015, #211)
-        run: python3 -m pytest -q tools/design/test_blow_timing.py tools/design/test_pack_fight.py tools/design/test_zone_limits.py
+        run: |
+          python3 -m pytest -q tools/design/test_blow_timing.py tools/design/test_pack_fight.py tools/design/test_zone_limits.py
+          python3 tools/design/blow_timing.py --check
+          python3 tools/design/pack_fight.py --check
       - name: Rebuild reach tool (one edit rebuilds only what stands near it)
         run: python3 -m unittest tools/world/levels/test_rebuild_reach.py
 
