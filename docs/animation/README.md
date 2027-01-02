@@ -115,6 +115,20 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 
 **How the runtime uses it.** `clip_library.gd` reads the json. `hero_animator.gd` picks loops by speed and direction, plays them on one shared phase, and adjusts the playback rate and stride so that the ground share fits the capsule's real speed. When the hero moves sideways to the aim, the runtime turns the pelvis part of the way toward the travel, the legs do the rest, and the spine turns the chest back to the aim. It also pins planted feet with leg IK. The capsule always leads: animation never changes how the hero moves.
 
+Who does what in `scripts/animation/` (#328):
+
+| File | Job |
+| --- | --- |
+| `hero_animator.gd` | Decides what he is doing (standing, moving, a skill), picks and samples the clips, and runs the rest in order |
+| `hero_hips.gd` | Place, aim and turn of the hips, and the chest over them |
+| `hero_feet.gd` | Both feet: the stance, steps on the spot, the stop, and the feet of a run |
+| `hero_foot.gd` | One foot: planted, free or stepping |
+| `hero_skill.gd` | What every skill answers: its clip and phase, the goals of the hips, and a plan for each foot |
+| `hero_dodge.gd`, `hero_swing.gd` | The skills there are |
+| `hero_body.gd` | Joins pose, twist, lean and legs into the finished pose |
+
+A new skill is a new file that extends `HeroSkill`, plus a state and a `play_...()` in the animator that starts and ends it. Hips and feet need no branch for it.
+
 **Changing direction in a run.** The feet and the hips share the turn, as a real runner's do, so a foot never spins under him while he stands on it (`tests/unit/test_hero_turns.gd`):
 
 - A foot in the air turns ahead of the hips, to where it will have to point in the middle of its next stance (`foot_lead_halflife`, at most `most_foot_lead`).
