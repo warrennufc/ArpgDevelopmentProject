@@ -6,54 +6,50 @@ extends "res://tools/world/levels/strand_timber.gd"
 ## heads and plaitwork of Norse-Gaelic wood carving, cut here as a few big shapes.
 ## Original work.
 
-const MADDER_CLOTH := Color(0.33, 0.045, 0.034, 0.0)
-const PALE_CLOTH := Color(0.5, 0.425, 0.31, 0.0)
-const SILT := Color(0.25, 0.225, 0.18, 0.0)
-## Oak the salt has silvered, and the same oak in the cuts of the carving.
-const SILVERED := Color(0.37, 0.32, 0.25, 0.0)
-const CUT := Color(0.1, 0.08, 0.062, 0.0)
-## Stripes over her whole width, and squares of the mesh in each and down the drop.
-const STRIPES := 7
+const MADDER_CLOTH := Color(0.265, 0.085, 0.06, 0.0)
+const PALE_CLOTH := Color(0.4, 0.33, 0.225, 0.0)
+const SILT := Color(0.36, 0.33, 0.27, 0.0)
+## Oak tarred dark every spring, the edges a hand's wear has warmed, the salt that has dried
+## along whatever faces the sky, and the depth of a cut.
+const TARRED_OAK := Color(0.19, 0.112, 0.064, 0.0)
+const RUBBED := Color(0.34, 0.215, 0.125, 0.0)
+const SALT := Color(0.5, 0.46, 0.38, 0.0)
+const CUT := Color(0.022, 0.014, 0.01, 0.0)
+## How wide each stripe was woven (shares of her width): no two looms agreed.
+const STRIPES: Array[float] = [0.17, 0.11, 0.17, 0.15, 0.09, 0.18, 0.13]
+## Squares of the mesh across each stripe, and down the drop.
 const PER_STRIPE := 16
 const DROP := 46
 ## The sheet lies this far over the sand: soft shade is drawn over what is lower.
 const SAIL_LIFT := 0.16
 ## Where the hem lies on the sand, in her own x and z, yard end to yard end.
 const HEM: Array[Vector2] = [
-	Vector2(-6.5, 5.3), Vector2(-4.2, 6.1), Vector2(-1.2, 6.0), Vector2(1.9, 6.5), Vector2(4.1, 7.0)
+	Vector2(-6.7, 6.0), Vector2(-4.3, 6.3), Vector2(-1.2, 6.0), Vector2(1.9, 6.5), Vector2(4.1, 7.0)
 ]
 ## What the sea has torn out of the hem: middle, half width, depth (shares of the sheet).
 const TORN_OUT: Array[Vector3] = [
-	Vector3(0.14, 0.03, 0.1),
-	Vector3(0.36, 0.055, 0.46),
-	Vector3(0.6, 0.03, 0.16),
-	Vector3(0.79, 0.025, 0.12),
-	Vector3(0.95, 0.05, 0.12)
+	Vector3(0.12, 0.02, 0.07), Vector3(0.37, 0.085, 0.7), Vector3(0.63, 0.02, 0.09)
 ]
-## The beast's head from the throat round by the muzzle to the nape, before her neck's top.
-const HEAD: Array[Vector2] = [
-	Vector2(0.44, 0.0),
-	Vector2(0.72, 0.12),
-	Vector2(1.0, 0.04),
-	Vector2(1.5, -0.32),
-	Vector2(1.72, -0.3),
-	Vector2(1.74, -0.1),
-	Vector2(1.18, 0.2),
-	Vector2(1.84, 0.04),
-	Vector2(2.06, 0.2),
-	Vector2(1.96, 0.48),
-	Vector2(1.5, 0.62),
-	Vector2(1.0, 0.98),
-	Vector2(0.66, 1.12),
-	Vector2(0.5, 1.62),
-	Vector2(0.2, 1.12),
-	Vector2(-0.08, 1.24),
-	Vector2(-0.14, 0.86),
-	Vector2(-0.46, 0.86),
-	Vector2(-0.42, 0.46),
-	Vector2(-0.72, 0.36),
-	Vector2(-0.56, 0.0)
+## The beast's head in two hewn blocks, skull and jaw, nape to nose: x and y from her neck's
+## top, then half its height and half its width there.
+const SKULL: Array[Vector4] = [
+	Vector4(-0.3, 0.4, 0.44, 0.27),
+	Vector4(0.3, 0.72, 0.52, 0.35),
+	Vector4(0.85, 0.72, 0.46, 0.4),
+	Vector4(1.25, 0.58, 0.32, 0.3),
+	Vector4(2.0, 0.4, 0.23, 0.24),
+	Vector4(2.55, 0.28, 0.24, 0.27),
+	Vector4(2.78, 0.2, 0.13, 0.19)
 ]
+const JAW: Array[Vector4] = [
+	Vector4(0.2, 0.12, 0.34, 0.27),
+	Vector4(0.85, -0.02, 0.27, 0.28),
+	Vector4(1.5, -0.24, 0.16, 0.22),
+	Vector4(2.25, -0.3, 0.12, 0.2),
+	Vector4(2.5, -0.22, 0.08, 0.14)
+]
+## Half the thickness of the timber the stem is cut from.
+const NECK := 0.25
 ## Her stem's middle line (x, y) and how deep the timber is there.
 const STEM: Array[Vector3] = [
 	Vector3(7.7, -1.85, 0.6),
@@ -73,12 +69,12 @@ const STEM: Array[Vector3] = [
 ## and cask under it. It is a height over the sand, so every bit the camera sees is its
 ## upper side; a hem and a lining close it from below.
 func _sheet(y0: Vector3, y1: Vector3, props: Array) -> void:
-	var nu := STRIPES * PER_STRIPE
+	var nu := STRIPES.size() * PER_STRIPE
 	var grid := []
 	for i in range(nu + 1):
 		var col := []
 		for j in range(DROP + 1):
-			col.append(_sheet_at(float(i) / nu, float(j) / DROP, y0, y1, props))
+			col.append(_sheet_at(_across(i), float(j) / DROP, y0, y1, props))
 		grid.append(col)
 	var skin := []
 	for i in range(nu + 1):
@@ -95,10 +91,18 @@ func _sheet(y0: Vector3, y1: Vector3, props: Array) -> void:
 			var quad := []
 			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
 				var c: Array = skin[i + q.x][j + q.y]
-				quad.append([c[0], c[1], _wool(red, c[0], c[2])])
+				quad.append([c[0], c[1], _wool(red, c[0], c[2], float(j + q.y) / DROP)])
 			SHORE.face(st, quad)
 	_sail_lining(grid, nu)
 	_hem(grid, nu)
+
+
+## How far along the yard column `i` of the mesh lies: its columns follow the stripes.
+func _across(i: int) -> float:
+	var u := 0.0
+	for k in range(STRIPES.size()):
+		u += STRIPES[k] * clampf(float(i) / PER_STRIPE - k, 0.0, 1.0)
+	return u
 
 
 ## Where the sheet's point `u` along the yard and `v` down the drop has come to rest.
@@ -118,7 +122,9 @@ func _sheet_at(u: float, v: float, y0: Vector3, y1: Vector3, props: Array) -> Ve
 	var z := lerpf(head.z, hem.y, w)
 	var bed := ground(x, z)
 	# It falls off the yard in a slack curve and runs out in a heap over the sand.
-	var hang := pow(maxf(1.0 - w / 0.66, 0.0), 1.6)
+	# At the seaward end there is slack enough for a corner to lie out flat.
+	var lands := lerpf(0.5, 0.66, smoothstep(0.1, 0.4, u))
+	var hang := pow(maxf(1.0 - w / lands, 0.0), 1.6)
 	hang *= lerpf(1.0, smoothstep(-0.1, 0.17, u), smoothstep(0.0, 0.3, w))
 	var h := (head.y - bed) * hang
 	h += own * 0.62 * pow(0.5 + 0.5 * cos(turn * TAU), 1.9) * sin(PI * clampf(w * 0.8 + 0.06, 0, 1))
@@ -178,14 +184,20 @@ func _shade_at(grid: Array, i: int, j: int) -> float:
 	return clampf(0.92 + (mid.y - round_it * 0.25) * 4.5, 0.42, 1.35)
 
 
-func _wool(red: bool, p: Vector3, shade: float) -> Color:
+func _wool(red: bool, p: Vector3, shade: float, v: float) -> Color:
 	var noise: FastNoiseLite = b.noise2
 	var worn := noise.get_noise_2d(p.x * 5.0, p.z * 5.0)
 	var c := MADDER_CLOTH if red else PALE_CLOTH
-	c = c.lerp(PALE_CLOTH * 0.6, 0.12 + 0.12 * worn) if red else c * (1.0 + 0.16 * worn)
+	c = c.lerp(PALE_CLOTH * 0.6, 0.14 + 0.16 * worn) if red else c * (1.0 + 0.25 * worn)
 	c *= shade
+	# The lower third has drunk the sea, up to a wandering line.
+	var line := 0.63 + 0.16 * noise.get_noise_2d(p.x * 9.0, 7.0)
+	c *= lerpf(1.0, 0.46, smoothstep(line - 0.03, line + 0.05, v))
+	# And sand has washed over the hem in tongues.
+	var tongue := 0.9 + 0.22 * noise.get_noise_2d(p.x * 12.0, p.z * 3.0 + 50.0)
 	var up := p.y - ground(p.x, p.z)
-	c = c.lerp(SILT, smoothstep(0.15, 0.04, up) * 0.85)
+	var silt := smoothstep(tongue, tongue + 0.04, v) * smoothstep(0.6, 0.3, up)
+	c = c.lerp(SILT, maxf(silt, smoothstep(0.15, 0.04, up)) * 0.9)
 	c.a = 0.0
 	return c
 
@@ -215,7 +227,7 @@ func _hem(grid: Array, nu: int) -> void:
 	for j in range(DROP):
 		edge.append([grid[0][j], 0, 0.5])
 	for i in range(nu + 1):
-		edge.append([grid[i][DROP], i, 0.3])
+		edge.append([grid[i][DROP], i, 0.45])
 	for j in range(DROP - 1, -1, -1):
 		edge.append([grid[nu][j], nu - 1, 0.4])
 	for k in range(edge.size() - 1):
@@ -223,7 +235,7 @@ func _hem(grid: Array, nu: int) -> void:
 		var c: Vector3 = edge[k + 1][0]
 		var out := Vector3(a.z - c.z, 0, c.x - a.x).normalized() * -1.0
 		var red := (int(edge[k][1]) / PER_STRIPE) % 2 == 0
-		var tone := (MADDER_CLOTH if red else PALE_CLOTH) * 0.45
+		var tone := (MADDER_CLOTH if red else PALE_CLOTH) * 0.2
 		tone.a = 0.0
 		var quad := []
 		for p: Vector3 in [a, c]:
@@ -234,7 +246,7 @@ func _hem(grid: Array, nu: int) -> void:
 		SHORE.face(st, quad)
 	var run := []
 	for i in range(8, nu + 1):
-		var u := float(i) / nu
+		var u := _across(i)
 		var whole := i < nu
 		for cut in TORN_OUT:
 			whole = whole and absf(u - cut.x) > cut.y * 0.8
@@ -258,7 +270,7 @@ func _sheet_shape(y0: Vector3, y1: Vector3) -> ConvexPolygonShape3D:
 	var a := y0.lerp(y1, 0.05)
 	var c := y0.lerp(y1, 0.93)
 	for p: Vector3 in [
-		a, c, on_ground(-6.1, 4.9, 0.5), on_ground(-4.2, 5.7, 0.6), on_ground(1.9, 6.1, 0.9)
+		a, c, on_ground(-6.1, 5.1, 0.5), on_ground(-4.2, 5.7, 0.6), on_ground(1.9, 6.1, 0.9)
 	]:
 		pts.append(p)
 		pts.append(on_ground(p.x, p.z, -0.4))
@@ -274,24 +286,20 @@ func _sheet_shape(y0: Vector3, y1: Vector3) -> ConvexPolygonShape3D:
 func _carved_stem(lie: Transform3D) -> Vector3:
 	var fore: Array[Vector2] = []
 	var aft: Array[Vector2] = []
-	for k in range(25):
-		var at := _stem_at(k / 24.0)
-		var side := _stem_side(k / 24.0)
-		fore.append(Vector2(at.x, at.y) + side * at.z * 0.5)
-		aft.append(Vector2(at.x, at.y) - side * at.z * 0.5)
-	var top := Vector2(STEM[-1].x, STEM[-1].y)
-	var outline: Array[Vector2] = fore.slice(0, 24)
-	for p in HEAD:
-		outline.append(top + p * 1.12)
-	# The mane is cut in steps down the back of the neck.
-	for k in range(23, -1, -1):
-		var step := 0.24 if k > 13 and k % 3 == 1 else 0.0
-		outline.append(aft[k] - _stem_side(k / 24.0) * step)
-	_cut_out(lie, outline, 0.19)
+	for k in range(49):
+		var t := k / 48.0
+		var at := _stem_at(t)
+		var side := _stem_side(t) * at.z * 0.5
+		fore.append(Vector2(at.x, at.y) + side)
+		# The mane: four big steps down the back of her neck, each lapped on the next.
+		var tuft := fposmod((1.0 - t) * 8.0, 1.0) if t > 0.5 else 0.0
+		aft.append(Vector2(at.x, at.y) - side * (1.0 + 1.15 * tuft))
+	aft.reverse()
+	_cut_out(lie, fore + aft, NECK)
 	for face_z: float in [1.0, -1.0]:
-		_plait(lie, face_z * 0.2)
-		_face_of(lie, top, face_z)
-	for t: float in [0.37, 0.41, 0.9]:
+		_plait(lie, face_z * (NECK + 0.01))
+	_beast(lie, Vector2(STEM[-1].x, STEM[-1].y))
+	for t: float in [0.37, 0.41]:
 		_collar(lie, t)
 	var back := _stem_at(0.86)
 	return lie * Vector3(back.x - back.z * 0.5, back.y, 0.0)
@@ -328,7 +336,7 @@ func _cut_out(lie: Transform3D, outline: Array[Vector2], half: float) -> void:
 			var tri := []
 			for q in range(3):
 				var p := inner[tris[k + q]]
-				tri.append([lie * Vector3(p.x, p.y, half * z), out, _oak(p.y, 0.72)])
+				tri.append([lie * Vector3(p.x, p.y, half * z), out, TARRED_OAK])
 			tri.append(tri[2])
 			SHORE.face(st, tri)
 	for k in range(n):
@@ -341,10 +349,10 @@ func _cut_out(lie: Transform3D, outline: Array[Vector2], half: float) -> void:
 		SHORE.face(
 			st,
 			[
-				[lie * Vector3(a.x, a.y, -low), away, _oak(a.y, 1.15)],
-				[lie * Vector3(c.x, c.y, -low), away, _oak(c.y, 1.15)],
-				[lie * Vector3(c.x, c.y, low), away, _oak(c.y, 1.15)],
-				[lie * Vector3(a.x, a.y, low), away, _oak(a.y, 1.15)]
+				[lie * Vector3(a.x, a.y, -low), away, _salted(away, TARRED_OAK)],
+				[lie * Vector3(c.x, c.y, -low), away, _salted(away, TARRED_OAK)],
+				[lie * Vector3(c.x, c.y, low), away, _salted(away, TARRED_OAK)],
+				[lie * Vector3(a.x, a.y, low), away, _salted(away, TARRED_OAK)]
 			]
 		)
 		for z: float in [1.0, -1.0]:
@@ -352,20 +360,18 @@ func _cut_out(lie: Transform3D, outline: Array[Vector2], half: float) -> void:
 			SHORE.face(
 				st,
 				[
-					[lie * Vector3(a.x, a.y, low * z), out, _oak(a.y, 1.4)],
-					[lie * Vector3(c.x, c.y, low * z), out, _oak(c.y, 1.4)],
-					[lie * Vector3(ic.x, ic.y, half * z), out, _oak(ic.y, 1.3)],
-					[lie * Vector3(ia.x, ia.y, half * z), out, _oak(ia.y, 1.3)]
+					[lie * Vector3(a.x, a.y, low * z), out, _salted(away, RUBBED)],
+					[lie * Vector3(c.x, c.y, low * z), out, _salted(away, RUBBED)],
+					[lie * Vector3(ic.x, ic.y, half * z), out, _salted(away, RUBBED)],
+					[lie * Vector3(ia.x, ia.y, half * z), out, _salted(away, RUBBED)]
 				]
 			)
 	no_grain()
 
 
-## Tarred at the foot, silvered by the salt toward the head.
-func _oak(y: float, tone: float) -> Color:
-	var c := (WET_OAK * 1.3).lerp(SILVERED, smoothstep(-1.2, 1.4, y)) * tone
-	c.a = 0.0
-	return c
+## Salt dries pale on what faces the sky; under it the wood keeps its own tone.
+func _salted(out: Vector3, wood: Color) -> Color:
+	return wood.lerp(SALT, smoothstep(0.45, 0.9, out.y))
 
 
 ## Two straps crossing over and under each other, in a cut field.
@@ -397,29 +403,87 @@ func _plait(lie: Transform3D, z: float) -> void:
 		for k in range(0, 40, 4):
 			var bit := pts.slice(k, k + 5)
 			var side: Vector3 = (bit[4] - bit[0]).cross(out).normalized()
-			sweep(bit, side, wide, wide, SILVERED * 1.1)
+			sweep(bit, side, wide, wide, RUBBED)
 
 
-## Eye, nostril and the cut round the cheek.
-func _face_of(lie: Transform3D, top: Vector2, s: float) -> void:
-	var turn := Transform3D(lie.basis * Basis(Vector3.RIGHT, PI * 0.5 * s), Vector3.ZERO)
-	var bosses := [
-		[Vector2(0.98, 0.62), 0.22, 0.06, SILVERED * 1.3],
-		[Vector2(0.98, 0.62), 0.1, 0.09, CUT * 0.6],
-		[Vector2(1.86, 0.3), 0.08, 0.04, CUT]
-	]
-	for q: Array in bosses:
-		var p: Vector2 = top + q[0] * 1.12
-		turn.origin = lie * Vector3(p.x, p.y, 0.18 * s)
-		KIT.prism(st, turn, Vector3.ZERO, q[1], float(q[1]) * 0.85, q[2], 12, q[3], q[3])
-	# One spiral line from the cheek down into the neck.
-	var curl := []
-	for k in range(22):
-		var ang := 0.4 + k * 0.36
-		var r := 0.07 + 0.0155 * k
-		var p := top + Vector2(0.3, 0.42) + Vector2(cos(ang), sin(ang)) * r
-		curl.append(lie * Vector3(p.x, p.y, 0.2 * s))
-	SHORE.tube(st, curl, curl.map(func(_p: Vector3) -> float: return 0.045), SILVERED * 1.45, 5)
+## The head: skull and long jaw hewn in big planes, teeth between them, a heavy brow slanted
+## over a deep socket, and ears laid back.
+func _beast(lie: Transform3D, top: Vector2) -> void:
+	var at := lie * Transform3D(Basis(), Vector3(top.x, top.y, 0.0))
+	_hewn(at, SKULL, SALT)
+	_hewn(at, JAW, CUT)
+	for s: float in [1.0, -1.0]:
+		var side := at.basis * Vector3(0, 0, s)
+		var socket := [at * Vector3(0.72, 0.84, 0.385 * s), at * Vector3(1.28, 0.56, 0.3 * s)]
+		sweep(socket, side, Vector2(0.06, 0.3), Vector2(0.06, 0.16), CUT)
+		var brow := [
+			at * Vector3(0.38, 1.16, 0.3 * s),
+			at * Vector3(0.85, 1.02, 0.4 * s),
+			at * Vector3(1.48, 0.66, 0.29 * s)
+		]
+		sweep(brow, side, Vector2(0.24, 0.24), Vector2(0.14, 0.12), RUBBED)
+		var ear := [at * Vector3(0.2, 1.1, 0.2 * s), at * Vector3(-0.5, 1.72, 0.3 * s)]
+		sweep(ear, side, Vector2(0.18, 0.36), Vector2(0.04, 0.05), RUBBED)
+		var nose := [at * Vector3(2.48, 0.36, 0.27 * s), at * Vector3(2.66, 0.28, 0.235 * s)]
+		sweep(nose, side, Vector2(0.05, 0.1), Vector2(0.05, 0.08), CUT)
+		for k in range(5):
+			var x := 1.35 + k * 0.27
+			var long := 0.3 if k == 4 else 0.19
+			_tooth(at, Vector3(x, 0.24 - 0.04 * k, 0.17 * s), -long)
+			if k < 4:
+				_tooth(at, Vector3(x + 0.14, -0.1 - 0.025 * k, 0.14 * s), 0.17)
+
+
+func _tooth(at: Transform3D, root: Vector3, long: float) -> void:
+	var tip := root + Vector3(0.02, long, 0.0)
+	round_wood([at * root, at * tip], [0.065, 0.012], SALT * 0.9, 4)
+
+
+## One block of a carving through `cuts` (x, y, half height, half width): eight flat planes
+## round, so each catches its own light. What faces up is `sky`: salt, or the dark mouth.
+func _hewn(at: Transform3D, cuts: Array[Vector4], sky: Color) -> void:
+	var rings := []
+	for c in cuts:
+		var ring := []
+		for q: Vector2 in [
+			Vector2(1, 0.35),
+			Vector2(0.5, 1),
+			Vector2(-0.5, 1),
+			Vector2(-1, 0.35),
+			Vector2(-1, -0.45),
+			Vector2(-0.6, -1),
+			Vector2(0.6, -1),
+			Vector2(1, -0.45)
+		]:
+			ring.append(at * Vector3(c.x, c.y + q.y * c.z, q.x * c.w))
+		rings.append(ring)
+	grain(at.basis * Vector3.RIGHT)
+	for k in range(rings.size() - 1):
+		var mid := (
+			(at * Vector3(cuts[k].x, cuts[k].y, 0) + at * Vector3(cuts[k + 1].x, cuts[k + 1].y, 0))
+			* 0.5
+		)
+		for j in range(8):
+			var p: Array = [
+				rings[k][j], rings[k + 1][j], rings[k + 1][(j + 1) % 8], rings[k][(j + 1) % 8]
+			]
+			_plane(p, mid, sky)
+	for k: int in [0, rings.size() - 1]:
+		var inside: Vector3 = at * Vector3(cuts[1].x, cuts[1].y, 0)
+		var ring: Array = rings[k]
+		_plane([ring[0], ring[1], ring[2], ring[3]], inside, sky)
+		_plane([ring[0], ring[3], ring[4], ring[7]], inside, sky)
+		_plane([ring[7], ring[4], ring[5], ring[6]], inside, sky)
+	no_grain()
+
+
+## One flat plane of a carving, facing away from `inside`.
+func _plane(p: Array, inside: Vector3, sky: Color) -> void:
+	var out: Vector3 = (p[2] - p[0]).cross(p[3] - p[1]).normalized()
+	if out.dot((p[0] + p[2]) * 0.5 - inside) < 0.0:
+		out = -out
+	var tone := TARRED_OAK.lerp(sky, smoothstep(0.45, 0.9, out.y))
+	SHORE.face(st, p.map(func(c: Vector3) -> Array: return [c, out, tone]))
 
 
 func _collar(lie: Transform3D, t: float) -> void:
@@ -427,8 +491,8 @@ func _collar(lie: Transform3D, t: float) -> void:
 	var side := _stem_side(t) * (at.z * 0.5 + 0.05)
 	var a := lie * Vector3(at.x - side.x, at.y - side.y, 0)
 	var c := lie * Vector3(at.x + side.x, at.y + side.y, 0)
-	var size := Vector2(0.5, 0.13)
-	sweep([a, c], lie.basis * Vector3.BACK, size, size, SILVERED * 1.1)
+	var size := Vector2(0.62, 0.15)
+	sweep([a, c], lie.basis * Vector3.BACK, size, size, RUBBED)
 
 
 # --- the burst bow ------------------------------------------------------------

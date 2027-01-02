@@ -20,7 +20,7 @@ func test_the_sail_is_striped_madder_and_pale() -> void:
 	var red := 0
 	var tones: PackedColorArray = _points(zone, "Props/LM_galley_wreck_sail")[1]
 	for c in tones:
-		if c.r > c.g * 2.5:
+		if c.r > c.g * 1.8:
 			red += 1
 	var share := float(red) / tones.size()
 	assert_true(share > 0.3 and share < 0.7, "madder is %.2f of the cloth" % share)
