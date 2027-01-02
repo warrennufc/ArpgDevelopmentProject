@@ -649,30 +649,24 @@ func _fallen_thatch(at: Callable, hx: float, hz: float) -> void:
 
 
 func _lm_cathedral() -> void:
-	if not CATHEDRAL.cathedral(self):
-		super()
+	CATHEDRAL.cathedral(self)
 
 
 func _lm_round_tower() -> void:
-	if not CATHEDRAL.round_tower(self):
-		super()
+	CATHEDRAL.round_tower(self)
 
 
 func _lm_graveyard() -> void:
-	if not GRAVEYARD.graveyard(self):
-		super()
+	GRAVEYARD.graveyard(self)
 
 
 func _lm_bell_tower_ruin() -> void:
-	if not BELL_TOWER.tower(self):
-		super()
+	BELL_TOWER.tower(self)
 
 
 func _lm_fallen_bell() -> void:
-	if not BELL_TOWER.bell(self):
-		super()
+	BELL_TOWER.bell(self)
 
 
 func _lm_alchemists_hall() -> void:
-	if not ALCHEMISTS.hall(self):
-		super()
+	ALCHEMISTS.hall(self)
