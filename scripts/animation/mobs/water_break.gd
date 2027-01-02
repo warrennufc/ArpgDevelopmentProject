@@ -11,7 +11,7 @@ const KELP := 26
 const DROP_COLOR := Color(0.10, 0.19, 0.20)
 const FOAM_COLOR := Color(0.62, 0.71, 0.69)
 const KELP_COLORS: Array[Color] = [
-	Color(0.17, 0.18, 0.08), Color(0.12, 0.15, 0.07), Color(0.21, 0.18, 0.10)
+	Color(0.17, 0.18, 0.08), Color(0.12, 0.15, 0.07), Color(0.19, 0.19, 0.11)
 ]
 ## Half length and half width of the pool, before its edge wanders.
 const POOL_SIZE := Vector2(1.55, 1.2)
