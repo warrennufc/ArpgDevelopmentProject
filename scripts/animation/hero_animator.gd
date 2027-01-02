@@ -37,8 +37,12 @@ var rig: HeroRig
 var feet: Array[HeroFoot] = []
 ## Shared phase of the loops: 0 is the left foot touching down.
 var phase := 0.0
-var hips_yaw := 0.0
-var backward := false
+var hips_yaw: float:
+	get:
+		return _hips.yaw
+var backward: bool:
+	get:
+		return _hips.backward
 var dodge: HeroDodge
 ## The attack being played, while he swings.
 var swing: HeroSwing
@@ -49,14 +53,17 @@ var breath: BreathCycle
 var _library: ClipLibrary
 var _mixer: LoopMixer
 var _idle: Array[ClipLibrary.Clip] = []
-var _dodge_part: Array[ClipLibrary.Clip] = []
+## The clip of the skill he is in, alone.
+var _skill_clip: Array[ClipLibrary.Clip] = [null]
 var _alone := PackedFloat32Array([1.0])
 var _phase_step := 0.0
 ## Speed the choice of loops is at; eases after the real one so arms never flick.
 var _loop_speed := 0.0
 
-var _root := Vector3.ZERO
-var _look := 0.0
+## Place, aim and turn of his body.
+var _hips := HeroHips.new()
+## The dodge or the swing he is in, if any.
+var _skill: HeroSkill
 var _velocity := Vector3.ZERO
 ## Direction of the last movement, kept through a standstill.
 var _heading := Vector3.BACK
@@ -68,22 +75,11 @@ var _aims := true
 var _gains := false
 ## How much he hurries his steps through a corner, 0 to 1.
 var _cornering := 0.0
-var _travel_yaw := 0.0
-var _hips_velocity := 0.0
-## How long he still turns slowly, as he comes out of a dodge.
-var _dodge_turn_left := 0.0
-## Where the hips are turning to, and how quickly.
-var _hips_goal := 0.0
-var _hips_halflife := 0.1
-var _hips_fastest := INF
 ## How far ahead of the hips each foot in the air points, for the turn that is
 ## still to come once it stands.
 var _foot_lead: Array[float] = [0.0, 0.0]
 var _foot_lead_speed: Array[float] = [0.0, 0.0]
-## Turn of the feet along a bent path.
-var _path_turn := 0.0
 var _still := 0.0
-var _twist := 0.0
 var _lean := HeroLean.new()
 ## Moved by something other than the player's wish, and for how long.
 var _shoved := false
@@ -131,10 +127,12 @@ func setup(
 	_library = library
 	rig = HeroRig.new(skeleton)
 	_idle = [library.clip(IDLE)]
+	_hips.settings = settings
 	_mixer = LoopMixer.new(library, rig)
 	_clip_pose = rig.new_pose()
 	_scratch = rig.new_pose()
 	feet = [HeroFoot.new(rig.legs[0], settings), HeroFoot.new(rig.legs[1], settings)]
+	_hips.feet = feet
 	_blend = PoseBlend.new(rig)
 	_body = HeroBody.new(rig, feet, settings)
 	_body.breathing = BreathLayer.new(rig, library, settings)
@@ -152,27 +150,18 @@ func reset(position: Vector3, facing: float) -> void:
 	state = State.STANDING
 	dodge = null
 	swing = null
+	_skill = null
 	phase = 0.0
-	backward = false
-	_root = position
-	_look = wrapf(facing + PI, -PI, PI)
-	_stance_yaw = _look
-	hips_yaw = _look
-	_travel_yaw = _look
-	_heading = LocomotionMath.direction_of(_look)
+	_hips.reset(position, wrapf(facing + PI, -PI, PI))
+	_stance_yaw = _hips.look
+	_heading = LocomotionMath.direction_of(_hips.look)
 	_loop_speed = 0.0
-	_hips_velocity = 0.0
-	_dodge_turn_left = 0.0
-	_hips_fastest = INF
-	_hips_goal = _look
 	_foot_lead = [0.0, 0.0]
 	_foot_lead_speed = [0.0, 0.0]
-	_twist = 0.0
 	_still = 0.0
 	_velocity = Vector3.ZERO
 	_gains = false
 	_cornering = 0.0
-	_path_turn = 0.0
 	_wish = Vector3.ZERO
 	_lean.reset()
 	_shoved = false
@@ -194,7 +183,7 @@ func reset(position: Vector3, facing: float) -> void:
 	_blend.reset(_clip_pose)
 	for side in SIDES:
 		var clip := rig.foot_pose(_clip_pose, side, _clip_foot)
-		feet[side].reset(_home(side, _look), _look, clip)
+		feet[side].reset(_home(side, _hips.look), _hips.look, clip)
 	_compose(0.0)
 	if was_dodging:
 		dodge_ended.emit()
@@ -212,10 +201,10 @@ func advance(
 		return
 	var planar := LocomotionMath.flat(velocity)
 	var accel := (planar - _velocity) / delta
-	var last_root := _root
-	var last_yaw := hips_yaw
-	_root = position
-	_look = wrapf(facing + PI, -PI, PI)
+	var last_root := _hips.root
+	var last_yaw := _hips.yaw
+	_hips.root = position
+	_hips.look = wrapf(facing + PI, -PI, PI)
 	_wish = wish
 	_aims = aims
 	_foresee_stop(planar, accel)
@@ -225,7 +214,7 @@ func advance(
 	if planar.length() > 0.001:
 		_heading = planar.normalized()
 	_advance_dodge(delta)
-	_advance_hips(delta, wish, aims)
+	_advance_hips(delta)
 	_choose_clips(delta)
 	_lean.advance(delta, accel if state == State.MOVING else Vector3.ZERO, settings)
 	_sample(delta)
@@ -233,17 +222,6 @@ func advance(
 	_compose(delta)
 	_switched = false
 	_cut = false
-
-
-## The heading nearest to goal that wrings no planted foot under the hips. A dodge
-## pushes off from feet that stay where they are, so the hips cannot come all the way
-## round before he leaves the ground.
-func _within_reach_of_feet(goal: float, most: float) -> float:
-	var turn := wrapf(goal - hips_yaw, -PI, PI)
-	for side in SIDES:
-		if feet[side].mode == PLANTED:
-			turn = feet[side].limit_hips_turn(_path_yaw(), turn, most)
-	return hips_yaw + turn
 
 
 ## Starts a dodge on this tick: kind is leap, dash or blink. Move the capsule
@@ -255,18 +233,18 @@ func _within_reach_of_feet(goal: float, most: float) -> float:
 func play_dodge(kind: StringName, direction: Vector3, distance: float) -> HeroDodge:
 	var toward := LocomotionMath.flat(direction)
 	if toward.length() < 0.001:
-		toward = LocomotionMath.direction_of(_look)
-	var travel := wrapf(LocomotionMath.yaw_of(toward) - _look, -PI, PI)
+		toward = LocomotionMath.direction_of(_hips.look)
+	var travel := wrapf(LocomotionMath.yaw_of(toward) - _hips.look, -PI, PI)
 	var backs_off := _aims and absf(travel) > settings.backward_enter
 	var next := HeroDodge.create(_library, kind, toward, distance, backs_off)
 	if next == null:
 		push_error("No clips for the dodge %s" % kind)
 		return null
 	dodge = next
+	_skill = dodge
 	# He runs on out of it the same way round.
-	backward = backward or dodge.backward
+	_hips.backward = _hips.backward or dodge.backward
 	dodge.reached.connect(func(event: StringName) -> void: dodge_event.emit(event))
-	_dodge_part = [dodge.clip]
 	_brake_side = -1
 	_brake_left = 0.0
 	_shoved = false
@@ -283,6 +261,7 @@ func play_dodge(kind: StringName, direction: Vector3, distance: float) -> HeroDo
 func end_dodge() -> void:
 	if state == State.DODGING:
 		dodge = null
+		_skill = null
 		if _velocity.length() > 0.02 and _wish.length() > 0.05:
 			_start_moving(_velocity)
 		else:
@@ -297,6 +276,7 @@ func play_swing(clip_name: StringName, aim: float) -> void:
 	var was_dodging := state == State.DODGING
 	dodge = null
 	swing = HeroSwing.new(rig, _library.clip(clip_name), aim)
+	_skill = swing
 	_brake_side = -1
 	_brake_left = 0.0
 	_shoved = false
@@ -313,6 +293,7 @@ func end_swing() -> void:
 		return
 	var over := swing.is_over()
 	swing = null
+	_skill = null
 	if _velocity.length() > 0.02 and _wish.length() > 0.05:
 		_start_moving(_velocity)
 	elif over:
@@ -322,7 +303,7 @@ func end_swing() -> void:
 		_standing_time = settings.settle_delay
 		_turning = false
 		_mirrored = false
-		_stance_yaw = hips_yaw
+		_stance_yaw = _hips.yaw
 		_brace = [Vector3.ZERO, Vector3.ZERO]
 	else:
 		_stop(Vector3.ZERO)
@@ -340,7 +321,7 @@ func is_hidden() -> bool:
 
 ## Largest yaw between chest and hips right now, for tests and tuning.
 func twist() -> float:
-	return _twist
+	return _hips.twist
 
 
 func final_pose() -> HeroRig.Pose:
@@ -387,7 +368,7 @@ func _is_left_behind(planar: Vector3) -> bool:
 	var ahead := planar.normalized()
 	return SIDES.any(
 		func(side: int) -> bool:
-			var gap := (_root - feet[side].position).dot(ahead)
+			var gap := (_hips.root - feet[side].position).dot(ahead)
 			return feet[side].mode == PLANTED and gap > settings.shove_reach
 	)
 
@@ -405,7 +386,7 @@ func _switch(to: State, halflife: float, kick := 0.0) -> void:
 func _start_moving(planar: Vector3) -> void:
 	var from_dodge := state == State.DODGING
 	var from_rest := state == State.STANDING and _standing_time > 0.3
-	_travel_yaw = LocomotionMath.yaw_of(planar)
+	_hips.travel_yaw = LocomotionMath.yaw_of(planar)
 	_heading = planar.normalized()
 	_brake_left = 0.0
 	_brake_side = -1
@@ -415,7 +396,7 @@ func _start_moving(planar: Vector3) -> void:
 		# He comes up out of a crouch over a leg that pushes, not in the air.
 		_blend.hips_halflife = settings.rise_halflife
 		_loop_speed = maxf(_loop_speed, _wish.length())
-	_mixer.choose(_loop_speed, hips_yaw - _travel_yaw, 0.0)
+	_mixer.choose(_loop_speed, _hips.yaw - _hips.travel_yaw, 0.0)
 	phase = _push_off_phase(0.3 if from_dodge else 0.6)
 	_skip_contact = [false, false]
 
@@ -425,8 +406,10 @@ func _start_moving(planar: Vector3) -> void:
 func _push_off_phase(latest: float) -> float:
 	var down := SIDES.map(func(side: int) -> bool: return feet[side].mode == PLANTED)
 	if not (down[0] or down[1]):
-		return _mixer.closest_phase(_to_local(feet[0].position), _to_local(feet[1].position))
-	var ahead := LocomotionMath.direction_of(_travel_yaw)
+		return _mixer.closest_phase(
+			_hips.to_local(feet[0].position), _hips.to_local(feet[1].position)
+		)
+	var ahead := LocomotionMath.direction_of(_hips.travel_yaw)
 	var gap := (feet[0].position - feet[1].position).dot(ahead)
 	# The foot further back swings first, as it would in the middle of a run.
 	var push := HeroRig.LEFT if gap > 0.0 else HeroRig.RIGHT
@@ -438,7 +421,7 @@ func _push_off_phase(latest: float) -> float:
 		push = 1 - push
 	var window := _mixer.window(push)
 	var sweep := maxf(_mixer.stride.length() * window.y, 0.05)
-	var along := (feet[push].position - _root).dot(ahead)
+	var along := (feet[push].position - _hips.root).dot(ahead)
 	var over := clampf(0.5 - along / sweep, 0.0, latest)
 	return fposmod(window.x + window.y * over, 1.0)
 
@@ -462,9 +445,9 @@ func _stop(momentum: Vector3) -> void:
 	_turning = false
 	_mirrored = false
 	_lean.carry_on(momentum, settings)
-	_stance_yaw = hips_yaw
-	if absf(wrapf(_look - hips_yaw, -PI, PI)) > settings.step_angle:
-		_stance_yaw = _look
+	_stance_yaw = _hips.yaw
+	if absf(wrapf(_hips.look - _hips.yaw, -PI, PI)) > settings.step_angle:
+		_stance_yaw = _hips.look
 	_brace = [Vector3.ZERO, Vector3.ZERO]
 	var speed := momentum.length()
 	var ahead := momentum / speed if speed > 0.01 else Vector3.ZERO
@@ -490,7 +473,7 @@ func _stop(momentum: Vector3) -> void:
 func _brake_foot(ahead: Vector3) -> int:
 	var reach: Array[float] = [0.0, 0.0]
 	for side in SIDES:
-		reach[side] = (feet[side].position - _root).dot(ahead)
+		reach[side] = (feet[side].position - _hips.root).dot(ahead)
 		if feet[side].mode != PLANTED:
 			reach[side] += clampf(feet[side].velocity.dot(ahead) * 0.05, 0.0, 0.5)
 	return HeroRig.LEFT if reach[0] >= reach[1] else HeroRig.RIGHT
@@ -517,125 +500,39 @@ func _advance_dodge(delta: float) -> void:
 		dodge.advance(delta)
 		# Between two parts the body is hidden somewhere else: no blending.
 		_cut = dodge.clip != part
-		_dodge_part[0] = dodge.clip
 
 
-func _advance_hips(delta: float, wish: Vector3, aims: bool) -> void:
-	var goal := hips_yaw
-	var most := INF
-	var fastest := _exit_turn_speed(delta)
-	var halflife := settings.hips_turn_halflife
-	var twist_goal := 0.0
+## Asks whatever he is doing where the hips should turn, and turns them.
+func _advance_hips(delta: float) -> void:
+	_hips.begin(delta)
 	match state:
 		State.MOVING:
-			_travel_yaw = LocomotionMath.yaw_of(wish if wish.length() > 0.05 else _velocity)
+			_hips.travel_yaw = LocomotionMath.yaw_of(_wish if _wish.length() > 0.05 else _velocity)
 			if _is_reversing():
-				halflife = settings.pivot_turn_halflife
-			goal = _travel_yaw
-			most = settings.stance_turn_limit
-			if aims or _shoved:
-				var travel := wrapf(_travel_yaw - _look, -PI, PI)
-				backward = LocomotionMath.is_backward(
-					travel, backward, settings.backward_enter, settings.backward_leave
-				)
-				var share := lerpf(
-					settings.walk_hips_share,
-					settings.run_hips_share,
-					smoothstep(1.8, 4.0, _loop_speed)
-				)
-				goal = (
-					_look
-					+ LocomotionMath.hips_offset(travel, backward, share, settings.twist_limit)
-				)
-				twist_goal = wrapf(_look - hips_yaw, -PI, PI)
-			else:
-				backward = false
-				# The hips may have to wait for a foot; the chest and head do not.
-				twist_goal = clampf(
-					wrapf(goal - hips_yaw, -PI, PI), -settings.chest_lead, settings.chest_lead
-				)
+				_hips.halflife = settings.pivot_turn_halflife
+			_hips.follow_travel(_aims or _shoved, _loop_speed)
 		State.STANDING:
 			var left := feet[0].yaw
 			var mean := left + wrapf(feet[1].yaw - left, -PI, PI) * 0.5 - _splay()
-			var left_over := wrapf(_look - mean, -PI, PI)
-			goal = mean + clampf(left_over * 0.3, -0.35, 0.35)
-			halflife = settings.hips_turn_halflife * 1.3
-			twist_goal = wrapf(_look - hips_yaw, -PI, PI)
-		State.DODGING:
-			goal = LocomotionMath.yaw_of(dodge.facing())
-			halflife = settings.dodge_turn_halflife
-			# A foot he pushes off or lands on holds the hips back; the chest and head
-			# go ahead of them.
-			most = settings.stance_turn_limit
-			var dashes := dodge.kind == &"dash"
-			fastest = settings.dash_turn_speed if dashes else settings.dodge_turn_speed
-			_dodge_turn_left = settings.dodge_exit_seconds
-			twist_goal = clampf(
-				wrapf(goal - hips_yaw, -PI, PI), -settings.chest_lead, settings.chest_lead
-			)
-			if dodge.backward:
-				# His eyes never leave the aim.
-				twist_goal = wrapf(_look - hips_yaw, -PI, PI)
-			if dodge.has_vanished():
-				# Out of sight he turns the rest of the way at once, even if a slow
-				# frame went past the moment he was hidden.
-				hips_yaw = goal
-				_hips_velocity = 0.0
-				twist_goal = 0.0
-				_twist = 0.0
-		State.SWINGING:
-			# The clip turns pelvis and chest by itself, from the aim.
-			swing.turn_to(_look, settings, delta)
-			goal = swing.yaw
-			halflife = settings.swing_turn_halflife
-			fastest = settings.swing_turn_speed
-	_hips_goal = goal
-	if is_finite(most):
-		goal = _within_reach_of_feet(goal, most)
-	var gap := wrapf(hips_yaw - goal, -PI, PI)
-	if absf(gap) > 2.8 and gap * _hips_velocity > 0.0:
-		# Nearly opposite: keep turning the way the hips already go.
-		gap -= signf(gap) * TAU
-	# Half a turn takes a little longer than a glance aside, so the feet keep up.
-	# In a dodge the limit on the speed does that, and he has to be off at once.
-	if state != State.DODGING:
-		halflife *= 1.0 + 0.5 * smoothstep(1.2, 2.6, absf(gap))
-	_hips_halflife = halflife
-	_hips_fastest = fastest
-	# Pulled toward a point only so far ahead, the spring never gets past fastest.
-	var pull := fastest * halflife / LocomotionMath.LN2
-	gap = clampf(gap, -pull, pull)
-	var s := LocomotionMath.spring_decay(gap, _hips_velocity, halflife, delta)
-	hips_yaw = wrapf(hips_yaw + float(s[0]) - gap, -PI, PI)
-	_hips_velocity = s[1]
-	twist_goal = clampf(twist_goal, -settings.twist_limit, settings.twist_limit)
-	# The turn of the chest over the ground is the hips' and the spine's together.
-	var turned := float(s[0]) - gap
-	var chest := turned + LocomotionMath.damp(_twist, twist_goal, 0.03, delta) - _twist
-	var most_chest := fastest * settings.dodge_chest_share * delta
-	_twist += clampf(chest, -most_chest, most_chest) - turned
-
-
-## Fastest the hips may turn right after a dodge. The limit loosens toward the end
-## instead of dropping all at once in the middle of a turn.
-func _exit_turn_speed(delta: float) -> float:
-	_dodge_turn_left = maxf(_dodge_turn_left - delta, 0.0)
-	var held := smoothstep(0.0, 0.3, _dodge_turn_left / settings.dodge_exit_seconds)
-	return settings.dodge_exit_turn_speed / held if held > 0.0 else INF
+			var left_over := wrapf(_hips.look - mean, -PI, PI)
+			_hips.goal = mean + clampf(left_over * 0.3, -0.35, 0.35)
+			_hips.halflife = settings.hips_turn_halflife * 1.3
+			_hips.twist_goal = wrapf(_hips.look - _hips.yaw, -PI, PI)
+		_:
+			_skill.aim_hips(_hips, delta)
+	_hips.advance(delta, state == State.MOVING)
 
 
 func _choose_clips(delta: float) -> void:
 	match state:
 		State.STANDING:
 			_phase_step = delta / _idle[0].length
-		State.DODGING:
-			phase = dodge.phase()
-			_phase_step = 0.0
-		State.SWINGING:
-			phase = swing.phase()
-			_phase_step = 0.0
 		State.MOVING:
 			_choose_loops(delta)
+		_:
+			phase = _skill.phase()
+			_phase_step = 0.0
+			_skill_clip[0] = _skill.clip
 
 
 func _choose_loops(delta: float) -> void:
@@ -652,7 +549,7 @@ func _choose_loops(delta: float) -> void:
 	_loop_speed = LocomotionMath.damp(_loop_speed, ahead, halflife, delta)
 	# Eased too: at the standstill of a pivot the direction flips at once.
 	var keep := exp(-LocomotionMath.LN2 * delta / settings.loop_halflife)
-	_mixer.choose(_loop_speed, hips_yaw - LocomotionMath.yaw_of(_heading), keep)
+	_mixer.choose(_loop_speed, _hips.yaw - LocomotionMath.yaw_of(_heading), keep)
 	var path_keep := exp(-LocomotionMath.LN2 * delta / 0.02)
 	# Short quick steps through a corner, not long slow ones.
 	var corner := smoothstep(0.5, 2.5, _loop_speed - speed) if _gains else 0.0
@@ -671,15 +568,15 @@ func _choose_loops(delta: float) -> void:
 	)
 	cycles *= _hurry
 	_phase_step = cycles * delta
-	var travel := Quaternion(Vector3.UP, -hips_yaw) * _velocity / maxf(cycles, 0.01)
+	var travel := Quaternion(Vector3.UP, -_hips.yaw) * _velocity / maxf(cycles, 0.01)
 	if _switched:
 		path_keep = 0.0
 	_mixer.fit(travel, settings.max_stride, settings.max_path_turn, path_keep)
 	# Slower than the path itself, which flips over at the standstill of a pivot.
 	var turned := _mixer.turn * 0.5
 	if not _switched:
-		turned = LocomotionMath.damp(_path_turn, turned, settings.foot_lead_halflife, delta)
-	_path_turn = turned
+		turned = LocomotionMath.damp(_hips.path_turn, turned, settings.foot_lead_halflife, delta)
+	_hips.path_turn = turned
 
 
 ## True while the capsule still slides one way and the player wants the other.
@@ -707,12 +604,10 @@ func _sample_clips(pose: HeroRig.Pose) -> void:
 	match state:
 		State.STANDING:
 			rig.sample(pose, _idle, _alone, phase)
-		State.DODGING:
-			rig.sample(pose, _dodge_part, _alone, phase)
-		State.SWINGING:
-			swing.sample(pose)
 		State.MOVING:
 			rig.sample(pose, _mixer.loops, _mixer.weights, phase)
+		_:
+			rig.sample(pose, _skill_clip, _alone, phase)
 
 
 ## Samples the clips and lays the fading difference to the old pose on top.
@@ -732,7 +627,7 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 	for side in SIDES:
 		var foot := feet[side]
 		_lead_foot(side, delta)
-		var path_yaw := _path_yaw() + _foot_lead[side]
+		var path_yaw := _hips.path_yaw(state == State.MOVING) + _foot_lead[side]
 		var old_foot := Quaternion.IDENTITY
 		var old_toes := Quaternion.IDENTITY
 		if _switched:
@@ -741,7 +636,7 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 			old_toes = old.toes
 			foot.change_clip()
 		var before := foot.clip_position
-		var clip := _follow_clip(foot, side, _clip_pose, _root, hips_yaw)
+		var clip := _follow_clip(foot, side, _clip_pose, _hips.root, _hips.yaw)
 		var after := foot.clip_position
 		foot.clip_velocity = (after - before) / delta
 		if _switched:
@@ -759,14 +654,14 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 					# Out of sight on the way to where a blink ends: nothing to land on.
 					foot.until_landing = INF
 			State.SWINGING:
-				swing.plan_foot(side, feet, _root, settings, delta)
+				swing.plan_foot(side, feet, _hips.root, settings, delta)
 		if _cut:
-			foot.reset(foot.clip_position, hips_yaw, clip)
+			foot.reset(foot.clip_position, _hips.yaw, clip)
 		if foot.mode == HeroFoot.Mode.STEP and foot.step_progress < 0.6:
 			_aim_step(side, 1.0 - exp(-LocomotionMath.LN2 * delta / 0.02))
 		# A foot that reappears after a blink comes down there, new to the ground.
 		var was_planted := foot.mode == PLANTED and not _cut
-		foot.advance(delta, path_yaw, clip, _root.y)
+		foot.advance(delta, path_yaw, clip, _hips.root.y)
 		if foot.mode == HeroFoot.Mode.FREE and foot.until_landing <= 0.0 and foot.height < 0.003:
 			if _body.stretch[side] < 0.02:
 				foot.plant()
@@ -790,13 +685,13 @@ func _lead_foot(side: int, delta: float) -> void:
 		return
 	var seconds := foot.until_landing if is_finite(foot.until_landing) else 0.0
 	seconds += _mixer.window(side).y * 0.5 * delta / maxf(_phase_step, 0.0001)
-	var gap := wrapf(hips_yaw - _hips_goal, -PI, PI)
-	var left: float = LocomotionMath.spring_decay(gap, _hips_velocity, _hips_halflife, seconds)[0]
-	var turn := clampf(left - gap, -_hips_fastest * seconds, _hips_fastest * seconds)
+	var gap := wrapf(_hips.yaw - _hips.goal, -PI, PI)
+	var left: float = LocomotionMath.spring_decay(gap, _hips.velocity, _hips.halflife, seconds)[0]
+	var turn := clampf(left - gap, -_hips.fastest * seconds, _hips.fastest * seconds)
 	# The legs come round against the hips in about the same time.
 	var speed := maxf(_wish.length(), _loop_speed)
-	var legs := _mixer.heading_to_come(side, speed, _hips_goal - _travel_yaw)
-	turn += legs * (1.0 - exp(-LocomotionMath.LN2 * seconds / _hips_halflife))
+	var legs := _mixer.heading_to_come(side, speed, _hips.goal - _hips.travel_yaw)
+	turn += legs * (1.0 - exp(-LocomotionMath.LN2 * seconds / _hips.halflife))
 	var now := _mixer.heading(side)
 	var most := maxf(settings.foot_twist_limit, absf(now))
 	var lead := clampf(now + turn, -most, most) - now
@@ -808,12 +703,6 @@ func _lead_foot(side: int, delta: float) -> void:
 	)
 	_foot_lead[side] = lead + float(s[0])
 	_foot_lead_speed[side] = s[1]
-
-
-## Heading the clip's feet are laid on: they point some of the way along a path
-## that was turned.
-func _path_yaw() -> float:
-	return hips_yaw + (_path_turn if state == State.MOVING else 0.0)
 
 
 ## Tells a foot where a clip pose has it, for a place and heading of the hips.
@@ -848,7 +737,7 @@ func _follow_window(side: int, down: bool, progress: float, until: float, path_y
 		_skip_contact[side] = true
 	if foot.mode == PLANTED:
 		var error := LocomotionMath.flat(foot.position - foot.clip_position).length()
-		var wrung := foot.turned_from(hips_yaw) > settings.foot_let_go
+		var wrung := foot.turned_from(_hips.yaw) > settings.foot_let_go
 		if not down or (not stays and (wrung or error > settings.max_lock_error)):
 			_skip_contact[side] = down
 			foot.release(path_yaw)
@@ -861,17 +750,17 @@ func _follow_window(side: int, down: bool, progress: float, until: float, path_y
 ## True on the way of a dash or a leap while the hips are still far from facing it:
 ## a stride taken now would push off across the way and jerk the knee.
 func _is_turning_in_flight() -> bool:
-	var off := wrapf(hips_yaw - LocomotionMath.yaw_of(dodge.facing()), -PI, PI)
+	var off := wrapf(_hips.yaw - LocomotionMath.yaw_of(dodge.facing()), -PI, PI)
 	return not dodge.has_landed() and absf(off) > settings.stance_turn_limit
 
 
 ## Idle: feet stay put while the chest turns, then step round one at a time.
 func _plan_standing_feet(delta: float) -> void:
 	_standing_time += delta
-	var off_aim := absf(wrapf(_look - _stance_yaw, -PI, PI))
+	var off_aim := absf(wrapf(_hips.look - _stance_yaw, -PI, PI))
 	if off_aim > (settings.step_angle * 0.4 if _turning else settings.turn_angle):
 		_turning = true
-		_stance_yaw = _look
+		_stance_yaw = _hips.look
 	if feet[0].is_stepping() or feet[1].is_stepping():
 		return
 	# Only between steps: a foot in the air must not find its place moved.
@@ -923,20 +812,20 @@ func _aim_step(side: int, share := 1.0) -> void:
 ## other foot or from the hips, so a big turn takes several steps. Both feet go the
 ## way round that is shorter for the hips; each by itself could pick another one.
 func _step_heading(side: int) -> float:
-	var turn := wrapf(_stance_yaw - hips_yaw, -PI, PI)
+	var turn := wrapf(_stance_yaw - _hips.yaw, -PI, PI)
 	if not feet[side].is_stepping() or absf(turn) < PI * 0.5:
 		_step_way[side] = signf(turn)
 	elif turn * _step_way[side] < 0.0:
 		# Nearly opposite: finish the step the way round it was started.
 		turn += _step_way[side] * TAU
-	var other := wrapf(feet[1 - side].yaw - _splay() - hips_yaw, -PI, PI)
+	var other := wrapf(feet[1 - side].yaw - _splay() - _hips.yaw, -PI, PI)
 	turn = clampf(turn, other - settings.widest_step_turn, other + settings.widest_step_turn)
 	# A leg turns much further outward than inward.
 	var outward := settings.step_off_hips
 	var inward := settings.step_inward
 	if side == HeroRig.LEFT:
-		return hips_yaw + clampf(turn, -inward, outward)
-	return hips_yaw + clampf(turn, -outward, inward)
+		return _hips.yaw + clampf(turn, -inward, outward)
+	return _hips.yaw + clampf(turn, -outward, inward)
 
 
 ## Where a standing foot belongs: its place in the idle, under the capsule. The
@@ -945,7 +834,7 @@ func _home(side: int, heading: float) -> Vector3:
 	var ball := _idle_balls[side]
 	if _mirrored:
 		ball = _idle_balls[1 - side] * Vector3(-1.0, 0.0, 0.6)
-	return _root + Quaternion(Vector3.UP, heading) * ball
+	return _hips.root + Quaternion(Vector3.UP, heading) * ball
 
 
 ## Turn of both feet in the mirrored stance: the front foot points ahead there
@@ -964,18 +853,18 @@ func _compose(delta: float) -> void:
 		_brake_left -= delta
 		_body.dip = settings.brake_dip * _brake_load
 	_body.breathing.advance(breath, delta, _room_to_breathe(), state == State.STANDING)
-	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, _lean.lean, _lean.carry)
+	_body.pose(delta, _blend.pose, _hips.root, _hips.yaw, _hips.twist, _lean.lean, _lean.carry)
 	for side in SIDES:
 		if _body.overstretched[side]:
 			# The leg is at full stretch: let go from where it really reaches.
-			var reached := _to_world(_body.reached[side])
+			var reached := _hips.to_world(_body.reached[side])
 			feet[side].position = Vector3(reached.x, feet[side].position.y, reached.z)
 			if state == State.STANDING:
 				_step(side, settings.catch_times.y * 1.5, settings.step_height * 0.6)
 			else:
-				feet[side].release(_path_yaw() + _foot_lead[side])
+				feet[side].release(_hips.path_yaw(state == State.MOVING) + _foot_lead[side])
 				_skip_contact[side] = true
-	_body.face(wrapf(hips_yaw - _look, -PI, PI))
+	_body.face(wrapf(_hips.yaw - _hips.look, -PI, PI))
 	rig.write(_body.out)
 
 
@@ -988,11 +877,3 @@ func _room_to_breathe() -> float:
 		State.DODGING, State.SWINGING:
 			return 0.0
 	return 1.0
-
-
-func _to_world(local: Vector3) -> Vector3:
-	return _root + Quaternion(Vector3.UP, hips_yaw) * local
-
-
-func _to_local(world: Vector3) -> Vector3:
-	return Quaternion(Vector3.UP, -hips_yaw) * (world - _root)

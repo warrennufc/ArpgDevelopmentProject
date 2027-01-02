@@ -1,5 +1,5 @@
 class_name HeroDodge
-extends RefCounted
+extends HeroSkill
 ## One dodge being played: which clip is on, where along its path the capsule
 ## should be, and when each named moment comes.
 ##
@@ -31,7 +31,6 @@ var direction := Vector3.BACK
 var backward := false
 var distance := 0.0
 var seconds := 0.0
-var clip: ClipLibrary.Clip
 
 var _parts: Array[ClipLibrary.Clip] = []
 var _clip_start := 0.0
@@ -142,6 +141,27 @@ func is_hidden() -> bool:
 
 func phase() -> float:
 	return clampf((seconds - _clip_start) / clip.length, 0.0, 0.9999)
+
+
+func aim_hips(hips: HeroHips, _delta: float) -> void:
+	var settings := hips.settings
+	hips.goal = LocomotionMath.yaw_of(facing())
+	hips.halflife = settings.dodge_turn_halflife
+	# The limit on the speed keeps the feet up with him, and he has to be off at once.
+	hips.eases_far_turns = false
+	# A foot he pushes off or lands on holds the hips back; the chest and head
+	# go ahead of them.
+	hips.most = settings.stance_turn_limit
+	hips.fastest = settings.dash_turn_speed if kind == &"dash" else settings.dodge_turn_speed
+	hips.dodge_turn_left = settings.dodge_exit_seconds
+	hips.lead_with_chest()
+	if backward:
+		# His eyes never leave the aim.
+		hips.twist_goal = wrapf(hips.look - hips.yaw, -PI, PI)
+	if has_vanished():
+		# Out of sight he turns the rest of the way at once, even if a slow
+		# frame went past the moment he was hidden.
+		hips.snap_to_goal()
 
 
 func advance(delta: float) -> void:

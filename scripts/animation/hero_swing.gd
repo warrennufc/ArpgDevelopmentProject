@@ -1,11 +1,10 @@
 class_name HeroSwing
-extends RefCounted
+extends HeroSkill
 ## One attack clip being played: how far it is, where the fist is on the haft, and
 ## where each foot goes. The attack's rule owns the clock and sets seconds.
 
 const PLANTED := HeroFoot.Mode.PLANTED
 
-var clip: ClipLibrary.Clip
 ## Seconds into the clip, in its own time.
 var seconds := 0.0
 ## Where his body faces: the aim of the blow, and after it slowly to the cursor.
@@ -39,6 +38,14 @@ func since_contact() -> float:
 	return seconds - clip.contact
 
 
+## The clip turns pelvis and chest by itself, from the aim.
+func aim_hips(hips: HeroHips, delta: float) -> void:
+	turn_to(hips.look, hips.settings, delta)
+	hips.goal = yaw
+	hips.halflife = hips.settings.swing_turn_halflife
+	hips.fastest = hips.settings.swing_turn_speed
+
+
 ## Keeps him on the aim until the axe has lost its speed, whatever the cursor does, so it
 ## never sweeps through enemies the blow did not strike. Then he turns at a calm pace.
 func turn_to(look: float, settings: LocomotionSettings, delta: float) -> void:
@@ -54,10 +61,6 @@ func grip_along(fallback: float) -> float:
 	var at := clampf(seconds * 60.0, 0.0, clip.grip.size() - 1.0)
 	var i := mini(int(at), clip.grip.size() - 2)
 	return lerpf(clip.grip[i], clip.grip[i + 1], at - i)
-
-
-func sample(pose: HeroRig.Pose) -> void:
-	_rig.sample(pose, _part, _alone, phase())
 
 
 ## Each foot stands or steps where the clip has it, seen from the aim. A foot that
