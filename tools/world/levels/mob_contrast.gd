@@ -3,7 +3,8 @@ extends Node3D
 ## Levels tool, not shipped). "Dark mobs are hard to see" was an eye check in every
 ## act; this makes it a number, so a dark fight can be found and lit.
 ##
-## The game camera looks at each pack twice: once as the game draws it, with
+## The game camera looks at each pack twice: once as the game draws it, painted over in
+## the zone's own look (PaintedPicture, without a hero to gather the light), with
 ## zone_preview.gd's dark capsules standing in for the mobs (a worst case until the
 ## real creatures exist), and once with the capsules flat blue. The pixels that differ
 ## are the mobs. Round every mob's outline the picture is then read as lightness (CIE
@@ -112,6 +113,10 @@ func _ready() -> void:
 
 func _run(args: PackedStringArray, hero: bool) -> void:
 	_open(args[0], hero)
+	if not painted_as(_rig, args[0]):
+		push_error("the camera does not show %s in its painted picture" % args[0])
+		get_tree().quit(1)
+		return
 	var packs := {}
 	for marker in _zone.get_node("Markers/Packs").get_children():
 		packs[String(marker.name)] = (marker as Node3D).position
@@ -132,6 +137,7 @@ func _run(args: PackedStringArray, hero: bool) -> void:
 		),
 		"zone": args[0],
 		"built_sha256": ZoneLoadReport.built_sha256(args[0]),
+		"picture_sha256": MobContrastReport.picture_sha256(args[0]),
 		"packs": _pick(found, packs)
 	}
 	if hero:
@@ -169,6 +175,15 @@ func _open(zone: String, hero: bool) -> void:
 	cam.current = true
 	_rig.add_child(cam)
 	add_child(_rig)
+
+
+## Whether a camera rig shows the painted picture, in the zone's own look: the report's
+## picture_sha256 says so, and a picture switched off would pass for a brighter one.
+static func painted_as(rig: Node, zone: String) -> bool:
+	for picture: PaintedPicture in rig.find_children("*", "PaintedPicture", true, false):
+		var look := PaintedPicture.look_of(MobContrastReport.zone_id(zone))
+		return picture._rect.is_visible_in_tree() and picture.look == look
+	return false
 
 
 ## The spots along the way through and before the open keepers, by name.
