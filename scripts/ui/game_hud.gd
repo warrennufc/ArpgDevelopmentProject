@@ -65,6 +65,9 @@ func _ready() -> void:
 	)
 	ItemCell.load_pictures()
 	Wardrobe.load_models(_player.model.body)
+	for loot: GroundLoot in get_tree().get_nodes_in_group(GroundLoot.GROUP):
+		loot.said.connect(say)
+	hero_window.thrown_out.connect(_put_on_the_ground)
 	_show_class()
 	_open_chart.call_deferred()
 
@@ -159,6 +162,11 @@ func close_windows() -> void:
 func say(words: String) -> void:
 	_notice.text = words
 	_notice_left = NOTICE_SECONDS
+
+
+func _put_on_the_ground(bag_place: int) -> void:
+	if is_instance_valid(_player.loot):
+		_player.loot.put_down(sheet.drop_from_bag(bag_place))
 
 
 ## PLACEHOLDER (#474): no skill can be cast yet, so a press says so and lights the slot's edge.

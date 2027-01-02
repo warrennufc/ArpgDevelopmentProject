@@ -4,6 +4,8 @@ extends UiPanel
 ## him, and forty places below. The fight goes on behind it.
 
 signal said(words: String)
+## An item of the bag is to go on the ground ([GroundLoot] has the ground, so the hud decides).
+signal thrown_out(bag_place: int)
 
 const SIZE := Vector2(748, 1034)
 const PAD := 40.0
@@ -23,6 +25,8 @@ var bag_cells: Array[ItemCell] = []
 
 var _tips: Array[ItemTip] = []
 var _pointed: ItemCell
+var _dragged: ItemCell
+var _stale := false
 var _title := UiLook.label("", 32, UiLook.BRIGHT, 500, true)
 var _under := UiLook.label("", 18, UiLook.QUIET)
 var _damage := UiLook.label("", 30, UiLook.BRIGHT, 700)
@@ -59,18 +63,31 @@ func _init() -> void:
 		tip.z_index = 10
 		_tips.append(tip)
 		add_child(tip)
+	visibility_changed.connect(_refresh_if_stale)
 	visibility_changed.connect(_forget_pointed)
 
 
 func show_sheet(of: HeroSheet) -> void:
-	if sheet != null and sheet.changed.is_connected(refresh):
-		sheet.changed.disconnect(refresh)
+	if sheet != null and sheet.changed.is_connected(_on_changed):
+		sheet.changed.disconnect(_on_changed)
 	sheet = of
-	sheet.changed.connect(refresh)
+	sheet.changed.connect(_on_changed)
 	refresh()
 
 
+## Everything is written anew once a frame at most, and only while somebody reads it: a pack
+## that dies at one blow changes the sheet a dozen times on one tick.
+func _on_changed() -> void:
+	_stale = true
+
+
+func _refresh_if_stale() -> void:
+	if _stale and is_visible_in_tree():
+		refresh()
+
+
 func refresh() -> void:
+	_stale = false
 	_title.text = "The Stranger"
 	# PLACEHOLDER (#474): said here because the vessel shows the fight's own 100 life.
 	_under.text = (
@@ -110,6 +127,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_refresh_if_stale()
 	var alt := Input.is_key_pressed(KEY_ALT)
 	if alt != _alt:
 		_alt = alt
@@ -188,6 +206,7 @@ func _add_cell(at: Vector2, room: Vector2) -> ItemCell:
 	cell.left.connect(_on_left)
 	cell.used.connect(_on_used)
 	cell.swapped.connect(_on_swapped)
+	cell.thrown_out.connect(_on_thrown_out)
 	add_child(cell)
 	return cell
 
@@ -236,6 +255,22 @@ func _on_swapped(from: ItemCell, to: ItemCell) -> void:
 			_tell(sheet.wear_from_bag(to.index, from.place))
 		else:
 			_tell(sheet.take_off(from.place, to.index))
+
+
+func _on_thrown_out(cell: ItemCell) -> void:
+	if cell.index >= 0 and cell.item != null:
+		thrown_out.emit(cell.index)
+
+
+## Let go outside the window, a dragged item falls to the ground.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		_dragged = get_viewport().gui_get_drag_data() as ItemCell
+	elif what == NOTIFICATION_DRAG_END and _dragged != null:
+		var dropped := not is_drag_successful() and is_visible_in_tree()
+		if dropped and not Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
+			_on_thrown_out(_dragged)
+		_dragged = null
 
 
 func _tell(words: String) -> void:

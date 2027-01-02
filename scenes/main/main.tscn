@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/mobs/each_uisce_mob.tscn" id="13_horse"]
 [ext_resource type="PackedScene" path="res://scenes/world/mobs/training_dummy.tscn" id="14_dummy"]
 [ext_resource type="Script" path="res://scripts/dev/sandbox_controls.gd" id="15_keys"]
+[ext_resource type="Script" path="res://scripts/world/loot/ground_loot.gd" id="16_loot"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.36, 0.46, 0.62, 1)
@@ -139,6 +140,10 @@ script = ExtResource("10_spawner")
 mob_scene = ExtResource("14_dummy")
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
+
+[node name="GroundLoot" type="Node3D" parent="."]
+script = ExtResource("16_loot")
+is_test_floor = true
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_camera")

@@ -26,6 +26,8 @@ const EDGE_COLOUR := Color(0.02, 0.015, 0.015)
 const EDGE_WIDTH := 0.04
 const EDGE_STRENGTH := 0.95
 
+## Every ring, for what must stay out of its way on the screen ([LootLabels]).
+const GROUP := &"attack_rings"
 const WORLD := 1
 ## Metres it floats above the ground.
 const LIFT := 0.03
@@ -53,6 +55,11 @@ var _passes: Array[ShaderMaterial] = []
 var _ray := PhysicsRayQueryParameters3D.new()
 var _space: PhysicsDirectSpaceState3D
 var _middle := Vector3.ZERO
+## The edge of the blow in metres, and the last two rings of the cloth, on both sides of it.
+var _radius := 0.0
+var _line_width := 0.0
+var _inside := PackedVector3Array()
+var _past := PackedVector3Array()
 var _total := 1.0
 var _left := 0.0
 
@@ -74,6 +81,7 @@ func _init() -> void:
 	material_override = _passes[0]
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_to_group(&"no_flash")
+	add_to_group(GROUP)
 	_ray.collision_mask = WORLD
 
 
@@ -86,12 +94,14 @@ func _ready() -> void:
 ## Warns of a blow round [param at], from a mob with its feet at [param feet]. Call
 ## it in a physics tick: it asks the physics world where the ground is.
 func warn(feet: Vector3, at: Vector3, radius: float, seconds: float, style := Style.HEAVY) -> void:
+	_radius = radius
 	_space = get_world_3d().direct_space_state
 	_middle = _walk(_ground(feet, feet.y, FEET_REACH), at)
 	global_transform = Transform3D(Basis.IDENTITY, _middle)
 	var look: Dictionary = LOOKS[style]
 	_set_paint(&"radius", radius)
-	_set_paint(&"line_width", look["line_width"])
+	_line_width = look["line_width"]
+	_set_paint(&"line_width", _line_width)
 	_set_paint(&"line_strength", look["line"])
 	_set_paint(&"fill_strength", look["fill"])
 	_set_paint(&"fill_colour", look["fill_colour"])
@@ -100,6 +110,25 @@ func warn(feet: Vector3, at: Vector3, radius: float, seconds: float, style := St
 	_left = seconds
 	_grow()
 	show()
+
+
+## The middle of the red line as it lies on the ground, as a closed line in the world. Empty
+## while nothing is warned of.
+func line() -> PackedVector3Array:
+	var points := PackedVector3Array()
+	if not is_visible_in_tree() or _past.is_empty():
+		return points
+	var inner := Vector2(_inside[0].x, _inside[0].z).length()
+	var outer := Vector2(_past[0].x, _past[0].z).length()
+	var share := (_radius - _line_width / 2.0 - inner) / (outer - inner)
+	for i in _past.size() + 1:
+		var at := i % _past.size()
+		points.append(_middle + Vector3.UP * LIFT + _inside[at].lerp(_past[at], share))
+	return points
+
+
+func line_width() -> float:
+	return _line_width
 
 
 func _process(delta: float) -> void:
@@ -132,6 +161,7 @@ func _lay(radius: float, inside: float) -> void:
 	var ways := _ways(spokes)
 	for ring in fills + 1:
 		var out := inside * (ring + 1) / fills if ring < fills else radius + EDGE_WIDTH + MARGIN
+		_inside = last
 		last = _ring_points(out, ways, last, out - last_out + STAIR, ring >= fills - 1)
 		last_out = out
 		points.append_array(Transform3D(Basis.IDENTITY, Vector3.UP * LIFT) * last)
@@ -139,6 +169,7 @@ func _lay(radius: float, inside: float) -> void:
 		outs.resize(spokes)
 		outs.fill(Vector2(out, 0.0))
 		from_middle.append_array(outs)
+	_past = last
 	_space = null
 	var parts := []
 	parts.resize(Mesh.ARRAY_MAX)

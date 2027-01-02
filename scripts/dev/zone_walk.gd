@@ -57,6 +57,10 @@ func open_zone() -> void:
 	rig.name = "CameraRig"
 	_player.name = "Player"
 	add_child(rig)
+	var loot := GroundLoot.new()
+	loot.name = "GroundLoot"
+	loot.is_test_floor = true  # chasers can be put out here for ever
+	add_child(loot)
 	_add_standins(zone)
 
 
