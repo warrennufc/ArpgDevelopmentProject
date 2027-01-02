@@ -330,57 +330,45 @@ func _condenser(p: Vector3) -> void:
 
 
 func wheel() -> void:
-	## An undershot wheel off its bearing: the yard end of the axle has dropped, a third of
-	## the rim is gone and the paddles that are left hang at all angles.
-	var wet := _dim(OAK, 2.1)
-	var hub := Transform3D(Basis(Vector3.BACK, -0.13), Vector3(0, 1.0, 0))
-	for x: float in [-0.5, 0.5]:
-		for k in range(14):
-			if k in [4, 5] and x > 0.0 or k == 5 and x < 0.0:
-				continue
-			var a := TAU * k / 14.0
-			var turn := hub * Transform3D(Basis(Vector3.RIGHT, -a), Vector3(x, 0, 0))
-			var felloe := _dim(wet, rng.randf_range(0.85, 1.15) * (1.0 if x > 0.0 else 0.6))
-			KIT.box(st, turn, Vector3(0, 0, 1.96), Vector3(0.17, 0.95, 0.42), felloe)
-			KIT.box(
-				st, turn, Vector3(0.09 * signf(x), 0.44, 1.96), Vector3(0.05, 0.12, 0.34), IRON_WORN
-			)
-		for k in range(5):
-			var a := TAU * k / 5.0 + 0.25
-			var far := 1.9 if k != 2 else 1.05
-			var end := Vector3(x, sin(a) * far, cos(a) * far)
-			KIT.beam(
-				st, hub * Vector3(x, 0, 0), hub * end, 0.17, _dim(wet, rng.randf_range(0.7, 1.0))
-			)
-	for k in range(14):
-		if k in [4, 5, 10]:
-			continue
-		var turn := hub * Transform3D(Basis(Vector3.RIGHT, -TAU * k / 14.0), Vector3.ZERO)
-		turn = (
-			turn
-			* Transform3D(Basis(Vector3.BACK, rng.randf_range(-0.09, 0.09)), Vector3(0, 0, 1.92))
+	## An undershot wheel off its bearing: the yard end of the axle has dropped and snapped,
+	## two felloes are gone from the near rim and most of the far one. The near rim stands
+	## clear of the paddles and is rubbed pale, so that the circle reads from the yard.
+	var wet := _dim(OAK, 1.7)
+	var hub := Transform3D(Basis(Vector3.BACK, -0.1), Vector3(0, 1.22, 0))
+	_rim(hub, -0.5, [3, 4, 5, 6], _dim(OAK, 0.9))
+	_rim(hub, 0.55, [5], _dim(OAK, 2.9))
+	for k in range(6):
+		var a := TAU * k / 6.0 + 0.2
+		var out := Vector3(0, sin(a), cos(a))
+		var far := 1.65 if k != 2 else 0.95
+		KIT.beam(
+			st,
+			hub * Vector3(0.52, 0, 0),
+			hub * (out * far + Vector3(0.52, 0, 0)),
+			0.2,
+			_dim(OAK, rng.randf_range(2.3, 2.7))
 		)
-		turn.basis = turn.basis * Basis(Vector3.RIGHT, rng.randf_range(-0.2, 0.2))
-		var torn := k in [3, 6, 12]
-		var tone := _dim(wet, rng.randf_range(0.85, 1.35))
-		for j in range(3):
-			# Each paddle is three boards; the broken ones have lost some.
-			if torn and j > 0:
-				continue
-			var long := 1.34 - (rng.randf_range(0.1, 0.5) if k % 5 == j else 0.0)
-			KIT.box(
-				st,
-				turn,
-				Vector3((long - 1.34) * 0.5, 0.0, -0.22 + j * 0.23),
-				Vector3(long, 0.09, 0.21),
-				_dim(tone, 1.0 - 0.12 * j)
+		if k % 2 == 0:
+			KIT.beam(
+				st, hub * Vector3(-0.5, 0, 0), hub * (out * 1.6 - Vector3(0.5, 0, 0)), 0.17, OAK
 			)
+	for k in range(16):
+		if k in [6, 11]:
+			continue
+		var turn := hub * Transform3D(Basis(Vector3.RIGHT, -TAU * (k + 0.5) / 16.0), Vector3.ZERO)
+		turn = turn * Transform3D(Basis(Vector3.BACK, rng.randf_range(-0.05, 0.05)), Vector3.ZERO)
+		var tone := _dim(wet, rng.randf_range(0.75, 1.15))
+		var long := 0.95 if k not in [3, 9] else 0.45
+		for j in range(2):
+			# Two boards to a paddle, standing out past the rim like the teeth of a cog.
+			var at := Vector3(0.43 - long * 0.5, 0, 1.78 + j * 0.29)
+			KIT.box(st, turn, at, Vector3(long, 0.1, 0.27), _dim(tone, 1.0 + 0.25 * j))
 	var drum := hub * Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3.ZERO)
 	KIT.prism(st, drum, Vector3(0, -0.72, 0), 0.34, 0.34, 1.44, 10, wet, _dim(wet, 1.3))
 	for y: float in [-0.74, 0.6]:
 		KIT.prism(st, drum, Vector3(0, y, 0), 0.38, 0.38, 0.14, 10, IRON, IRON_WORN)
+	KIT.prism(st, drum, Vector3(0, -1.25, 0), 0.19, 0.17, 0.55, 8, wet, _dim(wet, 1.5))
 	KIT.prism(st, drum, Vector3(0, 0.6, 0), 0.19, 0.19, 2.3, 8, wet, wet)
-	KIT.prism(st, drum, Vector3(0, -3.3, 0), 0.19, 0.17, 2.6, 8, wet, _dim(wet, 1.4))
 	# The other half of the shaft stayed on its bearing and points at the still-house.
 	KIT.beam(st, Vector3(2.7, 1.45, 0), Vector3(4.6, 1.15, 0), 0.3, wet)
 	for x: float in [-3.0, 3.0]:
@@ -397,6 +385,35 @@ func wheel() -> void:
 					_dim(WALL, tone),
 					_dim(WALL_TOP, tone)
 				)
+
+
+## One rim of the wheel, sixteen felloes sawn to the curve, at `x` along the axle.
+func _rim(hub: Transform3D, x: float, gone: Array, col: Color) -> void:
+	for k in range(16):
+		if k in gone:
+			continue
+		var tone := _dim(col, rng.randf_range(0.86, 1.08))
+		for half in range(2):
+			var v := []
+			for a: float in [TAU * (k + half * 0.5) / 16.0, TAU * (k + half * 0.5 + 0.5) / 16.0]:
+				var out := Vector3(0, sin(a), cos(a))
+				for q: Vector2 in [Vector2(1.5, 0.09), Vector2(1.94, 0.09), Vector2(1.94, -0.09)]:
+					v.append(hub * (out * q.x + Vector3(x + q.y, 0, 0)))
+				v.append(hub * (out * 1.5 + Vector3(x - 0.09, 0, 0)))
+			var out := (v[1] + v[5]) * 0.5 - hub * Vector3(x, 0, 0) as Vector3
+			KIT.quad(st, v[0], v[1], v[5], v[4], tone, hub.basis.x)
+			KIT.quad(st, v[1], v[2], v[6], v[5], _dim(tone, 0.8), out)
+			KIT.quad(st, v[0], v[3], v[7], v[4], _dim(tone, 0.5), -out)
+			for e: int in [0, 4]:
+				var away: Vector3 = (v[e] - v[4 - e]) as Vector3
+				if e == 0 and half == 0 and (k + 15) % 16 in gone:
+					KIT.quad(st, v[0], v[1], v[2], v[3], _dim(tone, 0.6), away)
+				if e == 4 and half == 1 and (k + 1) % 16 in gone:
+					KIT.quad(st, v[4], v[5], v[6], v[7], _dim(tone, 0.6), away)
+		# An iron strap over the joint.
+		var turn := hub * Transform3D(Basis(Vector3.RIGHT, -TAU * k / 16.0), Vector3(x, 0, 0))
+		if x > 0.0 and k % 2 == 0:
+			KIT.box(st, turn, Vector3(0.1, 0, 1.72), Vector3(0.05, 0.13, 0.46), IRON)
 
 
 # --- the retort bank --------------------------------------------------------------
