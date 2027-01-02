@@ -40,25 +40,29 @@ RULES = {
     "blow_gap": 1.0,  # s between two of her blows, at least
     "body_radius": 2.5,  # m
 }
-LEAST_WARNING = {"light": 1.0, "heavy": 1.2}
+LEAST_WARNING = {"light": 1.2, "heavy": 1.4}
+RUN_SPEED = 14.0  # m/s, the Keel Run, from its first tick until her middle is where he stood
 # shape: (kind, metres...). out: how far the hero's middle has to go, at most, from where he stands when it starts.
-# fits: where the hero must be. times: of the boss's hit. after: what follows at once in phase 2.
+# fits: (from, to) metres between their middles. times: of the boss's hit. after: what follows at once in phase 2.
+# front: she must have turned to him first. The Keel Run's blow comes later the farther he is: see contact().
 ATTACKS = {
-    "Low Claw": dict(weight="light", fits="near", shape=("arc", 5.5, 120), out=2.6, times=0.7, warn=1.0, contact=0.0,
-                     rest=0.8, cooldown=0.0, phase=1, after="High Claw"),
-    "High Claw": dict(weight="heavy", fits="near", shape=("circle", 2.5), out=2.5, times=1.4, warn=1.2, contact=0.0,
-                      rest=1.4, cooldown=4.0, phase=1),
-    "Hull Drop": dict(weight="heavy", fits="near", shape=("circle", 6.0), out=3.1, times=1.7, warn=1.6, contact=0.0,
-                      rest=2.4, cooldown=10.0, phase=1),
-    "Net": dict(weight="light", fits="far", shape=("circle", 2.0), out=2.0, times=0.7, warn=1.0, contact=0.0, rest=0.8,
-                cooldown=3.5, phase=1, after="Keel Run"),
-    "Keel Run": dict(weight="heavy", fits="far", shape=("lane", 5.5, 14.0), out=2.75, times=1.7, warn=1.5, contact=0.8,
-                     rest=2.0, cooldown=7.0, phase=1),
-    "Oars": dict(weight="heavy", fits="any", shape=("spokes", 8, 1.0, 14.0), out=0.5, times=1.4, warn=1.3, contact=0.0,
-                 rest=1.2, cooldown=9.0, phase=2),
+    "Low Claw": dict(weight="light", fits=(0, 5.5), shape=("arc", 5.5, 120), out=2.6, times=0.8, warn=1.2, rest=0.6,
+                     cooldown=0.0, phase=1, front=True, after="High Claw"),
+    "High Claw": dict(weight="heavy", fits=(0, 6), shape=("circle", 2.5), out=2.5, times=1.6, warn=1.4, rest=1.0,
+                      cooldown=4.0, phase=1, front=True),
+    "Hull Drop": dict(weight="heavy", fits=(0, 6), shape=("circle", 6.0), out=3.1, times=1.7, warn=1.6, rest=2.0,
+                      cooldown=10.0, phase=1, front=False),
+    "Net": dict(weight="light", fits=(6, math.inf), shape=("circle", 2.0), out=2.0, times=0.8, warn=1.2, rest=0.6,
+                cooldown=3.5, phase=1, front=True, after="Keel Run"),
+    "Keel Run": dict(weight="heavy", fits=(6, math.inf), shape=("lane", 5.5), out=2.75, times=1.7, warn=1.6, rest=2.0,
+                     cooldown=7.0, phase=1, front=True),
+    "Oars": dict(weight="heavy", fits=(0, 14), shape=("spokes", 8, 1.0, 14.0), out=0.5, times=1.6, warn=1.4, rest=1.0,
+                 cooldown=9.0, phase=2, front=False),
 }
 ASSUMED = {
     "reaction": 0.35,  # s, spec 0007's average player
+    "distance": {"near": 4.0, "far": 12.0},  # m between their middles; a bow reaches 14.5, a staff 12.5
+    "turn": {"near": 0.4, "far": 0.2, "after Keel Run": 1.0},  # s to face him: 45, 30 and 100 degrees off, less 10
     "new": {"attacks": 0.60},  # his avoid rates are the clumsy hero's of fundamentals.json
     "good": {"attacks": 0.85, "light": 0.85, "heavy": 0.92},
     "learns_a_try": 0.05,  # of heavy blows avoided and of time attacking, up to the average player's
@@ -104,7 +108,7 @@ def boss_hit(level):
     return reference_hit(level) * (1 + m["damage_extra_per_level"] * (level - 1)) * m["roles"]["boss"]["damage"]
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def build_hero(cls, level):
     main, hit = expected("main_attribute", level), reference_hit(level)
     life = T["life"]["base_in_reference_hits"] * hit
@@ -144,38 +148,53 @@ def play(name, cls):
 
 
 # --- What the boss does --------------------------------------------------------------------------------
-def turns(ranged, phase_two_from=math.inf, attacks=None, rules=RULES, slower=1.0, until=900.0):
+def contact(name, distance):
+    """Seconds from the end of the warning to (the blow, the start of her rest)."""
+    if name != "Keel Run":
+        return 0.0, 0.0
+    return (distance - RULES["body_radius"]) / RUN_SPEED, distance / RUN_SPEED
+
+
+def turns(ranged, phase_two_from=math.inf, attacks=None, rules=RULES, still=False, until=900.0):
     """Her attacks one after another: (name, start of the warning, moment of the blow, end of its rest).
 
     Of the attacks that fit and are ready she takes the one whose last use is longest ago; ties in the table's order. A
-    melee hero is always near. A ranged hero is far, except for the attack after a Keel Run, which carries her to him.
-    phase_two_from: a function of the time, or a moment."""
+    melee hero is always near. A ranged hero is far, except for the attack after a Keel Run, which ends where he stood.
+    phase_two_from: a function of the time, or a moment. still: he never moves, so she never has to turn."""
     attacks = attacks or ATTACKS
     two = phase_two_from if callable(phase_two_from) else lambda t: t >= phase_two_from
     now, used, changed, follow, last = rules["first_blow_after"], {}, False, None, None
+
+    def place(after):
+        return "near" if not ranged or after == "Keel Run" else "far"
+
+    def fits(name, where):
+        low, high = attacks[name]["fits"]
+        return low <= ASSUMED["distance"][where] <= high and (attacks[name]["phase"] == 1 or changed)
     while now < until:  # asked again only when her last rest is over, so `two` sees her life at that moment
         if not changed and two(now):
             changed, follow = True, None
             now += rules["phase_change"]
-        near = not ranged or last == "Keel Run"
-        where = ("near", "any") if near else ("far", "any")
-        fit = [n for n, a in attacks.items() if a["fits"] in where and (a["phase"] == 1 or changed)]
-        ready = [n for n in fit if n not in used or now >= used[n] + attacks[n]["cooldown"] - 1e-9]
-        if follow in ready:
-            name = follow
-        elif ready:
-            name = min(ready, key=lambda n: used.get(n, -1.0))
-        else:  # she walks after him until something is ready
-            now = min(used[n] + attacks[n]["cooldown"] for n in fit)
-            continue
+        elif last and not follow and not still:
+            now += ASSUMED["turn"]["after Keel Run" if last == "Keel Run" else place(last)]
+        where = place(last)
+        name = follow
+        while not name:
+            fit = [n for n in attacks if fits(n, where)]
+            ready = [n for n in fit if n not in used or now >= used[n] + attacks[n]["cooldown"] - 1e-9]
+            if ready:
+                name = min(ready, key=lambda n: used.get(n, -1.0))
+            else:  # she walks after him until something is ready
+                now = min(used[n] + attacks[n]["cooldown"] for n in fit)
         a = attacks[name]
         used[name] = now
-        blow = now + a["warn"] + a["contact"]
+        hits, stops = contact(name, ASSUMED["distance"][where])
+        blow, end = now + a["warn"] + hits, now + a["warn"] + stops + a["rest"]
         follow = a.get("after") if changed else None
-        rest = a["rest"]
-        if follow in fit and now + 1e-9 >= used.get(follow, -99) + attacks[follow]["cooldown"] - a["warn"]:
-            rest = max(0.0, rules["blow_gap"] - attacks[follow]["warn"])  # the next warning starts as this blow lands
-        end = blow + rest * slower
+        if follow and fits(follow, place(name)) and blow >= used.get(follow, -99.0) + attacks[follow]["cooldown"] - 1e-9:
+            end = blow  # a pair: the next warning starts as this blow lands
+        else:
+            follow = None
         yield name, now, blow, end
         now, last = end, name
 
@@ -188,13 +207,13 @@ def fight(hero, how, rng, level, damage=1.0, life=1.0, stagger=None, barrier_wai
     wait = barrier_wait or T["defences"]["mana_barrier_unhit_seconds"]
     hit, d, e = boss_hit(level) * damage, T["defences"], T["life"]
     full, state = left, {"two": False}
-    attacks = turns(h["class"] != "warrior", lambda t: state["two"], **boss)
+    attacks = turns(h["class"] != "warrior", lambda t: state["two"], still=how["heavy"] == 0, **boss)
     me, barrier, meter = h["life"], h["barrier"], rng.random()
     now, hurt_at, strike, step = 0.0, 0.0, h["windup"], h["time"] / how["attacks"]
     blows = made = 0
     name, start, blow, end = next(attacks)
     stagger = (stagger or {}).get(h["class"])
-    held = stagger or math.inf
+    held = stagger * rng.uniform(0.8, 1.2) if stagger else math.inf
     while True:
         at = min(strike, blow)
         since, delta = now - hurt_at, at - now
@@ -216,9 +235,9 @@ def fight(hero, how, rng, level, damage=1.0, life=1.0, stagger=None, barrier_wai
             name, start, blow, end = next(attacks)
             continue
         a = (boss.get("attacks") or ATTACKS)[name]
-        broken = start < held <= blow - a["contact"]
+        broken = start < held <= start + a["warn"]
         while held <= now:
-            held += stagger
+            held += stagger * rng.uniform(0.8, 1.2)  # else it would keep step with her own rhythm
         made += 1
         weight, times = a["weight"], a["times"]
         name, blow = None, end
@@ -288,7 +307,7 @@ def tries(cls, learns=None, bent=None, fights=FIGHTS, **options):
 
 # --- Getting out -----------------------------------------------------------------------------------------
 def player(name):
-    return float(re.search(rf"^@export var {name}: float = ([\d.]+)", (ROOT / "scripts/player/player.gd").read_text(), re.M)[1])
+    return float(re.search(rf"^@export var {name}: float = ([\d.]+)", (ROOT / "scripts/player/player.gd").read_text(), re.MULTILINE)[1])
 
 
 def walk_out(metres, rate=120):
@@ -303,6 +322,14 @@ def walk_out(metres, rate=120):
     return ticks / rate
 
 
+def own_windup(attack):
+    """The longest wind-up that can root him when the mark appears: the axe's near her, the bow's or staff's from afar (the
+    game's own files, for fundamentals.json still has the axe at 0.40 s)."""
+    files = ["warrior_axe_basic"] if attack["fits"][1] <= 6 else ["warrior_axe_basic", "ranger_bow_basic", "mage_staff_basic"]
+    return max(float(re.search(r"^windup = ([\d.]+)", (ROOT / f"data/skills/{f}.tres").read_text(), re.MULTILINE)[1])
+               for f in files)
+
+
 def area(shape):
     """Square metres of floor an attack marks, her own body left out where she stands on it."""
     kind, *size = shape
@@ -310,7 +337,8 @@ def area(shape):
     if kind == "arc":
         return math.pi * (size[0] ** 2 - body ** 2) * size[1] / 360
     if kind == "lane":
-        return size[0] * size[1]
+        rx, _ = arena()["radii"]
+        return size[0] * 2 * (rx - body / 2)  # the longest there can be: from rim to rim, hull included
     if kind == "spokes":
         return size[0] * size[1] * (size[2] - body)
     return math.pi * size[0] ** 2
@@ -331,7 +359,7 @@ def pace(ranged, phase):
     rows = list(turns(ranged, 0.0 if phase == 2 else math.inf, until=600.0))
     span = rows[-1][3] - rows[0][1]
     damage = sum(ATTACKS[r[0]]["times"] for r in rows) / span
-    ends = [(r[2], r[3]) for r in rows if r[3] - r[2] >= 1.99]
+    ends = [(r[2], r[3]) for r in rows if r[0] in ("Hull Drop", "Keel Run")]
     gaps = [b[2] - a[2] for a, b in zip(rows, rows[1:])]
     return {"share": damage * T["mobs"]["roles"]["boss"]["attack_interval"], "every": span / len(rows),
             "window_every": (ends[-1][0] - ends[0][0]) / (len(ends) - 1), "least_gap": min(gaps),
@@ -350,26 +378,33 @@ def three(values, form="{:.0f}"):
 def words(shape):
     kind, *s = shape
     return {"arc": lambda: f"{s[1]}° in front, {s[0]} m from her middle", "circle": lambda: f"Circle, radius {s[0]} m",
-            "lane": lambda: f"Lane, {s[0]} m wide, {s[1]:.0f} m long",
+            "lane": lambda: f"Lane, {s[0]} m wide, to {RULES['body_radius']} m past where he stood",
             "spokes": lambda: f"{s[0]} lines from her, {s[1]:.0f} m wide, {s[2]:.0f} m long"}[kind]()
+
+
+def distance(fits):
+    low, high = fits
+    return f"{low} m or more" if high == math.inf else f"up to {high} m"
 
 
 def attack_tables():
     hit, react = boss_hit(boss_level()), ASSUMED["reaction"]
     base = T["life"]["base_in_reference_hits"] * reference_hit(boss_level())
-    rows = [[n, a["weight"].capitalize(), words(a["shape"]), {"near": "under 6 m", "far": "6 to 14 m", "any": "any"}[a["fits"]],
-             f"{a['warn']:.1f}", f"{a['contact']:.1f}", f"{a['rest']:.1f}", f"{a['cooldown']:.1f}",
-             f"{a['times']:.1f}x = {a['times'] * hit:.0f}", a["phase"] if a["phase"] == 2 else "1, 2"] for n, a in ATTACKS.items()]
-    out = [table(["Attack", "Weight", "Shape", "Hero from her middle", "Wind-up, s", "Contact, s", "Rest, s", "Cooldown, s",
-                  "Damage", "Phase"], rows), "",
-           f"1.0x is the boss's hit of level {boss_level()}, {hit:.1f} before defences.", ""]
+    rows = [[n, a["weight"].capitalize(), words(a["shape"]), distance(a["fits"]), f"{a['warn']:.1f}", f"{a['rest']:.1f}",
+             f"{a['cooldown']:.1f}", f"{a['times']:.1f}x = {a['times'] * hit:.0f}", "2" if a["phase"] == 2 else "1, 2"]
+            for n, a in ATTACKS.items()]
+    out = [table(["Attack", "Weight", "Shape", "Hero from her middle", "Wind-up, s", "Rest, s", "Cooldown, s", "Damage", "Phase"],
+                 rows), "",
+           f"1.0x is the boss's hit of level {boss_level()}, {hit:.1f} before defences. The blow lands as the wind-up ends. Only "
+           f"the Keel Run's comes later, by (distance - {RULES['body_radius']}) / {RUN_SPEED:.0f} s: "
+           f"{contact('Keel Run', 12)[0]:.2f} s at 12 m.", ""]
     rows = []
     for n, a in ATTACKS.items():
-        walk = walk_out(a["out"])
-        rows.append([n, f"{a['out']:.1f} m", f"{walk:.2f} s", f"{a['warn'] - react - walk:.2f} s", f"{floor_share(a['shape']):.0%}",
-                     f"{a['times'] * hit / base:.0%}"])
-    out += [table(["Attack", "Farthest way out", "Walking it", f"Time to spare after a {react} s reaction", "Share of the arena marked",
-                   "Of base life"], rows), ""]
+        walk, own = walk_out(a["out"]), own_windup(a)
+        rows.append([n, f"{a['out']:.1f} m", f"{walk:.2f} s", f"{a['warn'] - react - walk:.2f} s",
+                     f"{a['warn'] - react - own - walk:.2f} s", f"{floor_share(a['shape']):.0%}", f"{a['times'] * hit / base:.0%}"])
+    out += [table(["Attack", "Farthest way out", "Walking it", f"Spare after a {react} s reaction", "The same, just rooted in a "
+                   "blow of his own", "Share of the arena marked, at most", "Of base life"], rows), ""]
     rows = [[w, p, f"{v['every']:.1f} s", f"{v['share']:.0%}", f"{v['window_every']:.0f} s, {v['window_gap']:.0f} s at most",
              f"{v['least_gap']:.1f} s"]
             for w, r in (("Near, melee", False), ("Far, ranged", True)) for p in (1, 2) for v in [pace(r, p)]]
@@ -412,7 +447,7 @@ def wrong_table():
         cells = [three([100 * trial(c, changed(play(who, c), bent), **options)["win"] for c in CLASSES]) + "%"
                  for who in ("new", "average")]
         learns = {} if new is None else {"learns": new}
-        needs = [tries(c, bent=bent, fights=400, **learns, **options)[1] for c in CLASSES]
+        needs = [tries(c, bent=bent, **learns, **options)[1] for c in CLASSES]
         return [name, *cells, three(needs, "{:.1f}")]
     rows = [row("**As above**"),
             row("Avoids 10 points more of every blow", bent={"light": 0.1, "heavy": 0.1}),

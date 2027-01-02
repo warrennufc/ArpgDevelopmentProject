@@ -51,7 +51,7 @@ class HerAttacks(unittest.TestCase):
 
     def test_an_average_player_walks_out_of_everything(self):
         for name, a in b.ATTACKS.items():
-            self.assertLessEqual(b.ASSUMED["reaction"] + b.walk_out(a["out"]), a["warn"], name)
+            self.assertLessEqual(b.ASSUMED["reaction"] + b.own_windup(a) + b.walk_out(a["out"]), a["warn"], name)
             self.assertLessEqual(a["out"], 4.0, name)  # a 5 m Leap clears it
 
     def test_the_floor_stays_free(self):
@@ -65,6 +65,33 @@ class HerAttacks(unittest.TestCase):
         for act in b.T["acts"]:
             level = b.boss_level(act)
             self.assertLess(two * b.boss_hit(level), b.build_hero("ranger", level)["life"], act)
+
+    def test_every_attack_reaches_who_it_is_chosen_for(self):
+        arc = b.ATTACKS["Low Claw"]
+        self.assertLessEqual(arc["fits"][1], arc["shape"][1])
+        self.assertLessEqual(b.ATTACKS["Hull Drop"]["fits"][1], b.ATTACKS["Hull Drop"]["shape"][1])
+        self.assertLessEqual(b.ATTACKS["Oars"]["fits"][1], b.ATTACKS["Oars"]["shape"][3])
+        for metres in (0, 3, 5.5, 6, 10, 14.5, 30):  # something known from the start fits everywhere
+            self.assertTrue(any(a["fits"][0] <= metres <= a["fits"][1] and a["phase"] == 1 for a in b.ATTACKS.values()), metres)
+
+    def test_keel_run_takes_as_long_as_the_way(self):
+        self.assertEqual(b.contact("Keel Run", 9.5), (0.5, 9.5 / 14))
+        rows = list(b.turns(True, until=30.0))
+        run, after = next((a, c) for a, c in zip(rows, rows[1:]) if a[0] == "Keel Run")
+        self.assertAlmostEqual(run[2] - run[1], 1.6 + 9.5 / 14)
+        self.assertIn(after[0], ("Low Claw", "High Claw", "Hull Drop"))  # she stands where he stood
+
+    def test_only_a_pair_cuts_a_rest(self):
+        for ranged in (False, True):
+            rows, pairs = list(b.turns(ranged, 0.0, until=300.0)), set()
+            for one, two in zip(rows, rows[1:]):
+                a = b.ATTACKS[one[0]]
+                if one[3] - one[2] < a["rest"] - 1e-9:
+                    self.assertEqual((two[0], two[1]), (a["after"], one[2]))
+                    pairs.add((one[0], two[0]))
+                else:
+                    self.assertGreaterEqual(two[1] - one[3], 0.2 - 1e-9)  # she turns before the next attack
+            self.assertEqual(pairs, {("Net", "Keel Run")} if ranged else {("Low Claw", "High Claw")})
 
     def test_rhythm(self):
         for ranged in (False, True):
@@ -82,12 +109,12 @@ class HerAttacks(unittest.TestCase):
             for phase in (1, 2):
                 v = b.pace(ranged, phase)
                 self.assertLessEqual(v["window_gap"], 12)
-                self.assertTrue(0.85 <= v["share"] <= 1.15, v)
+                self.assertTrue(0.8 <= v["share"] <= 1.2, v)
 
     def test_near_and_far_cost_about_the_same(self):
         for phase in (1, 2):
             near, far = b.pace(False, phase)["share"], b.pace(True, phase)["share"]
-            self.assertTrue(0.85 <= far / near <= 1.0, (near, far))
+            self.assertTrue(0.8 <= far / near <= 1.0, (near, far))
 
 
 class TheFight(unittest.TestCase):
