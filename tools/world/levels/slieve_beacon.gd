@@ -14,8 +14,8 @@ const SILL := 0.5
 const ROUND := 1.95
 ## Where the parapet has come down, in radians round from the door.
 const GAP := Vector2(0.4, 1.0)
-const DOOR_HALF := 0.72
-const DOOR_TALL := 2.1
+const DOOR_HALF := 0.8
+const DOOR_TALL := 2.3
 
 ## Half the hut, to the middle of its walls.
 const HUT := Vector2(2.6, 2.0)
@@ -24,7 +24,7 @@ const PIER := 2.16
 const PIER_HALF := 0.44
 
 const DEAL := Color(0.25, 0.165, 0.115)
-const DEAL_SPLIT := Color(0.5, 0.4, 0.28)
+const DEAL_SPLIT := Color(0.66, 0.54, 0.38)
 const SNOW := Color(0.7, 0.73, 0.79)
 
 var b: Object  ## the zone builder (build_zone.gd)
@@ -91,7 +91,7 @@ func _tower_heart(p: LAID) -> void:
 	var lintel := SILL + DOOR_TALL
 	var levels := [-0.4, SILL, SILL + 0.01, lintel, lintel + 0.01, 5.0, TALL]
 	var inset := func(a: float, up: float) -> float:
-		var door := absf(a) < 0.24 and up > SILL and up <= lintel
+		var door := absf(a) < 0.33 and up > SILL and up <= lintel
 		return _reach(up) - (0.95 if door else 0.3)
 	for i in range(SIDES):
 		var a0 := TAU * i / SIDES - PI
@@ -139,13 +139,19 @@ func _plinth(p: LAID) -> void:
 		var turn := Basis(Vector3.UP, mid + p.rng.randf_range(-0.06, 0.06))
 		var at := Transform3D(turn, _round(mid, tall * 0.5 - 0.06, 2.98))
 		var half := Vector3(wide * 0.52, tall * 0.5 + 0.06, 0.4)
-		p.block(at, half, p.tone(0.12), p.rng.randf_range(0.35, 0.85), 0.34)
-	for step: Array in [[0.0, 3.17, 1.02, 0.25], [0.27, 2.78, 0.86, 0.3]]:
-		for side: float in [-1.0, 1.0]:
-			var half := Vector3(float(step[2]) * 0.5, 0.15, step[3])
-			var at := Vector3(side * half.x, float(step[0]) + 0.1, float(step[1]))
-			var turn := Basis.from_euler(Vector3(0.03, side * 0.05, side * 0.02))
-			p.block(Transform3D(turn, at), half, p.tone(0.5), 0.42, 0.12)
+		var col := _calm(p, mid, 0.0, p.tone(0.16))
+		p.block(at, half, col, p.rng.randf_range(0.35, 0.85), 0.34)
+	for step: Array in [[0.06, 3.14, 1.08, 0.27], [0.33, 2.74, 0.84, 0.3]]:
+		var half := Vector3(step[2], 0.16, step[3])
+		var turn := Basis.from_euler(Vector3(0.03, 0.03, -0.015))
+		p.block(Transform3D(turn, Vector3(0, step[0], step[1])), half, d.TOR * 0.8, 0.0, 0.1)
+
+
+## Round the door the stones are nearly of one tone, so that the doorway is what shows.
+func _calm(p: LAID, a: float, up: float, col: Color) -> Color:
+	var near := smoothstep(1.0, 0.55, absf(a)) * smoothstep(4.6, 3.6, up)
+	var even: Color = d.TOR * (0.74 + 0.1 * p.rng.randf())
+	return col.lerp(Color(even, col.a), 0.8 * near)
 
 
 func _shaft(p: LAID) -> void:
@@ -162,7 +168,8 @@ func _shaft(p: LAID) -> void:
 		return Transform3D(lean, _round(a, up, out))
 	var tone := func(m: Vector2) -> Color:
 		var up := m.y + SILL
-		return _sooted(p, (m.x - at_door) / 3.0, up, p.tone(0.25 + up / 9.0) * 1.12)
+		var a := (m.x - at_door) / 3.0
+		return _sooted(p, a, up, _calm(p, a, up, p.tone(0.25 + up / 9.0) * 1.12))
 	p.lay_face(
 		at_door * 2.0,
 		{
@@ -173,74 +180,54 @@ func _shaft(p: LAID) -> void:
 			"tone": tone,
 			"holes":
 			[
-				hole.call(0.0, DOOR_HALF + 0.34, SILL - 1.0, lintel),
-				hole.call(0.0, 1.35, lintel, lintel + 0.46),
-				hole.call(0.05, 0.13, 4.3, 5.35),
+				hole.call(0.0, DOOR_HALF + 0.38, SILL - 1.0, lintel),
+				hole.call(0.0, 1.46, lintel, lintel + 0.47),
+				hole.call(0.05, 0.13, 4.7, 5.7),
 				hole.call(0.72, 0.12, 5.6, 6.5)
 			]
 		}
 	)
 
 
-## The soot old fires have left: it runs down from under the cresset in tongues, and
-## licks up over the door's lintel. A ledge here and there keeps some snow (alpha).
+## The soot old fires have left: it runs down from under the cresset in tongues.
+## A ledge here and there keeps some snow (alpha).
 func _sooted(p: LAID, a: float, up: float, col: Color) -> Color:
 	var tongue := pow(0.5 + 0.5 * sin(a * 7.3 + 1.1) * cos(a * 1.9 + 0.3), 2.0)
 	var top := smoothstep(TALL - 1.2 - 4.6 * tongue, TALL + 0.3, up)
-	var over := smoothstep(5.2, 3.0, up) * smoothstep(2.8, 3.1, up)
-	over *= smoothstep(0.42, 0.08, absf(a + 0.03))
-	var out := col.lerp(Color(0.045, 0.04, 0.04), clampf(top * 0.92 + over * 0.75, 0.0, 0.9))
-	out.a = 0.5 if p.rng.randf() < 0.16 else 0.0
+	var out := col.lerp(Color(0.045, 0.04, 0.04), top * 0.9)
+	var ledge := p.rng.randf() < 0.16 and (absf(a) > 0.6 or up > 4.0)
+	out.a = 0.5 if ledge else 0.0
 	return out
 
 
 func _doorway(p: LAID) -> void:
-	## Upright jambs and one great lintel, snow lying along it.
+	## One black opening between two standing stones, under one great pale lintel.
 	for side: float in [-1.0, 1.0]:
-		var up := SILL
-		for tall: float in [0.98, 0.42, 0.7]:
-			var half := Vector3(0.2, tall * 0.5, 0.42)
-			half.x *= 1.25 if tall < 0.5 else 1.0
-			var at := Vector3(side * (DOOR_HALF + half.x), up + tall * 0.5, 2.8)
-			var turn := Basis(Vector3.UP, side * 0.12 + p.rng.randf_range(-0.04, 0.04))
-			p.block(Transform3D(turn, at), half, p.tone(0.8) * 1.08, 0.0, 0.14)
-			up += tall
-	var over := Vector3(0.03, SILL + DOOR_TALL + 0.24, 2.84)
+		var half := Vector3(0.2, DOOR_TALL * 0.5, 0.42)
+		var at := Vector3(side * (DOOR_HALF + half.x), SILL + half.y, 2.8)
+		var turn := Basis(Vector3.UP, side * 0.1) * Basis(Vector3.BACK, side * 0.015)
+		p.block(Transform3D(turn, at), half, d.TOR * 0.86, 0.0, 0.1)
+	var over := Vector3(0.03, SILL + DOOR_TALL + 0.3, 2.86)
 	var turn := Basis(Vector3.BACK, -0.03)
-	p.block(Transform3D(turn, over), Vector3(1.38, 0.25, 0.5), d.TOR * 1.15, 0.62, 0.2)
+	p.block(Transform3D(turn, over), Vector3(1.5, 0.31, 0.52), Color(0.49, 0.465, 0.43), 0.3, 0.16)
 	var back := Transform3D(Basis(), over - Vector3(0, 0, 0.3))
-	p.bar(p.heart, back, Vector3(2.5, 0.4, 0.8), LAID.DARK, LAID.DARK)
+	p.bar(p.heart, back, Vector3(2.6, 0.5, 0.8), LAID.DARK, LAID.DARK)
+	var dark := Transform3D(Basis(), Vector3(0, SILL + DOOR_TALL * 0.5, 2.2))
+	p.bar(p.heart, dark, Vector3(1.9, DOOR_TALL + 0.1, 0.06), LAID.DARK * 0.3, LAID.DARK * 0.3)
 
 
 func _door_leaf(p: LAID) -> void:
-	## The leaf, staved in at the top on one side, and the squared beam the court dropped
-	## across it from outside.
-	var wood := Color(0.235, 0.19, 0.15)
-	var tops := [1.98, 1.9, 1.35, 0.95, 1.16, 1.86]
-	for k in range(tops.size()):
-		var wide := DOOR_HALF * 2.0 / tops.size()
-		var tall: float = tops[k]
-		var at := Vector3(-DOOR_HALF + wide * (k + 0.5), SILL + tall * 0.5, 2.5)
-		at.z += p.rng.randf_range(-0.02, 0.02)
-		var turn := Basis(Vector3.BACK, p.rng.randf_range(-0.015, 0.015))
-		var col := wood * p.rng.randf_range(0.8, 1.25)
-		p.timber(Transform3D(turn, at), Vector3(wide - 0.03, tall, 0.07), col, col)
-		if tall < 1.5:  # the splinter left standing
-			var tip := at + Vector3(0.03, tall * 0.5 + 0.1, 0)
-			var lean := Basis(Vector3.BACK, 0.2)
-			p.timber(Transform3D(lean, tip), Vector3(0.06, 0.34, 0.05), col * 1.3, col)
-	for up: float in [0.38, 1.02]:
-		var at := Transform3D(Basis(), Vector3(-0.08, SILL + up, 2.55))
-		p.bar(p.iron, at, Vector3(1.24, 0.1, 0.03), d.IRON, d.IRON)
-	var turn := Basis(Vector3.BACK, 0.07)
-	var beam := Transform3D(turn, Vector3(0, SILL + 1.28, 3.32))
-	p.timber(beam, Vector3(2.3, 0.2, 0.17), Color(0.33, 0.265, 0.2), d.ASH_WOOD)
-	for q: Vector2 in [Vector2(-0.62, 0.8), Vector2(0.5, 0.55)]:
-		var lying := beam.translated_local(Vector3(q.x, 0.11, 0))
-		p.timber(lying, Vector3(q.y, 0.035, 0.12), SNOW * 0.85, SNOW * 0.85)
-	for side: float in [-1.0, 1.0]:
-		var hook := beam * Vector3(side * 0.94, 0, 0)
-		p.bar(p.iron, Transform3D(turn, hook), Vector3(0.09, 0.27, 0.22), d.IRON, d.IRON)
+	## What is left of the leaf: two boards on the one side, staved off at a slant, and the
+	## dark behind them.
+	for q: Array in [[-0.64, 1.72, 0.03], [-0.33, 1.05, -0.05]]:
+		var tall: float = q[1]
+		var turn := Basis(Vector3.BACK, q[2])
+		var at := Vector3(q[0], SILL + tall * 0.5 - 0.03, 2.5)
+		var col := Color(0.2, 0.165, 0.135)
+		p.timber(Transform3D(turn, at), Vector3(0.28, tall, 0.07), col, col)
+		var tip := at + turn * Vector3(-0.05, tall * 0.5 + 0.06, 0)
+		var lean := turn * Basis(Vector3.BACK, 0.5)
+		p.timber(Transform3D(lean, tip), Vector3(0.16, 0.24, 0.06), col, col)
 
 
 func _parapet(p: LAID) -> void:
@@ -366,15 +353,11 @@ func _cresset(p: LAID) -> void:
 
 func _tower_cloth(p: LAID) -> void:
 	## PROPOSED for Story: the court hangs its black cloth on what it has put out.
-	## It hangs from an iron rail beside the door, on the side the camera sees broadest.
-	var a := _round(-1.1, 5.5, _reach(5.5) + 0.16)
-	var c := _round(-0.47, 5.35, _reach(5.35) + 0.16)
-	var out := _round(-0.785, 0.06, 1.0).normalized()
-	a += out * 0.06
-	c += out * 0.06
-	var over := (c - a).normalized() * 0.16
-	p.rod([a - over, c + over], 0.045, d.IRON, 5)
-	p.black_cloth(a, c, 4.4, 0.3, out)
+	## Three spikes driven into the joints hold it, well to the side of the door.
+	var pegs: Array[Vector3] = []
+	for q: Vector2 in [Vector2(-1.27, 5.75), Vector2(-0.98, 5.95), Vector2(-0.62, 5.3)]:
+		pegs.append(_round(q.x, q.y, _reach(q.y) + 0.12))
+	p.black_cloth(pegs, 4.3, _round(-0.95, 0.05, 1.0).normalized(), Vector3(0.62, 0.3, 0.42))
 
 
 # --- the fuel crib ------------------------------------------------------------
@@ -383,15 +366,18 @@ func _tower_cloth(p: LAID) -> void:
 func _fuel_crib(holder: Node, id: String, x: float, y: float) -> void:
 	## The beacon's fuel, laid in before the winter and never touched: split bog-deal
 	## stacked ends out between stakes under a torn hide, a rick of turf against it, and
-	## the block it was split on. All of it stands on the ground the crib always took.
-	var p := LAID.new(b, d, id, d.call("_xf", x, y, 15.0, 0.03))
+	## the block it was split on. The pale ends face the camera; the collider stands as the
+	## crib's always did.
+	var p := LAID.new(b, d, id, d.call("_xf", x, y, 38.0, 0.03))
 	_deal_stack(p)
 	_turf_rick(p)
 	_hide(p)
 	_chopping_block(p)
 	var box := BoxShape3D.new()
 	box.size = Vector3(2.0, 1.3, 2.0)
-	p.finish(holder, id, box, Transform3D(Basis(), Vector3(0, 0.65, 0)))
+	var stood: Transform3D = d.call("_xf", x, y, 15.0, 0.03)
+	stood = p.xf.affine_inverse() * stood.translated_local(Vector3(0, 0.65, 0))
+	p.finish(holder, id, box, stood)
 
 
 func _deal_stack(p: LAID) -> void:
@@ -410,7 +396,7 @@ func _deal_stack(p: LAID) -> void:
 			at += Vector3(p.rng.randf_range(-0.02, 0.02), 0, p.rng.randf_range(-0.09, 0.09))
 			var turn := inward * Basis(Vector3.UP, p.rng.randf_range(-0.05, 0.05))
 			var bark := DEAL * p.rng.randf_range(0.8, 1.35)
-			var split := DEAL_SPLIT.lerp(Color(0.34, 0.235, 0.16), p.rng.randf())
+			var split := DEAL_SPLIT.lerp(Color(0.5, 0.37, 0.25), p.rng.randf())
 			p.billet(Transform3D(turn, at), 1.2, r, bark, split)
 	for side: float in [-1.0, 1.0]:
 		for z: float in [0.12, -0.75]:
@@ -420,8 +406,8 @@ func _deal_stack(p: LAID) -> void:
 
 func _turf_rick(p: LAID) -> void:
 	## Footed turf built up like a little wall, each row leaning on the last.
-	for row in range(6):
-		var count := 4 if row < 4 else 3
+	for row in range(4):
+		var count := 3 if row < 3 else 2
 		for k in range(count):
 			for deep in range(2):
 				var at := Vector3(-0.83 + k * 0.27 + (row % 2) * 0.07, 0.08 + row * 0.145, 0)
@@ -431,7 +417,7 @@ func _turf_rick(p: LAID) -> void:
 					Vector3(-0.08, p.rng.randf_range(-0.16, 0.16), p.rng.randf_range(-0.2, 0.2))
 				)
 				var col: Color = d.SOD.lerp(d.PEAT, p.rng.randf() * 0.6) * 1.55
-				var snow := 0.6 if row == 5 or (k == 3 and row == 3) else 0.0
+				var snow := 0.6 if row == 3 else 0.0
 				p.block(Transform3D(turn, at), half, col, snow, 0.25)
 
 
@@ -507,9 +493,9 @@ func _watch_hut(holder: Node, id: String, x: float, y: float) -> void:
 	_hut_walls(p)
 	_hut_door(p)
 	_hut_roof(p)
-	var a := Vector3(-2.25, 1.72, HUT.y + 0.3)
-	p.rod([a, a + Vector3(1.5, 0.05, 0)], 0.04, d.IRON, 5)
-	p.black_cloth(a, a + Vector3(1.4, 0.04, 0), 1.35, 0.16, Vector3.BACK)
+	var front := HUT.y + 0.32
+	var pegs: Array[Vector3] = [Vector3(-2.35, 1.72, front), Vector3(-0.95, 1.56, front)]
+	p.black_cloth(pegs, 1.25, Vector3.BACK, Vector3(0.3, 0.1, 0.1))
 	var box := BoxShape3D.new()
 	box.size = Vector3(HUT.x * 2.0 + 0.5, 2.0, HUT.y * 2.0 + 0.5)
 	var node := p.finish(holder, id, box, Transform3D(Basis(), Vector3(0, 1.0, 0)))
@@ -639,16 +625,18 @@ func _hut_roof(p: LAID) -> void:
 		d.CHAR * 1.2,
 		7
 	)
+	# The two nearest the fallen ridge are broken off short, still lodged in the wall top.
 	for q: Array in [
-		[-1.75, -1.35, 0.5],
-		[-0.85, -0.1, 0.95],
-		[0.35, 0.05, 0.4],
-		[1.05, 1.75, 0.9],
-		[1.95, 1.6, 0.1]
+		[-1.75, -1.35, 0.5, 0.36],
+		[-0.85, -0.1, 0.95, 0.3],
+		[0.35, 0.05, 0.4, 1.0],
+		[1.05, 1.75, 0.9, 1.0],
+		[1.95, 1.6, 0.1, 1.0]
 	]:
 		var head := up + Vector3(q[0], 2.02, -HUT.y - 0.1)
 		var foot := up + Vector3(q[1], 0.14, q[2])
-		var bend := head.lerp(foot, 0.55) - Vector3(0, 0.1, 0)
+		foot = head.lerp(foot, q[3])
+		var bend := head.lerp(foot, 0.55) - Vector3(0, 0.1 * float(q[3]), 0)
 		p.pole([head, bend, foot], [0.075, 0.075, 0.04], d.CHAR.lerp(ash, p.rng.randf() * 0.5), 5)
 	for k in range(7):  # laths and purlins lying where they fell
 		var at := up + Vector3(p.rng.randf_range(-1.6, 1.6), 0.14, p.rng.randf_range(-0.6, 1.3))
@@ -663,14 +651,16 @@ func _hut_roof(p: LAID) -> void:
 
 
 func _hut_eyes(p: LAID, node: Node3D, id: String) -> void:
+	## Two round eyes, side by side as the camera looks, so that they lie level.
 	var eyes := SurfaceTool.new()
 	eyes.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var g := p.ground(-HUT.x, 0.0)
-	for dz: float in [-0.12, 0.12]:
-		var at := Vector3(-HUT.x + 0.08, g + 1.32, dz)
-		var tones := Color(0.35, 1.0, 0.3)
-		b.call("_blob", eyes, at, Vector3(0.045, 0.027, 0.05), tones, 0.0, 0)
-	var glow: Material = b.mat("court_eyes", Color(0.2, 0.9, 0.2), 1.0, Color(0.16, 1.0, 0.12), 1.7)
+	var mid := Vector3(-HUT.x + 0.08, p.ground(-HUT.x, 0.0) + 1.32, 0)
+	for side: float in [-1.0, 1.0]:
+		var at := mid + Vector3(0.056, 0, -0.056) * side
+		b.call("_blob", eyes, at, Vector3.ONE * 0.043, Color(0.2, 0.55, 0.18), 0.0, 1)
+	var glow: Material = b.mat(
+		"court_eyes", Color(0.2, 0.9, 0.2), 1.0, Color(0.16, 0.75, 0.12), 0.55
+	)
 	var mi := MeshInstance3D.new()
 	mi.mesh = b.call("_finish", eyes, glow, "mesh_%s_eyes" % id)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -859,62 +849,65 @@ func _squared(p: LAID, at: Transform3D, half: Vector3, col: Color) -> void:
 
 
 func _gate_leaf(p: LAID) -> void:
-	## The gate's leaf, torn off and thrown flat on the road beyond the gap.
-	var c := Vector3(-0.1, 0, -4.9)
-	var along := Basis(Vector3.UP, 0.5)
-	var spot := func(u: float, v: float) -> Vector3:
-		var q := c + along * Vector3(u, 0, v)
-		return Vector3(q.x, p.ground(q.x, q.z), q.z)
-	var right: Vector3 = (spot.call(1.3, 0.0) - spot.call(-1.3, 0.0)).normalized()
-	var up: Vector3 = (spot.call(0.0, 0.8) - spot.call(0.0, -0.8)).cross(right).normalized()
-	var lie := Transform3D(Basis(right, up, right.cross(up)), spot.call(0.0, 0.0))
-	var oak := Color(0.2, 0.15, 0.11)
-	for k in range(7):
-		var short := 0.9 if k == 2 else (0.35 if k == 5 else 0.0)
-		var size := Vector3(2.75 - short, 0.05, 0.215)
-		var turn := Basis(Vector3.UP, p.rng.randf_range(-0.015, 0.015))
-		var at := Vector3(-short * 0.5, 0.045, (k - 3) * 0.24)
-		var col := oak * p.rng.randf_range(0.75, 1.35)
-		p.timber(lie * Transform3D(turn, at), size, col, d.ASH_WOOD)
-	for u: float in [-1.05, 0.05, 1.05]:
-		var at := lie * Transform3D(Basis(), Vector3(u, 0.095, 0))
-		p.timber(at, Vector3(0.17, 0.05, 1.72), oak * 1.2, oak)
-	for v: float in [-0.55, 0.55]:
-		var at := lie * Transform3D(Basis(), Vector3(-0.55, 0.13, v))
-		p.bar(p.iron, at, Vector3(1.6, 0.02, 0.09), d.IRON, d.IRON)
+	## The gate's leaf, wrenched off and half fallen against the eastern pier and the end
+	## of the wall, its ledges, its brace and its long iron strap toward the camera.
+	## It stands on its far corner in the bank, its other end up against the pier.
+	const LEAN := 0.96  # radians up from the ground
+	const SIZE := Vector2(2.2, 1.6)
+	var face := Vector3(0, cos(LEAN), sin(LEAN))
+	var up := Vector3(0, sin(LEAN), -cos(LEAN))
+	var turn := Basis(Vector3.RIGHT, up, face) * Basis(Vector3.BACK, -0.42)
+	var corner := Vector3(4.0, p.ground(4.0, 1.55) - 0.12, 1.55)
+	var lie := Transform3D(turn, corner - turn * Vector3(SIZE.x * 0.5, 0, 0))
+	var oak := Color(0.17, 0.13, 0.1)
+	for k in range(8):
+		if k == 5:
+			continue  # torn out
+		var tall := SIZE.y * (0.72 if k == 6 else p.rng.randf_range(0.97, 1.03))
+		var at := Vector3((k - 3.5) * 0.275, tall * 0.5, 0)
+		var col := oak * p.rng.randf_range(0.8, 1.25)
+		p.timber(lie * Transform3D(Basis(), at), Vector3(0.25, tall, 0.06), col, col)
+	var pale := Color(0.36, 0.29, 0.21)
+	for v: float in [0.26, 1.34]:
+		var at := lie * Transform3D(Basis(), Vector3(0, v, 0.06))
+		p.timber(at, Vector3(SIZE.x, 0.19, 0.08), pale, d.ASH_WOOD)
+	var brace := Basis(Vector3.BACK, atan2(0.9, 1.9))
+	p.timber(lie * Transform3D(brace, Vector3(0, 0.8, 0.06)), Vector3(2.0, 0.19, 0.08), pale, pale)
+	var strap := lie * Transform3D(Basis(), Vector3(-0.2, 1.34, 0.115))
+	p.bar(p.iron, strap, Vector3(1.9, 0.09, 0.03), d.IRON * 0.7, d.IRON)
+	var eye := []
+	for k in range(9):
+		var a := TAU * k / 8.0
+		eye.append(strap * Vector3(-1.04 + 0.09 * cos(a), 0.09 * sin(a), 0.0))
+	p.rod(eye, 0.03, d.IRON * 0.7)
 
 
 func _toll_chain(p: LAID) -> void:
-	## PROPOSED for Story: the chain the court drew across for its toll. It still hangs
-	## from its staple on the eastern pier and lies trampled across the road.
-	var hang := Vector3(PIER - 0.3, p.ground(PIER, 0) + 1.25, 0.52)
-	var line := [hang, hang + Vector3(-0.05, -0.6, 0.06)]
-	for k in range(26):  # thrown down in slack loops, over to the other pier
-		var t := k / 25.0
-		var q := Vector2(lerpf(1.75, -1.35, t), 0.95 + 0.2 * t)
-		q += Vector2(0.3 * cos(t * 17.0), 0.34 * sin(t * 17.0)) * smoothstep(0.0, 0.15, t)
-		line.append(Vector3(q.x, p.ground(q.x, q.y) + 0.045, q.y))
-	var ring := []
-	for k in range(9):
-		ring.append(hang + Vector3(sin(TAU * k / 8.0), cos(TAU * k / 8.0), 0.2) * 0.1)
-	p.rod(ring, 0.03, d.IRON)
+	## PROPOSED for Story: the chain the court drew across for its toll, let go. It hangs
+	## from its staple in the western pier and runs out on the ground at the pier's foot.
+	var hang := Vector3(-PIER + 0.2, p.ground(-PIER, 0.5) + 1.5, 0.6)
 	var curve := Curve3D.new()
-	for q: Vector3 in line:
-		curve.add_point(q)
-	var long := curve.get_baked_length()
-	var at := 0.0
+	curve.add_point(hang, Vector3.ZERO, Vector3(-0.02, -0.7, 0.04))
+	var low := Vector3(-2.2, p.ground(-2.2, 0.85) + 0.07, 0.85)
+	curve.add_point(low, Vector3(0.14, 0.3, -0.06), Vector3(-0.14, 0.0, 0.06))
+	var end := Vector3(-2.95, p.ground(-2.95, 0.95) + 0.07, 0.95)
+	curve.add_point(end, Vector3(0.25, 0.0, 0.05))
+	p.rod([hang - Vector3(0, 0, 0.16), hang + Vector3(0, 0.06, 0)], 0.045, d.IRON, 5)
+	var at := 0.05
 	var turned := false
-	while at < long:
+	while at < curve.get_baked_length() - 0.1:
 		var here := curve.sample_baked(at)
 		var way := (curve.sample_baked(at + 0.1) - here).normalized()
-		if way == Vector3.ZERO:
-			break
-		var side := way.cross(Vector3.UP if absf(way.y) < 0.8 else Vector3.BACK).normalized()
-		var basis := Basis(way, side.cross(way), side)
-		var size := Vector3(0.15, 0.03, 0.095) if turned else Vector3(0.13, 0.06, 0.03)
-		p.bar(p.iron, Transform3D(basis, here), size, d.IRON * 0.8, d.IRON)
+		var side := way.cross(Vector3(0.3, 0.2, 1.0)).normalized()
+		if turned:
+			side = side.rotated(way, 1.1)
+		var link := []
+		for k in range(9):
+			var a := TAU * k / 8.0
+			link.append(here + way * 0.145 * cos(a) + side * 0.085 * sin(a))
+		p.rod(link, 0.034, d.IRON * 0.55, 4)
 		turned = not turned
-		at += 0.125
+		at += 0.2
 
 
 func _lantern(p: LAID, node: Node3D, id: String, at: Vector3) -> void:

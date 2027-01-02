@@ -251,24 +251,38 @@ func sheet(cells: Vector2i, place: Callable, dye: Callable, out: Vector3) -> voi
 	_used["Cloth"] = true
 
 
-## The court's black cloth hung from a rail between `a` and `c` and `drop` metres long, in
-## folds that stand `deep` metres off a wall whose outside is `out`. Its hem is in rags.
-func black_cloth(a: Vector3, c: Vector3, drop: float, deep: float, out: Vector3) -> void:
-	var cells := Vector2i(22, 14)
-	var folds := rng.randf_range(4.2, 5.2)
+## The court's black cloth, `drop` metres long, hung from spikes at `pegs` on a wall whose
+## outside is `out`. It sags between them, its folds run down from them, its hem is torn
+## to ribbons and the wind has the far corner of it, off by `blow`.
+func black_cloth(pegs: Array[Vector3], drop: float, out: Vector3, blow: Vector3) -> void:
+	var cells := Vector2i(30, 18)
+	var spans := pegs.size() - 1
 	var hem := PackedFloat32Array()
 	for i in range(cells.x + 1):
-		var rag := 0.16 if i % 4 == 0 else rng.randf_range(0.0, 0.1)
-		hem.append(1.0 - rag - 0.22 * smoothstep(0.55, 1.0, float(i) / cells.x))
+		var u := float(i) / cells.x
+		var rag := 0.13 * (0.5 + 0.5 * sin(u * 31.0)) + rng.randf_range(0.0, 0.07)
+		for tear: Vector2 in [Vector2(0.27, 0.34), Vector2(0.53, 0.2), Vector2(0.8, 0.42)]:
+			rag += tear.y * smoothstep(0.06, 0.0, absf(u - tear.x))
+		hem.append(1.0 - rag - 0.14 * smoothstep(0.5, 0.0, u))
 	var fold := func(u: float, v: float) -> float:
-		return sin(u * folds * TAU + 0.5 * sin(v * 3.0)) * 0.5 + 0.35 * sin(u * 13.0 + v * 2.0)
+		var drift := u + 0.05 * sin(v * 2.6 + u * 4.0)
+		var broad := sin(drift * 11.0 + 1.4 * sin(drift * 5.0))
+		return 0.72 * broad + 0.28 * sin(drift * 31.0 + v) * (1.0 - 0.5 * v)
 	var place := func(u: float, v: float) -> Vector3:
-		var sag := 0.14 * absf(sin(u * PI * 3.0)) * (1.0 - v)
-		var p := a.lerp(c, lerpf(u, 0.5 + (u - 0.5) * 0.9, v))
-		p -= Vector3(0, sag + drop * v * hem[roundi(u * cells.x)], 0)
-		return p + out * deep * (0.55 + 0.45 * float(fold.call(u, v)) * lerpf(0.35, 1.0, v))
+		var k := mini(int(u * spans), spans - 1)
+		var t := u * spans - k
+		var wide := pegs[k].distance_to(pegs[k + 1])
+		var p := pegs[k].lerp(pegs[k + 1], t)
+		p.y -= wide * 0.34 * 4.0 * t * (1.0 - t) * (1.0 - 0.6 * v)
+		p.y -= drop * v * hem[roundi(u * cells.x)]
+		var gone := smoothstep(0.5, 1.0, u) * smoothstep(0.35, 1.0, v)
+		p += blow * gone * (1.0 + 0.25 * sin(v * 9.0))
+		var off := 0.1 + 0.2 * smoothstep(0.0, 0.25, v) + 0.17 * float(fold.call(u, v))
+		return p + out * off * lerpf(0.4, 1.0, smoothstep(0.0, 0.2, v))
 	var dye := func(u: float, v: float) -> Color:
-		var crest := 0.5 + 0.5 * float(fold.call(u, v))
-		var col := Color(0.018, 0.018, 0.024).lerp(Color(0.085, 0.085, 0.105), crest)
-		return col.lerp(Color(0.13, 0.12, 0.115), 0.5 * smoothstep(0.75, 1.0, v))
+		var crest := smoothstep(-0.8, 0.9, float(fold.call(u, v)))
+		var col := Color(0.012, 0.012, 0.017).lerp(Color(0.1, 0.1, 0.122), crest)
+		return col.lerp(Color(0.13, 0.12, 0.115), 0.45 * smoothstep(0.7, 1.0, v))
 	sheet(cells, place, dye, out)
+	for peg in pegs:
+		rod([peg - out * 0.15, peg + out * 0.16], 0.04, d.IRON, 5)

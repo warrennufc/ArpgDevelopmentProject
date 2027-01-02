@@ -50,6 +50,14 @@ func _ready_nav(zone: Node3D, at: Vector3) -> RID:
 	return map
 
 
+func _seen_up(points: PackedVector3Array) -> float:
+	## How high in the picture the middle of these points is drawn.
+	var mid := Vector3.ZERO
+	for v in points:
+		mid += v / points.size()
+	return mid.dot(Vector3(-0.408, 0.816, -0.408))
+
+
 func _off_walk(map: RID, at: Vector3) -> float:
 	var near := NavigationServer3D.map_get_closest_point(map, at)
 	return Vector2(at.x - near.x, at.z - near.z).length()
@@ -110,6 +118,24 @@ func test_the_toll_wall_rests_on_its_own_ground() -> void:
 	zone.free()
 
 
+func test_the_gate_leaf_and_the_chain_are_off_the_road() -> void:
+	## The leaf leans on the eastern pier at a slant and the chain lies by the western one.
+	var zone := _load_zone()
+	var map: RID = await _ready_nav(zone, zone.get_node("Markers/PlayerSpawn").global_position)
+	for part: String in ["Wood", "Iron"]:
+		var least := INF
+		for v in _corners(zone, "LM_toll_wall/" + part):
+			least = minf(least, _off_walk(map, v))
+			assert_true(absf(v.x - GATE.x) > HALF_GAP, "%s in the gap at %s" % [part, v])
+		assert_true(least > 0.05, "%s of the gate lies on walked ground" % part)
+	var box := AABB(_corners(zone, "LM_toll_wall/Wood")[0], Vector3.ZERO)
+	for v in _corners(zone, "LM_toll_wall/Wood"):
+		box = box.expand(v)
+	assert_true(box.position.x > GATE.x, "the leaf is at the eastern pier")
+	assert_true(box.size.y > 1.2, "it stands up, %.1f m high" % box.size.y)
+	zone.free()
+
+
 func test_the_lamp_hangs_where_its_light_is() -> void:
 	var zone := _load_zone()
 	await tree.physics_frame
@@ -138,11 +164,14 @@ func test_the_eyes_look_out_of_the_dark_door() -> void:
 		var at := hut.to_local(v)
 		assert_true(at.x > -2.8 and at.x < -2.3, "the eyes are in the west wall, got %s" % at)
 		assert_true(absf(at.z) < 0.45 and at.y > 1.0 and at.y < 1.65, "in the doorway, got %s" % at)
+	var half := eyes.size() / 2
+	var level := _seen_up(eyes.slice(0, half)) - _seen_up(eyes.slice(half))
+	assert_almost_eq(level, 0.0, 0.01, "the eyes lie level in the picture")
 	# The camera looks in over the broken corner and sees both of them.
 	var stones := TriangleMesh.new()
 	stones.create_from_faces(_corners(zone, "LM_watch_hut/Stones"))
-	for dz: float in [-0.12, 0.12]:
-		var from := hut.to_global(Vector3(-2.45, 1.35, dz))
+	for side: float in [-0.056, 0.056]:
+		var from := hut.to_global(Vector3(-2.52 + side, 1.37, -side))
 		var hit := stones.intersect_ray(from, ZoneSight.TO_CAMERA)
 		assert_true(hit.is_empty(), "a wall hides an eye from the camera: %s" % hit)
 	zone.free()
