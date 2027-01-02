@@ -58,6 +58,11 @@ func open_zone() -> void:
 	_player.name = "Player"
 	add_child(rig)
 	_add_standins(zone)
+	var first := FirstDraw.new()
+	first.name = "FirstDraw"
+	# The test keys put these out (SandboxControls).
+	first.also = [ChaserPack.CHASER]
+	add_child(first)
 
 
 func _add_standins(zone: Node) -> void:
