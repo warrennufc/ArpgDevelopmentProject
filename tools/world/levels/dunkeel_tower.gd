@@ -41,7 +41,8 @@ func tower_house(holder: Node, id: String, pos: Array) -> void:
 		_batter,
 		holes,
 		1.9,
-		WALL
+		WALL,
+		_lamp_soot
 	)
 	holes = []
 	var turned := Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT)
@@ -74,6 +75,13 @@ func tower_house(holder: Node, id: String, pos: Array) -> void:
 		box_shape(Vector3(a * 2.2, 14.0, c * 2.2)),
 		Transform3D(Basis(), Vector3(0, 6.5, 0))
 	)
+
+
+## The wall by the brighter door lamp has gone black with its smoke (and in its full light
+## pale stone would burn out to one patch).
+func _lamp_soot(x: float, y: float) -> float:
+	var off := Vector2(x - HALF.x - 0.5 - DOOR_X - 1.75, (y - 2.9) * 0.8)
+	return 0.55 * smoothstep(2.2, 0.5, off.length())
 
 
 ## How far the face of the wall stands out at height y.
@@ -145,7 +153,7 @@ func _footing() -> void:
 		while x < end - 0.1:
 			var w := rng.randf_range(1.3, 2.3)
 			if end - x - w < 0.8:
-				w = end - x
+				w = (end - x) * (0.55 if end - x > 2.3 else 1.0)
 			var spot := at * Vector3(x + w * 0.5, 0, 0)
 			var foot := minf(ground(spot.x, spot.z), 0.1) - 0.45
 			var tall := rng.randf_range(1.2, 1.75)
@@ -437,12 +445,12 @@ func _worn_steps() -> void:
 		var from := rng.randf() * TAU
 		var ridge := func(x: float, y: float) -> float:
 			var off := absf(s * x - wide + 0.02) / (0.25 + 0.08 * _hewn_wander(y * 2.0, from))
-			var high := 0.17 + 0.05 * _hewn_wander(y * 1.5, from + 2.0)
+			var high := 0.08 + 0.05 * _hewn_wander(y * 1.5, from + 2.0)
 			return high * (1.0 - off * off) - 0.03 - 0.3 * smoothstep(0.3, 0.0, y)
 		_hewn_snow(flight, Rect2(s * wide - 0.45, 0.0, 0.9, rise.length()), ridge, 0.1)
 		var bank := func(x: float, y: float) -> float:
 			var off := clampf((s * x - wide + 0.1) / 0.62, 0.0, 1.0)
-			var high := (0.16 + y * 0.46) * (1.0 - off * off) + 0.05 * _hewn_wander(y * 2.0, from)
+			var high := (0.12 + y * 0.1) * (1.0 - off * off) + 0.05 * _hewn_wander(y * 2.0, from)
 			return high - 0.06 - 0.3 * smoothstep(0.3, 0.0, y)
 		var span := Rect2(minf(s * (wide - 0.1), s * (wide + 0.6)), 0.0, 0.7, 1.75)
 		_hewn_snow(_hewn_level(Vector3(DOOR_X, 0, z0)), span, bank, 0.1, true)
