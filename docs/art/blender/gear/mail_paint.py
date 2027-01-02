@@ -15,6 +15,11 @@ SIZE = 2048  # drawn at this size,
 SAVED = 1024  # and saved at this one, the rig standard's for one piece, unless it asks for more
 RING = 0.0098  # metres from ring to ring: a little over life size, so mail reads as mail from the game camera
 MAIL, GAP = (0.40, 0.395, 0.395), (0.035, 0.033, 0.036)
+# The painted look lights metal with a strong highlight, and on rings of full metal it broke into white specks. So mail is
+# under half metal, and the lightness of its barest rings is held down (colours 0 to 1): from CALM up only that share of it
+# counts. All of it is then lifted as much as keeps the mail's mean, which the hero light reckons with.
+MAIL_METAL = 0.45
+CALM, SHARE, LIFT = 0.26, 0.45, 1.12
 IRON, RUST = (0.30, 0.305, 0.32), (0.17, 0.125, 0.10)
 COAT, CORD = (0.555, 0.535, 0.495), (0.36, 0.33, 0.28)  # worn linen, over twice as light as mail
 WITHIN = (0.36, 0.34, 0.31)  # the coat's inner side: the same linen, unbleached and never in the light
@@ -104,6 +109,13 @@ def rings(per_metre):
     return np.clip(height, 0, 1), tone
 
 
+def calm(colour):
+    """Mail with its palest rings brought near the rest, so that a lit back shows one broad sheen."""
+    light = colour @ [0.2126, 0.7152, 0.0722]
+    held = np.where(light > CALM, CALM + (light - CALM) * SHARE, light)
+    return colour * (held / np.maximum(light, 1e-6) * LIFT)[..., None]
+
+
 def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None, marks=None):
     """DIRTY: soot and mud gather below this height, fading in over this many metres, on DIRTY_STUFF (or all).
     ALONG: for each point which padded channel of a coat it lies in, and how many go round there.
@@ -133,7 +145,7 @@ def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None, mar
     rim = np.clip(1.25 - 2.4 * np.abs(ndimage.gaussian_filter(ring, 1.5) - ring), 0.35, 1.1)
     shade *= rim  # dark where one wire passes under another
     colour[mail] = (np.array(GAP) * (1 - solid[..., None]) + steel * shade[..., None] * solid[..., None])[mail]
-    rough[mail], metal[mail] = (0.66 + 0.2 * lumps["dirt"])[mail], (solid * 0.8)[mail]
+    rough[mail], metal[mail] = (0.66 + 0.2 * lumps["dirt"])[mail], (solid * MAIL_METAL)[mail]
     height[mail] = ring[mail] * 0.0021
 
     plates = is_["iron"] | is_["strip"] | is_["stud"]
@@ -193,6 +205,8 @@ def paint(ob, kinds, name, dirty, dirty_stuff=None, saved=SAVED, along=None, mar
     low = np.clip((dirty[0] - where[..., 2]) / dirty[1], 0, 1) * on * 0.35 + np.clip(-normal[..., 2], 0, 1) * 0.4
     low = np.clip(low * (0.4 + lumps["dirt"]), 0, 0.6)[..., None]
     colour = colour * (1 - low) + np.array(GRIME) * low
+
+    colour[mail] = calm(colour[mail])
 
     grey = np.where(colour <= 0.04045, colour / 12.92, ((np.maximum(colour, 0) + 0.055) / 1.055) ** 2.4) @ [0.2126, 0.7152, 0.0722]
     print("light, linear: " + ", ".join("%s %.3f" % (k, grey[i].mean()) for k, i in is_.items() if i.any()))

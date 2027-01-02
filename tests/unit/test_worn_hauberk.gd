@@ -11,6 +11,10 @@ const HAUBERKS: Array[PackedScene] = [
 	preload("res://assets/models/gear/riveted_hauberk_soldier.glb"),
 	preload("res://assets/models/gear/riveted_hauberk_shieldmaiden.glb"),
 ]
+const COIFS: Array[PackedScene] = [
+	COIF,
+	preload("res://assets/models/gear/riveted_coif_shieldmaiden.glb"),
+]
 const COVERS: Array[Texture2D] = [
 	preload("res://assets/models/gear/riveted_hauberk_soldier_covers.png"),
 	preload("res://assets/models/gear/riveted_hauberk_shieldmaiden_covers.png"),
@@ -35,6 +39,16 @@ const KIT_ROW := 1
 const APART := 0.001
 ## Below this lies the skirt, whose inside is seen when he runs, leaps or falls.
 const SKIRT := 0.9
+## Metal of the mail's rings (0 to 1): with more they turn into white specks in a strong
+## light, with less they look like knitting.
+const RING_METAL := Vector2(0.35, 0.5)
+## The lightest a ring is painted. Rings at 0.5 and over made a lit back glare.
+const RING_LIGHTEST := 0.48
+## Shoulder plates keep their bold highlight.
+const PLATE_METAL := 0.7
+## On the mail: behind him, this far to either side and from so low to so high, in metres.
+const BACK := Vector3(0.1, 1.0, 1.4)
+const NAPE := Vector3(0.1, 1.45, 1.55)
 
 var _body: Node3D
 var _gear: WornGear
@@ -187,6 +201,24 @@ func test_budget_and_pictures() -> void:
 		made.free()
 
 
+func test_mail_is_half_metal_and_has_no_pale_rings() -> void:
+	for hero in 2:
+		_check_rings(HAUBERKS[hero], BACK, 100)
+		_check_rings(COIFS[hero], NAPE, 10)
+
+
+func test_the_shoulder_plates_keep_their_highlight() -> void:
+	for piece in HAUBERKS:
+		var made := piece.instantiate()
+		var metal := _picture(made, BaseMaterial3D.TEXTURE_METALLIC)
+		var bright := 0
+		for y in range(0, metal.get_height(), 4):
+			for x in range(0, metal.get_width(), 4):
+				bright += 1 if metal.get_pixel(x, y).b >= PLATE_METAL else 0
+		assert_true(bright > 5000, "%d points of bare iron" % bright)
+		made.free()
+
+
 func test_the_coat_ends_above_the_knee_and_the_ember_is_free() -> void:
 	for hero in 2:
 		var made := HAUBERKS[hero].instantiate()
@@ -241,6 +273,40 @@ func test_the_shoulder_iron_never_bends() -> void:
 		for side: StringName in stiff:
 			assert_true(stiff[side] > 250, "%s: %d points" % [side, stiff[side]])
 		made.free()
+
+
+## Looks at the picture round every point of the mail on his back.
+func _check_rings(piece: PackedScene, where: Vector3, least: int) -> void:
+	var made := piece.instantiate()
+	var metal := _picture(made, BaseMaterial3D.TEXTURE_METALLIC)
+	var colour := _picture(made, BaseMaterial3D.TEXTURE_ALBEDO)
+	var arrays := _mesh_of(made).mesh.surface_get_arrays(0)
+	var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var rings := 0
+	var most := 0.0
+	var lightest := 0.0
+	for i in at.size():
+		if at[i].z > 0.0 or absf(at[i].x) > where.x or at[i].y < where.y or at[i].y > where.z:
+			continue
+		for step in 64:
+			var dot := Vector2i(uv[i] * metal.get_width()) + Vector2i(step % 8, step / 8)
+			dot = dot.clamp(Vector2i.ZERO, metal.get_size() - Vector2i.ONE)
+			var bare := metal.get_pixelv(dot).b
+			rings += 1 if bare >= RING_METAL.x else 0
+			most = maxf(most, bare)
+			lightest = maxf(lightest, colour.get_pixelv(dot).get_luminance() if bare > 0.0 else 0.0)
+	assert_true(rings > least * 10, "%d dots of iron" % rings)
+	assert_true(most <= RING_METAL.y, "metal %.2f" % most)
+	assert_true(lightest <= RING_LIGHTEST, "lightness %.2f" % lightest)
+	made.free()
+
+
+func _picture(made: Node, which: BaseMaterial3D.TextureParam) -> Image:
+	var material := _mesh_of(made).mesh.surface_get_material(0) as BaseMaterial3D
+	var image := material.get_texture(which).get_image()
+	image.decompress()
+	return image
 
 
 ## Whether another face, turned the same way, lies over or under the middle of this one.
