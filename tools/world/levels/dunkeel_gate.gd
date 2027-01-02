@@ -7,6 +7,18 @@ extends "res://tools/world/levels/dunkeel_stone.gd"
 ## docs/art/inspiration/reference/act2-slieve-morne.md. Original work.
 
 const SHELL := 0.8  # how thick the fallen drum's wall is
+## [from angle, height] round the thrown-down drum. Three parts in five of it stand whole;
+## over that one break runs down from behind the lit loop to the outer side, a course at
+## a time, and up again at the back.
+const BREAK := [
+	[-1.5, 2.6],
+	[-1.22, 2.25],
+	[-0.9, 1.74],
+	[0.8, 2.12],
+	[1.07, 2.5],
+	[1.36, 2.9],
+	[TAU - 1.5, 2.9]
+]
 
 
 func gatehouse(holder: Node, id: String, pos: Array) -> void:
@@ -66,7 +78,7 @@ func _gallery() -> void:
 		if absf(mid) < 0.84:
 			spans = [[low, 4.5], [4.73, spans[0][1]]]
 		for h: Array in spans:
-			box(Vector3(mid, (h[0] + h[1]) * 0.5, z), Vector3(w - 0.03, h[1] - h[0], 0.1), tone)
+			box(Vector3(mid, (h[0] + h[1]) * 0.5, z), Vector3(w + 0.01, h[1] - h[0], 0.1), tone)
 		x += w
 	KIT.quad(
 		glow(),
@@ -231,7 +243,7 @@ func _arrow_loop(m: Transform3D, hot: bool) -> void:
 
 
 ## The top of the whole drum: corbels, a course of long stones riding on them, and on that
-## merlons of all heights. Two are gone.
+## square merlons.
 func _crown(x: float, r: float, tall: float) -> void:
 	var out := r + 0.23
 	KIT.prism(
@@ -255,27 +267,7 @@ func _crown(x: float, r: float, tall: float) -> void:
 		var h := rng.randf_range(0.26, 0.33)
 		var at := _on_drum(x, ang, out - 0.25, tall - 0.4 - h)
 		_block(at, Vector3(rng.randf_range(0.19, 0.25), h, 0.27), _granite(HEWN * 1.05), 0.07, 0.45)
-	# The roof: flags, bare and sooty where the fire thaws them.
-	st.set_uv(Vector2(2.0, 0.0))
-	KIT.prism(
-		st,
-		Transform3D(),
-		Vector3(x, tall - 0.3, 0),
-		r - 0.3,
-		r - 0.3,
-		0.1,
-		20,
-		MORTAR,
-		TOWER * Color(0.8, 0.72, 0.68, 1.0)
-	)
-	st.set_uv(Vector2.ZERO)
-	_block(
-		Transform3D(Basis(Vector3.UP, 0.4), Vector3(x, tall - 0.12, 0.9)),
-		Vector3(0.3, 0.2, 0.28),
-		_granite(),
-		0.06
-	)
-	_floor_snow(Vector3(x, tall - 0.2, 0), r - 0.28, _roof_snow)
+	_roof(Vector3(x, tall - 0.2, 0), r - 0.28)
 	# The long course.
 	var ang := 0.0
 	while ang < TAU - 0.12:
@@ -285,20 +277,13 @@ func _crown(x: float, r: float, tall: float) -> void:
 		at.origin.y = tall - 0.42 + h
 		_block(at, Vector3(w * 0.5 - 0.01, h, 0.29), _granite(HEWN * 1.1), 0.07)
 		ang += w / out
-	# [angle, half its width, height]; the gaps between them are as uneven.
-	for q: Array in [
-		[0.28, 0.5, 0.85],
-		[0.95, 0.42, 0.5],
-		[1.64, 0.55, 0.72],
-		[2.4, 0.48, 0.86],
-		[3.0, 0.36, 0.5],
-		[3.66, 0.58, 0.84],
-		[4.34, 0.46, 0.6],
-		[4.98, 0.6, 0.86],
-		[5.7, 0.5, 0.42]
-	]:
-		_merlon(x, out - 0.28, tall + 0.1, q)
-	for q: Array in [[0.5, 0.78], [1.1, 1.42], [1.85, 2.2], [3.85, 4.12], [5.2, 5.5], [5.9, 6.3]]:
+	# Evenly toothed, but one is down to its first stone and one has gone altogether.
+	for k in range(10):
+		var high := rng.randf_range(0.74, 0.86)
+		if k == 8:
+			continue
+		_merlon(x, out - 0.28, tall + 0.1, [0.3 + TAU * k / 10.0, 0.47, 0.24 if k == 1 else high])
+	for q: Array in [[0.5, 0.74], [1.16, 1.36], [3.64, 3.86], [5.0, 5.5]]:
 		_round_snow([x, out - 0.27, tall + 0.1, q[0], q[1]], 0.25, 0.13)
 	# Ice under the corbels.
 	for a: float in [0.5, 0.58, 0.68, 2.05, 2.14, 2.75]:
@@ -316,52 +301,82 @@ func _merlon(x: float, r: float, y: float, q: Array) -> void:
 		var h := minf(rng.randf_range(0.3, 0.5), left)
 		if left - h < 0.16:
 			h = left
-		broad = half * rng.randf_range(0.84, 1.04)
-		at = _on_drum(x, q[0] + rng.randf_range(-0.03, 0.03), r + rng.randf_range(-0.03, 0.02), y)
+		broad = half * rng.randf_range(0.94, 1.03)
+		at = _on_drum(x, q[0] + rng.randf_range(-0.012, 0.012), r + rng.randf_range(-0.02, 0.02), y)
 		at.origin.y += h * 0.5
-		at.basis = at.basis * Basis(Vector3.BACK, rng.randf_range(-0.05, 0.05))
-		at.basis = at.basis * Basis(Vector3.UP, rng.randf_range(-0.06, 0.06))
-		_block(at, Vector3(broad, h * 0.5 + 0.01, 0.31), _granite(HEWN * 1.12), 0.08, 0.42)
+		at.basis = at.basis * Basis(Vector3.BACK, rng.randf_range(-0.02, 0.02))
+		at.basis = at.basis * Basis(Vector3.UP, rng.randf_range(-0.03, 0.03))
+		_block(at, Vector3(broad, h * 0.5 + 0.01, 0.31), _granite(HEWN * 1.12), 0.06, 0.2)
 		y += h
 		left -= h
 	at.origin.y = y - 0.015
 	_pillow(at, broad * rng.randf_range(0.82, 0.98), 0.25, rng.randf_range(0.11, 0.19))
 
 
-## Snow on the whole drum's roof: banked against the wall the wind blows at, thawed to the
-## flags round the cresset.
+## The fighting platform: big flags with trodden snow in patches on them, and one drift
+## against the parapet the wind blows at.
+func _roof(mid: Vector3, r: float) -> void:
+	KIT.prism(st, Transform3D(), mid - Vector3(0, 0.3, 0), r, r, 0.22, 20, MORTAR, HEWN * 0.45)
+	var z := -r
+	while z < r:
+		var deep := rng.randf_range(0.44, 0.62)
+		var reach := sqrt(maxf(r * r - pow(z + deep * 0.5, 2.0), 0.0)) + 0.1
+		var px := -reach - rng.randf_range(0.0, 0.4)
+		while px < reach:
+			var w := rng.randf_range(0.55, 0.95)
+			var at := mid + Vector3(px + w * 0.5, rng.randf_range(-0.115, -0.085), z + deep * 0.5)
+			if Vector2(at.x - mid.x, at.z).length() < r + 0.1:
+				var half := Vector3(w * 0.5 - 0.02, 0.1, deep * 0.5 - 0.02)
+				_block(Transform3D(Basis(), at), half, _granite(HEWN * 0.95), 0.035, 0.12)
+			px += w
+		z += deep
+	_floor_snow(mid, r, _roof_snow)
+
+
 func _roof_snow(x: float, z: float) -> float:
-	var at := Vector2(x, z)
-	var wobble := 0.12 * sin(x * 3.1 + 1.0) + 0.1 * sin(z * 4.3 + x * 1.7)
-	var from_fire := at.distance_to(Vector2(0, 0.9)) - 0.85 - wobble
-	var bank := (
-		0.3 + 0.4 * smoothstep(0.9, 2.1, at.length() - at.normalized().dot(Vector2(0.5, 0.6)))
-	)
-	bank += 0.05 * sin(x * 2.3 + z * 1.4)
-	# The watchman's beat, trodden round the fire.
-	var beat := absf(at.length() - 1.4 - 0.12 * sin(x * 2.0 + z)) / 0.27
-	bank -= 0.24 * (1.0 - smoothstep(0.35, 1.0, beat))
-	return maxf(bank, 0.05) * sqrt(clampf(from_fire / 0.35, 0.0, 1.0)) - 0.03
+	var wind := Vector2(x, z).dot(Vector2(-0.62, -0.78))
+	var ragged := 0.14 * sin(x * 2.9 + 0.6) + 0.1 * sin(z * 4.3 + 2.0)
+	var drift := 0.6 * smoothstep(0.95, 2.15, wind + ragged) - 0.05
+	# Trodden to a crust between the hatch and the fire.
+	var crust := sin(x * 2.3 + 2.2) * 0.5 + sin(z * 2.9 + x * 1.9) * 0.5 + 0.25 * sin(x * 6.1)
+	var thawed := smoothstep(1.25, 0.75, Vector2(x, z).distance_to(Vector2(0, 0.9)))
+	return maxf(drift, 0.055 * smoothstep(0.1, 0.5, crust) - 0.04 - 0.1 * thawed)
 
 
-## How high the thrown-down drum's wall still stands round its ring: whole by the gate, a
-## breach toward the lane's end, down in steps of a course or two.
+## A squat iron fire-basket on a stout post, its coals heaped over the rim.
+func _cresset(at: Vector3) -> void:
+	var iron := swept(IRON * 1.7)
+	_balk(at - Vector3(0, 0.75, 0), at + Vector3(0, 0.42, 0), 0.34, swept(OAK * 1.1))
+	_block(Transform3D(Basis(), at - Vector3(0, 0.68, 0)), Vector3(0.4, 0.16, 0.38), _granite())
+	_strap(at + Vector3(0, 0.3, 0), Vector3.UP, 0.34)
+	var low := at + Vector3(0, 0.42, 0)
+	KIT.prism(st, Transform3D(), low, 0.34, 0.44, 0.12, 10, iron, iron)
+	for k in range(10):
+		var o := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 10.0)
+		var o2 := Vector3.RIGHT.rotated(Vector3.UP, TAU * (k + 1) / 10.0)
+		KIT.beam(st, low + o * 0.42, low + o * 0.74 + Vector3(0, 0.62, 0), 0.075, iron)
+		for q: Array in [[0.58, 0.28, 0.07], [0.72, 0.54, 0.1]]:
+			var up := Vector3(0, q[1], 0)
+			KIT.beam(st, low + o * q[0] + up, low + o2 * q[0] + up, q[2], iron)
+	for k in range(22):
+		var out := sqrt(rng.randf()) * 0.52
+		var o := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU) * out
+		KIT.rock(
+			glow(),
+			low + o + Vector3(0, 0.46 - out * 0.35, 0),
+			Vector3(0.17, 0.13, 0.16),
+			PANE if k % 4 else PANE_HOT,
+			rng
+		)
+
+
 func _breach(ang: float) -> float:
-	var a := fposmod(ang + 1.9, TAU) - 1.9  # the back is at -PI / 2
-	for q: Array in [
-		[-1.35, 2.9],
-		[-0.98, 2.45],
-		[-0.62, 1.95],
-		[-0.25, 1.35],
-		[0.22, 0.7],
-		[0.95, -0.15],
-		[1.12, 1.05],
-		[1.36, 1.6],
-		[1.6, 2.2]
-	]:
-		if a < q[0]:
-			return q[1]
-	return 2.9 if a < 3.3 else 2.55 if a < 3.75 else 2.9
+	var a := fposmod(ang + 1.5, TAU) - 1.5
+	var h: float = BREAK[0][1]
+	for q: Array in BREAK:
+		if a >= q[0]:
+			h = q[1]
+	return h
 
 
 func _fallen_drum(x: float, r: float, tall: float) -> void:
@@ -413,10 +428,11 @@ func _fallen_drum(x: float, r: float, tall: float) -> void:
 			(o1 - o0) * (1.0 if next < h else -1.0)
 		)
 	var o := {"x": x, "r": _girth(r), "tone": _drum_tone}
-	var foot := func(a: float) -> float: return minf(_breach(a) - 0.2, 1.02)
+	var foot := func(_a: float) -> float: return 1.02
 	_lay_round(-0.1, PI + 0.1, o.merged({"foot": -1.3, "top": foot, "size": Vector2(1.0, 0.52)}))
+	_set_off(x, r, 1.0, 0.0, PI)
 	_lay_round(
-		1.38,
+		-0.1,
 		PI + 0.1,
 		o.merged(
 			{
@@ -435,7 +451,7 @@ func _fallen_drum(x: float, r: float, tall: float) -> void:
 			"x": x,
 			"r": func(_y: float) -> float: return inner,
 			"inside": true,
-			"foot": 0.6,
+			"foot": 1.1,
 			"top": func(a: float) -> float: return _breach(a) - 0.2,
 			"size": Vector2(0.75, 0.42),
 			"tone": func(_y: float) -> Color: return _granite(HEWN * 0.85)
@@ -444,54 +460,45 @@ func _fallen_drum(x: float, r: float, tall: float) -> void:
 	for q: Array in loops:
 		_arrow_loop(_on_drum(x, q[0], r - 0.05 if q[1] > 1.0 else r + 0.12, q[1]), q[2])
 	_broken_top(x, r)
-	for q: Array in [[3.05, 0.36, 0.62], [4.0, 0.42, 0.95], [4.62, 0.36, 0.45]]:
-		_merlon(x, r - 0.5, minf(_breach(q[0]), tall) + 0.02, q)
+	for q: Array in [[2.72, 0.44, 0.76], [3.5, 0.46, 0.84]]:  # two left, on the gate side
+		_merlon(x, r - 0.3, tall + 0.04, q)
 	_heap(x, r)
 
 
-## The stones left lying along the broken top, out of line, each step with its own.
+## The course that lies on top, level on what stands whole and a stone or two to each step
+## of the break.
 func _broken_top(x: float, r: float) -> void:
-	var ang := -PI * 0.5
-	while ang < PI * 1.5 - 0.1:
-		var w := rng.randf_range(0.5, 0.95)
-		var mid := ang + w * 0.5 / r
-		var h := _breach(mid)
-		for q: Array in [[r - 0.28, 0.27], [r - SHELL + 0.14, 0.24]]:
-			if rng.randf() < 0.14:
-				continue
-			var thick := rng.randf_range(0.12, 0.2)
-			var at := _on_drum(x, mid, q[0] + rng.randf_range(-0.05, 0.03), h - thick * 0.6)
-			at.basis = at.basis * Basis(Vector3.UP, rng.randf_range(-0.14, 0.14))
-			at.basis = at.basis * Basis(Vector3.BACK, rng.randf_range(-0.09, 0.09))
-			var half := w * 0.5 * float(q[0]) / r
-			_block(at, Vector3(half, thick, q[1]), _granite(HEWN * 1.1), 0.07, 0.5)
-			if rng.randf() < 0.5:
-				at.origin.y += thick * 0.95
-				_pillow(at, half * 0.85, float(q[1]) * 0.9, rng.randf_range(0.09, 0.16))
-		ang += w / r
+	for i in range(BREAK.size() - 1):
+		var a0: float = BREAK[i][0]
+		var wide: float = BREAK[i + 1][0] - a0
+		var h: float = BREAK[i][1]
+		var n := maxi(roundi(wide * r / 0.85), 1)
+		for k in range(n):
+			var mid := a0 + wide * (k + 0.5) / n
+			for q: Array in [[r - 0.3, 0.29], [r - SHELL + 0.16, 0.25]]:
+				var thick := rng.randf_range(0.14, 0.17)
+				var at := _on_drum(x, mid, q[0] + rng.randf_range(-0.03, 0.02), h - thick)
+				at.basis = at.basis * Basis(Vector3.UP, rng.randf_range(-0.04, 0.04))
+				var half := wide / n * 0.5 * float(q[0])
+				_block(at, Vector3(half, thick, q[1]), _granite(HEWN * 1.12), 0.06, 0.25)
+	for q: Array in [[1.5, 2.2, 2.9], [3.95, 4.5, 2.9], [0.1, 0.62, 1.74], [-0.6, -0.1, 1.74]]:
+		_round_snow([x, r - 0.32, q[2], q[0], q[1]], 0.24, 0.13)
 
 
-## What came down: it fills the hollow, runs out through the breach and lies at the foot,
-## none of it past where the drum's foot always was.
+## Snow over the rubble that fills the hollow, and the stones that came down, in a heap at
+## the foot of the break, on the gorge's side where nobody walks.
 func _heap(x: float, r: float) -> void:
-	var slope := func(px: float, pz: float) -> float:
-		var out := (px * 0.83 + pz * 0.56) / r  # toward the breach
-		var h := 0.95 - 1.15 * smoothstep(0.05, 1.0, out)
-		return h + 0.09 * sin(px * 3.3 + 0.7) + 0.08 * sin(pz * 4.1 + px)
-	_floor_snow(Vector3(x, 0, 0), r + 0.02, slope)
-	# [x, z, half length, lift]
-	for q: Array in [
-		[-0.75, -0.3, 0.46, 0.1],
-		[0.15, -0.85, 0.34, 0.08],
-		[0.55, 0.25, 0.42, 0.12],
-		[1.2, -0.1, 0.3, 0.05],
-		[1.3, 0.75, 0.38, 0.1],
-		[1.95, 0.6, 0.3, 0.06]
-	]:
-		_fallen(Vector3(x + q[0], float(slope.call(q[0], q[1])) + q[3], q[1]), q[2])
-	for q: Array in [[0.42, 2.3, 0.3], [0.66, 2.22, 0.36], [0.92, 2.35, 0.24]]:
+	_floor_snow(
+		Vector3(x, 1.42, 0),
+		r - SHELL + 0.25,
+		func(px: float, pz: float) -> float:
+			return 0.07 * sin(px * 2.3 + 0.7) + 0.06 * sin(pz * 3.1 + px) - 0.08 * px
+	)
+	for q: Array in [[0.3, 2.6, 0.3], [0.56, 2.66, 0.4], [0.86, 2.6, 0.3], [0.7, 2.5, 0.27]]:
 		var at := _on_drum(x, q[0], q[1], 0.0).origin
-		_fallen(Vector3(at.x, maxf(ground(at.x, at.z), -1.2) + float(q[2]) * 0.45, at.z), q[2])
+		# The rim's snow (dunkeel_rock.gd) lies higher here than the ground under it.
+		var lift := 0.62 if q[1] < 2.55 else 0.24
+		_fallen(Vector3(at.x, maxf(ground(at.x, at.z), 0.05) + lift, at.z), q[2])
 
 
 ## One fallen wall stone, lying as it came to rest, most with snow on it.
