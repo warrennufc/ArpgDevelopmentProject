@@ -296,6 +296,8 @@ meet in a seam under the chin. When he lies dead on his back, a little of the ra
 
 `creatures/build_shellback_crab.py` models, paints, skins and exports the Shellback Crab in about 15 seconds, with no source file to keep. `creatures/loft_kit.py` holds the method: every part is a surface S(u, v), and the game mesh and the colour, roughness and normal pictures are all read off the same surface. Run it, then `unpack_textures.py` on the glb, then the import.
 
+`creatures/build_each_uisce.py` does the same for the Each-uisce in under a minute: `each_uisce_form.py` blends the muscle volumes into one hide, `each_uisce_parts.py` adds kelp, chain, teeth and barnacles, `each_uisce_paint.py` paints. Both load onto the rig the game makes in code through `scripts/animation/mobs/creature_model.gd`; `tools/animation/dump_creature_rig.gd` writes down that rig for the build.
+
 ## Deformation check under mocap
 
 `deform_check.py` plays every clip in an all-clips glb (the Animation team's

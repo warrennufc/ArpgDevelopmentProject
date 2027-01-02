@@ -18,7 +18,7 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 | `keyed_move.gd`, `move_track.gd`, `move_player.gd` | Hand keys, stored in `data/animation/moves/`, added on top of the walk |
 | `hit_rules.gd` | How each role answers a hit |
 | `procedural_creature.gd` | The node. Poses a skeleton in `_process` |
-| `mobs/` | One script per creature: its extra bones and its PLACEHOLDER body |
+| `mobs/` | One script per creature: its extra bones and its body |
 
 **Rules the rig keeps**
 
