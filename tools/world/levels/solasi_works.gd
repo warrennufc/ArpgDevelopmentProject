@@ -168,161 +168,27 @@ func _lm_lehr() -> void:
 			KIT.prism(st, Transform3D(), c + Vector3(0, 0.15, 0), 0.13, 0.05, 0.16, 7, col, col)
 
 
+# gdlint:ignore = class-definitions-order
+const STILLWORKS := preload("res://tools/world/levels/solasi_stillworks.gd")
+# gdlint:ignore = class-definitions-order
+const STILLHOUSE := preload("res://tools/world/levels/solasi_stillhouse.gd")
+
+
 ## A copper pot still on a brick hearth: onion head, swan neck, worm tub.
 func _still(i: int) -> void:
-	var xf := Transform3D(Basis(Vector3.UP, 0.7 + i * 1.1), Vector3.ZERO)
-	KIT.prism(st, xf, Vector3(0, -0.2, 0), 1.12, 1.05, 0.85, 12, STONE, STONE_DARK)
-	var prof := [
-		[0.95, 0.62],
-		[1.02, 0.95],
-		[0.9, 1.4],
-		[0.5, 1.8],
-		[0.3, 2.1],
-		[0.42, 2.35],
-		[0.3, 2.62],
-		[0.08, 2.75]
-	]
-	for k in range(7):
-		var a: Array = prof[k]
-		var c: Array = prof[k + 1]
-		var tone := COPPER.lerp(COPPER_DARK, 0.5 if k < 1 or k == 4 else rng.randf() * 0.3)
-		KIT.prism(st, xf, Vector3(0, a[1], 0), a[0], c[0], c[1] - a[1], 14, tone, tone)
-	KIT.prism(st, xf, Vector3(0, 1.36, 0), 0.95, 0.95, 0.09, 14, BRASS, BRASS)
-	var fallen := i == 3
-	var neck := [
-		Vector3(0.1, 2.6, 0),
-		Vector3(0.5, 2.85, 0),
-		Vector3(0.95, 2.7, 0),
-		Vector3(1.2, 2.1, 0),
-		Vector3(1.25, 1.2, 0)
-	]
-	if fallen:
-		neck = [Vector3(1.0, 0.1, 0.6), Vector3(1.3, 0.12, 0.1), Vector3(1.3, 0.3, -0.5)]
-	for k in range(neck.size() - 1):
-		KIT.beam(st, xf * neck[k], xf * neck[k + 1], 0.17, COPPER)
-	if not fallen:
-		KIT.prism(st, xf, Vector3(1.25, 0.0, 0), 0.42, 0.46, 1.15, 10, TIMBER, OPENING)
-		for h in [0.25, 0.85]:
-			KIT.prism(st, xf, Vector3(1.25, h, 0), 0.47, 0.47, 0.07, 10, IRON, IRON)
+	STILLWORKS.new(self).still(i)
 
 
 func _lm_still_house() -> void:
-	## Open bays on oak posts under a slate roof; two hearths alight, shelves of crocks.
-	var half := 9.0
-	KIT.column(st, Transform3D(), -half, half, -6.0, -5.3, -1.5, 5.0, 5.0, STONE, STONE_DARK)
-	for sx in [-1.0, 1.0]:
-		var x0: float = sx * half - (0.7 if sx > 0.0 else 0.0)
-		for k in range(5):
-			var z0 := -6.0 + k * 1.2
-			var top := 4.9 - 0.33 * k
-			KIT.column(
-				st, Transform3D(), x0, x0 + 0.7, z0, z0 + 1.2, -1.5, top, top, STONE, STONE_DARK
-			)
-	for k in range(6):
-		var x := -half + 0.4 + k * (half * 2.0 - 0.8) / 5.0
-		KIT.beam(st, Vector3(x, 0, -0.2), Vector3(x, 3.1, -0.2), 0.24, TIMBER)
-		KIT.beam(st, Vector3(x, 2.3, -0.2), Vector3(x + 0.8, 3.05, -0.2), 0.14, TIMBER)
-		KIT.beam(st, Vector3(x, 3.1, 0.1), Vector3(x, 4.95, -5.6), 0.16, TIMBER)
-	KIT.beam(st, Vector3(-half, 3.12, -0.2), Vector3(half, 3.12, -0.2), 0.22, TIMBER)
-	for k in range(18):
-		if k in [6, 7, 13] or rng.randf() < 0.06:
-			continue
-		var x0 := -half + k
-		var dip := 0.08 * sin(k * 1.3)
-		KIT.quad(
-			st,
-			Vector3(x0, 3.15 - dip, 0.5),
-			Vector3(x0 + 1.0, 3.15 - dip, 0.5),
-			Vector3(x0 + 1.0, 5.15 - dip, -6.1),
-			Vector3(x0, 5.15 - dip, -6.1),
-			SLATE,
-			Vector3(0, 1, 0.3)
-		)
-	for x in [-4.0, 5.0]:
-		KIT.box(st, Transform3D(), Vector3(x, 0.3, -2.6), Vector3(2.4, 1.0, 1.6), STONE)
-		for k in range(12):
-			var at := Vector3(x + rng.randf_range(-0.7, 0.7), 0.2, -1.6 + rng.randf_range(0, 0.6))
-			KIT.rubble(_fire(), at, Vector3(0.22, 0.12, 0.2), FIRE_IN if k % 3 == 0 else COAL, rng)
-		for a in [[0.7, 0.8, 0.9], [0.75, 1.7, 0.4]]:
-			KIT.prism(
-				st, Transform3D(), Vector3(x, a[1], -2.6), a[0], a[2], 0.9, 12, COPPER, COPPER
-			)
-	for y in [1.0, 1.7, 2.4]:
-		KIT.box(st, Transform3D(), Vector3(0.6, y, -5.0), Vector3(5.0, 0.07, 0.5), TIMBER)
-		for k in range(11):
-			var clay := FIRECLAY * rng.randf_range(0.5, 1.0)
-			clay.a = 0.0
-			KIT.prism(
-				st,
-				Transform3D(),
-				Vector3(-1.6 + k * 0.45, y + 0.04, -5.0),
-				0.1,
-				0.15,
-				0.32,
-				7,
-				clay,
-				CHAR
-			)
+	STILLHOUSE.new(self).house()
 
 
 func _lm_leat_wheel() -> void:
-	## Undershot wheel, half its paddles gone, its shaft running into the still-house.
-	var hub := Vector3(0, 1.0, 0)
-	for z in [-0.55, 0.55]:
-		for k in range(16):
-			var a0 := TAU * k / 16.0
-			var a1 := TAU * (k + 1) / 16.0
-			if k in [2, 3] and z > 0.0:
-				continue
-			KIT.beam(
-				st,
-				hub + Vector3(z, sin(a0) * 2.1, cos(a0) * 2.1),
-				hub + Vector3(z, sin(a1) * 2.1, cos(a1) * 2.1),
-				0.17,
-				TIMBER
-			)
-		for k in range(4):
-			var a := PI * k / 4.0 + 0.2
-			var v := Vector3(0, sin(a), cos(a)) * 2.1
-			KIT.beam(st, hub + Vector3(z, 0, 0) - v, hub + Vector3(z, 0, 0) + v, 0.12, TIMBER)
-	for k in range(16):
-		if k in [1, 2, 3, 8, 12]:
-			continue
-		var a := TAU * k / 16.0
-		var turn := Transform3D(Basis(Vector3.RIGHT, -a), hub)
-		KIT.box(st, turn, Vector3(0, 0, 2.15), Vector3(1.2, 0.06, 0.55), TIMBER)
-	KIT.beam(st, hub - Vector3(2.9, 0, 0), hub + Vector3(4.6, 0, 0), 0.26, TIMBER)
-	for x in [-3.0, 3.0]:
-		KIT.box(st, Transform3D(), Vector3(x, 0.6, 0), Vector3(0.6, 1.4, 0.9), STONE)
+	STILLHOUSE.new(self).wheel()
 
 
 func _lm_retort_wall() -> void:
-	## A long furnace bank with three rows of clay retorts, facing the lane.
-	var xf := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(1.4, 0, 0))
-	KIT.column(st, xf, -5.0, 5.0, -2.4, 0.0, -1.5, 3.4, 3.4, FIRECLAY, STONE_DARK)
-	KIT.column(st, xf, -5.2, 5.2, -2.6, 0.25, -1.5, 0.7, 0.7, STONE, STONE_DARK)
-	for sx in [-5.1, 0.0, 5.1]:
-		KIT.box(st, xf, Vector3(sx, 1.7, 0.05), Vector3(0.5, 3.6, 0.5), STONE)
-	KIT.prism(st, xf, Vector3(-3.4, 3.2, -1.4), 0.7, 0.5, 2.6, 8, STONE, CHAR)
-	var out := xf.basis.z
-	for row in range(3):
-		for k in range(10):
-			var x := -4.4 + k * 0.94 + 0.2 * (row % 2)
-			if absf(x) < 0.4 or absf(x) > 4.75:
-				continue
-			var at := xf * Vector3(x, 1.15 + row * 0.75, 0.0)
-			if rng.randf() < 0.16:
-				KIT.rubble(st, xf * Vector3(x, 0.8, 0.5), Vector3(0.2, 0.14, 0.18), FIRECLAY, rng)
-				KIT.beam(st, at - out * 0.1, at + out * 0.05, 0.34, CHAR)
-				continue
-			KIT.beam(
-				st, at - out * 0.2, at + out * 0.38, 0.34, FIRECLAY * rng.randf_range(0.65, 1.1)
-			)
-			KIT.beam(st, at + out * 0.37, at + out * 0.41, 0.2, CHAR)
-	for k in range(14):
-		var p := xf * Vector3(rng.randf_range(-4.5, 4.5), 0.06, rng.randf_range(0.5, 1.6))
-		# Quicksilver lies in beads along the foot of the bank.
-		KIT.rubble(st, p, Vector3(0.09, 0.04, 0.09), Color(0.62, 0.65, 0.7, 0.0), rng)
+	STILLHOUSE.new(self).retorts()
 
 
 ## Metres from the middle of a bridge's deck to its edge.
@@ -335,34 +201,8 @@ static func half_deck(builder: Object, at: Vector2) -> float:
 
 
 func _lm_leat_bridge() -> void:
-	## A flat stone span; low parapets, an arch ring showing on each face.
-	var half := half_deck(b, origin)
-	for sz in [-1.0, 1.0]:
-		var z: float = sz * (half + PARAPET)
-		# The far parapet stands right behind whoever crosses: pale stone, rubbed by hands.
-		var pale := 1.45 if sz < 0.0 else 1.0
-		var wall := Color(ASHLAR.r * pale, ASHLAR.g * pale, ASHLAR.b * pale, ASHLAR.a)
-		var coping := Color(KERB.r * pale, KERB.g * pale, KERB.b * pale, KERB.a)
-		for k in range(9):
-			var x0 := -4.5 + k
-			var gone: bool = k == 5 and sz > 0.0
-			var h := 0.32 if gone else 0.86
-			KIT.column(
-				st, Transform3D(), x0, x0 + 0.97, z - 0.24, z + 0.24, -0.9, h, h, wall, coping
-			)
-		for x: float in [-PIER, PIER]:
-			KIT.box(st, Transform3D(), Vector3(x, 0.5, z), Vector3(0.62, 1.5, 0.7), ASHLAR)
-			KIT.box(st, Transform3D(), Vector3(x, 1.3, z), Vector3(0.78, 0.14, 0.86), KERB)
-		for k in range(8):
-			var a0 := PI * k / 8.0
-			var a1 := PI * (k + 1) / 8.0
-			KIT.beam(
-				st,
-				Vector3(cos(a0) * 2.6, -1.25 + sin(a0) * 0.95, z + sz * 0.26),
-				Vector3(cos(a1) * 2.6, -1.25 + sin(a1) * 0.95, z + sz * 0.26),
-				0.3,
-				KERB
-			)
+	## Piers, parapets and deck edge are fixed: lamps stand on the far piers.
+	STILLHOUSE.new(self).bridge(half_deck(b, origin) + PARAPET, PIER, PIER_TOP)
 
 
 func _book(at: Vector3, yaw: float) -> void:
