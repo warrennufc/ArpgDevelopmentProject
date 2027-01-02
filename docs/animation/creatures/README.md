@@ -27,6 +27,9 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 - Two legs alternate, four walk in a lateral sequence, then trot, canter and gallop, six use tripods, eight use two rippling groups of four.
 - A canter or gallop leads with the leg on the inside of the bend and changes lead in the air (`leads` in `leg_rig.gd`).
 - Weight goes on and off a foot, and a foot rolls over its toe, no quicker than about in an even gait (`PACE_MARGIN`). A step out of rhythm, as when it sets off, would else make the trunk hop or the toe flick in one frame.
+- A foot nearly out of reach pulls the trunk down smoothly (`SINK_RATE`, 8 Hz), never at once. If the trunk is not there by the time the leg is 98% straight, the foot is let go and steps (`HOLD_REACH`). During an attack, a hit or a death it holds on to the last, so the blow keeps its footing.
+- Setting off at any push from 3 to 16 m/s², the trunk's way changes by at most 0.6 cm from one tick to the next at 120 Hz (#411).
+- A foot that is late for its step starts it from the ground, and never hops to where it should have been by then.
 - Nothing counts frames. Springs are solved exactly and the creature blends between physics ticks itself when the project's physics interpolation is off, so 60, 120, 144 and 240 fps move alike. That draws it up to one tick (17 ms at 60 Hz) behind its collision body, as the engine's own interpolation does.
 - A new move starts on the frame it is asked for. What it cut off fades underneath in 0.12 s, or up to 0.36 s for a body that was tipped far over, so a rearing horse comes down instead of jumping. Nothing ever pauses on a hit.
 - A hit during an attack moves the trunk by 40% of its keys, and a living body's hips never come below 36% of their standing height. Two moves together can't fold a leg or push the body into the ground.

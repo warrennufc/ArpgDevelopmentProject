@@ -53,10 +53,10 @@ class DeformMathTest(unittest.TestCase):
 
     def test_twist_about_bone_axis(self):
         h = math.radians(120) / 2
-        self.assertAlmostEqual(dm.twist_deg(math.cos(h), 0.0, math.sin(h), 0.0), 120.0)
+        self.assertAlmostEqual(dm.bone_roll(math.cos(h), 0.0, math.sin(h), 0.0), 120.0)
         # A pure bend about X carries no roll.
-        self.assertAlmostEqual(dm.twist_deg(math.cos(0.6), math.sin(0.6), 0.0, 0.0), 0.0)
-        self.assertAlmostEqual(dm.twist_deg(-math.cos(h), 0.0, -math.sin(h), 0.0), 120.0)
+        self.assertAlmostEqual(dm.bone_roll(math.cos(0.6), math.sin(0.6), 0.0, 0.0), 0.0)
+        self.assertAlmostEqual(dm.bone_roll(-math.cos(h), 0.0, -math.sin(h), 0.0), 120.0)
 
     def test_budget(self):
         self.assertEqual(dm.over_budget("RightLowerArm", 178.0), 88.0)

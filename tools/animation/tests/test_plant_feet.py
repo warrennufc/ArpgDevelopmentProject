@@ -189,6 +189,20 @@ def test_the_old_sliding_jog_fails():
     assert not numbers["plant_consistent"]
 
 
+def test_a_stance_may_slide_one_centimetre_and_no_more():
+    """#89: FOOT_SLIDE is the limit that spec 0003's foot_slide_max quotes for walk and run."""
+    stance = 21 / FPS  # seconds
+    for slide, holds in ((0.9 * mm.FOOT_SLIDE, True), (1.1 * mm.FOOT_SLIDE, False)):
+        numbers = judge(step_cycle(1.5 + slide / stance), 1.5)
+        assert numbers["max_stance_slide"] == pytest.approx(slide, abs=1e-4)
+        assert numbers["plant_consistent"] == holds
+    spec = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "docs", "design", "specs",
+                        "0003-combat-feel-targets.md")
+    with open(spec, encoding="utf-8") as fh:
+        row = next(line for line in fh if line.startswith("| `foot_slide_max` (walk and run)"))
+    assert f"{mm.FOOT_SLIDE:g} m" in row and "PLACEHOLDER" not in row
+
+
 def test_a_foot_through_the_floor_fails():
     assert not judge(step_cycle(1.955, dip=0.02), 1.955)["plant_consistent"]
 

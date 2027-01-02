@@ -6,7 +6,13 @@ the skin near it collapses towards the bones (radius ratio well below 1) or
 balloons out (well above 1).
 """
 
+import os
+import sys
+
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "animation"))
+from joint_metrics import bone_roll  # noqa: E402,F401 - deform_check.py reads each bone's roll with it
 
 
 def seg_dist(p, a, b):
@@ -64,7 +70,7 @@ def flag(p10, p90, collapse=0.7, bulge=1.45):
     return ""
 
 
-# Largest roll (degrees, about the bone's own long axis, from rest) each bone
+# Largest roll (joint_metrics.bone_roll: degrees from rest about the bone's own long axis) each bone
 # can carry on our body before the skin near its parent joint pinches. Real
 # forearm pronation lives in LowerArm; the hand itself barely rolls.
 TWIST_BUDGET = {
@@ -74,18 +80,6 @@ TWIST_BUDGET = {
     "UpperLeg": 45.0,
     "LowerLeg": 45.0,
 }
-
-
-def twist_deg(w, x, y, z):
-    """Roll about local +Y (the bone axis) of a local rotation quaternion.
-
-    Uses the swing-twist split: the twist part is (w, 0, y, 0) normalised.
-    Result is in [-180, 180).
-    """
-    if abs(w) < 1e-12 and abs(y) < 1e-12:
-        return 0.0
-    deg = np.degrees(2.0 * np.arctan2(y, w))
-    return float((deg + 180.0) % 360.0 - 180.0)
 
 
 def over_budget(bone, twist):

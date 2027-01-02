@@ -12,10 +12,10 @@ The gait follows speed over leg length, not a switch, with 10% slack so it doesn
 
 | Speed | Gait | Footfalls | Stride | Foot stands | Feet down | Trunk rise |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1.6 m/s | Walk | Left hind, left fore, right hind, right fore | 1.6 m | 63% | 2 to 3 | 15 mm |
+| 1.6 m/s | Walk | Left hind, left fore, right hind, right fore | 1.6 m | 63% | 2 to 3 | 9 mm |
 | 4.0 m/s | Trot | Diagonal pairs | 2.5 m | 45% | 0 to 2 | 74 mm |
-| 6.0 m/s | Canter | On the right lead: left hind, pair, right fore. On the left lead: mirrored | 3.1 m | 36% | 1 to 3 | 89 mm |
-| 7.5 m/s | Gallop | Hinds, then fores, then all four off the ground | 4.0 m | 28% | 0 to 2 | 83 mm |
+| 6.0 m/s | Canter | On the right lead: left hind, pair, right fore. On the left lead: mirrored | 3.1 m | 36% | 1 to 3 | 88 mm |
+| 7.5 m/s | Gallop | Hinds, then fores, then all four off the ground | 4.0 m | 28% | 0 to 2 | 91 mm |
 
 What real horses do, and what we matched:
 

@@ -59,7 +59,7 @@ It can't be taken for the slam: that one goes **down** behind the hatch first, l
 | 1.2 to 1.4 s | Claw drags back along the sand and comes free |
 | to 1.75 s | Off claw, then hatch settle last |
 
-Low, then tall, then down: the outline changes twice before the blow. All eight feet stay planted and the legs stay clear of the hatch. Red ring 1.2 m wide in radius, 1.55 m in front.
+Low, then tall, then down: the outline changes twice before the blow. All eight feet stay planted and the legs stay clear of the hatch by at least 10 cm. Red ring 1.2 m wide in radius, 1.55 m in front.
 
 ## Hits
 
