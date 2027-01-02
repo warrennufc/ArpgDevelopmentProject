@@ -1,10 +1,19 @@
 # Shellback Crab: motion sheet
 
-Act 1, wildlife, bruiser. A shore crab with a wreck's hatch cover for a shell. Scene: `scenes/world/mobs/shellback_crab.tscn`. **The body is a PLACEHOLDER blockout; Art owns the final model.**
+Act 1, wildlife, bruiser. A shore crab with a wreck's hatch cover for a shell. Scene: `scenes/world/mobs/shellback_crab.tscn`. The body is Art's skinned model (see [Body](#body)).
 
 ## Body plan
 
 Low and wide: about 3 m from toe to toe, back at 0.8 m, less than half the hero's height. Eight walking legs of 1.63 m (merus 0.64, propodus 0.61, dactyl 0.38), fanned from 60° to 133° off the nose, knees above the hull. Two claws; the right one is the crusher, 30% thicker. The hatch is narrower than the shell so the knees rise beside it, and is only wedged on: it lags and rattles on its own bone.
+
+## Body
+
+`assets/models/creatures/shellback_crab/`, built from nothing by `docs/art/blender/creatures/build_shellback_crab.py` on a dump of this rig (`shellback_crab_rig.json`). 10,928 triangles and one 2048 picture set for crab and hatch, one material, plus 160 triangles of eyes with a material of their own, so they can go out. Same 35 bones as the blockout.
+
+- **Every segment hangs on one bone**, as a crab's armour does. A ball of joint skin turns in the next segment's collar, so no joint stretches.
+- **Value groups:** dark wet shell, mid wood, pale claw faces and knees. A raised claw turns its pale side to the player.
+- **The claw's finger sits on the inner side**, where the GRIP keys open it. The blockout had it on the outer side, where it passed through the hand.
+- **After changing a hip, foot or bone length** run `tools/animation/dump_creature_rig.gd`, rebuild, unpack the pictures and import. `test_shellback_crab_body.gd` fails until you do.
 
 ## Gait
 
@@ -44,4 +53,5 @@ Jolts, then its right legs give way first. The hull lands at 0.54 s, the hatch c
 
 - In a heavy flinch the knees on the side it is knocked toward go up to 3.5 cm into the edge of the hatch, for up to 0.17 s.
 - Crabs feel ahead with the first pair on rough ground. These legs all step alike.
+- The weed and rope end are stiff: they ride on the hatch's bone.
 - "Heavy hits splinter the hatch" and the tide flip are not made.

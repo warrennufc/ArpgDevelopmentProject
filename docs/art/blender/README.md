@@ -227,7 +227,12 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
 - **The coat's skirt is one closed skin,** outside, lip and inside (`lined`). It used to be a turned-in hem with an inner
   skirt at the same depth, and black patches flickered inside it. The inside is darker, so the two don't run together. The mail
   below the belt has a dark inner side too (`backed`), or the ground shows through over the coat's upper edge.
+- **The coat's collar** lies another 1 cm further in (`COLLAR`, `sunk`): where a blow or a run lifts a shoulder, its edge came
+  out through the coif's cape as pale points beside the shoulder iron.
 - **The coat under the mail** lies 2 cm further in and moves with the mail over it, or its edge comes through behind.
+- **No white specks.** The mail is 0.45 metal (the plates keep 0.95) and its barest rings are held near the rest (`calm` in
+  `mail_paint.py`), with the mail's mean kept. At 0.8 metal a strong light turned a back into white speckle; making it
+  rougher only spread that. `test_worn_hauberk.gd` holds both numbers.
 - **Tone.** The coat has to be over twice as light as the mail (0.12 linear), or the band under the mail that tells Plate
   apart is gone at game size. `mail_paint.py` prints the mean lightness of every material as it paints.
 - **Shoulder iron** moves with `ShoulderHalf` alone, so it never bends.
@@ -246,23 +251,52 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
 
 ### The Riveted Greaves
 
-`gear/build_greaves.py HERO.glb OUT.glb` makes the boots of the line: an iron plate on the shin, strapped over a padded
-legging that stands in a turned shoe. Ten seconds; then `gear/covers.py`, as for the hauberk.
+`gear/build_greaves.py HERO.glb OUT.glb` makes the boots of the line: an iron plate on the shin and a smaller one over the calf,
+strapped round a padded legging that stands in a turned shoe. Ten seconds; then `gear/covers.py`, as for the hauberk.
 
 - **One leg, built once.** His rags are torn differently left and right, so both legs are laid over each other, one leg
   is built over the larger of the two and then mirrored. Both share one 1024 picture, with twice the detail.
 - **Rigid.** Plate, padding and straps hang on `LowerLeg` alone. Only the shoe and its ankle strap bend.
 - **His old boots are not drawn** (full alpha in the covers picture, for everything below the rim), so the new shoe may be
-  slimmer than they are. The mesh carries `boot_top`, the depth of its rim under the knee in front and behind. The game leaves
-  out a triangle whole when one of its corners is left out. His trousers have few points at the knee, so that tore holes
-  up to 4 cm above the rim: a point whose triangles reach out of the boot is pressed instead.
-- **Hose behind the knee.** One trouser leg is torn off above the rim there and bare skin showed. In front the hose stays
-  inside his leg, because the trousers lie right on the kneecap and it came through them whenever he bent it.
+  slimmer than they are. The mesh carries `boot_top`, the depth of its rim under the knee in front and behind (less than nothing:
+  above it). The game leaves out a triangle whole when one of its corners is left out. His trousers have few points at the
+  knee, so that tore holes up to 4 cm above the rim: a point whose triangles reach out of the boot is pressed instead.
+- **The back.** From the game camera he is mostly seen from behind, and padding with thin straps read there as one brown tube. So
+  a plate closes the calf, a tenth lighter than the shin (it hangs in the coat's shade), and two black straps 43 mm wide (2 px)
+  cross it. The straps alone hold it, riveted on the inner side and buckled behind. Its top dips 16 mm where the calf folds.
+- **Hose over the knee.** One trouser leg is torn off just under the knee: its points stood up out of the boot, and bare skin showed
+  in front of a knee bent all the way. Close hose is drawn up over both trouser legs, to 3 cm above the knee, and moves as the
+  trousers under it do; where it goes into the padding it turns rigid, as that is. `boot_top` is the hose's upper edge, and
+  `covers.py` presses his trousers and the skin of his knee in under it.
+- **No padding behind iron.** Faces of the legging shut in by a plate are not built. That pays for the calf plate.
 - **Tone.** The padding is a third as light as the coat (0.037 linear). As light as the coat it read as striped socks and
   blurred the pale hem that tells Plate apart.
 
-PLACEHOLDER: no item gives the coif, the hauberk or the greaves yet, so nobody sees them in play (#160). Close up, the coif's rings
+### The Riveted Gauntlets
+
+`gear/build_gauntlets.py HERO.glb HAUBERK.glb OUT.glb` makes the gloves of the line: hide gloves, one iron plate on the back of the
+hand, a small one on each finger, and a flared iron cuff. Fifteen seconds; then `gear/covers.py`, as for the hauberk.
+
+- **The glove is his own hand**, 2 mm further out (1 mm in the palm, so the grip stays where the hold put it) and with a fifth
+  of the triangles. It takes the weights of the skin under it, so it closes round a haft exactly as his bare hand does.
+- **His bare hands are not drawn.** A finger is thinner than the 2 cm that covered points are pressed in, and would come out on
+  its other side. The mesh carries `glove_top`, where the glove ends above the wrist. `WornGear` gives his skin the shader that
+  can leave points out only while gloves are on.
+- **Rigid.** The plate hangs on `Hand`, each finger's on the first bone of that finger, the cuff on `LowerArm`. The hide between
+  cuff and plate does all the bending.
+- **Over the sleeve.** The cuff is measured over the hauberk's padded sleeve (that is why the script reads it), and its edge dips
+  24 mm on the inner side of the arm, where the elbow closes.
+- **Tone.** The iron is half as light again as on the other pieces (0.095 linear) and the hide is darker and greyer. In the line's own
+  tones the gloves read as bare hands close up, and at game size a small dark hand was lost against the mail.
+
+PLACEHOLDER: no item gives the coif, the hauberk, the greaves or the gauntlets yet, so nobody sees them in play (#160). Close up, the coif's rings
 meet in a seam under the chin. When he lies dead on his back, a little of the rags shows through the hauberk's skirt.
+
+## Creatures
+
+`creatures/build_shellback_crab.py` models, paints, skins and exports the Shellback Crab in about 15 seconds, with no source file to keep. `creatures/loft_kit.py` holds the method: every part is a surface S(u, v), and the game mesh and the colour, roughness and normal pictures are all read off the same surface. Run it, then `unpack_textures.py` on the glb, then the import.
+
+`creatures/build_each_uisce.py` does the same for the Each-uisce in under a minute: `each_uisce_form.py` blends the muscle volumes into one hide, `each_uisce_parts.py` adds kelp, chain, teeth and barnacles, `each_uisce_paint.py` paints. Both load onto the rig the game makes in code through `scripts/animation/mobs/creature_model.gd`; `tools/animation/dump_creature_rig.gd` writes down that rig for the build.
 
 ## Deformation check under mocap
 

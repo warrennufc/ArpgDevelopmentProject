@@ -9,6 +9,7 @@ he bends; the picture's alpha is what counts, so the pictures of several pieces 
 Under the arms a shirt folds and stretches up to 10 cm past the mail when he reaches forward, too far to press. There
 the rags that are shut in by the piece get the full alpha, and the game leaves them out altogether. Nor does
 it draw his old boots and the torn ends of his trousers inside a pair of boots: some of that is wider than they are.
+Inside gloves his hands are left out too: a finger is thinner than UNDER, pressed in it would come out on its other side.
 """
 import os
 import sys
@@ -25,7 +26,10 @@ ROWS = ("Skin", "Kit")
 PRESSED, GONE = 128, 255  # alpha: painterly.gdshaderinc presses from 0.25 on and leaves out from 0.99 on
 ARMPIT = (0.01, 0.14)  # metres from the shoulder joint, inwards and down
 AROUND = 0.12  # metres round there
-TUCKED = 0.04  # metres that his trouser legs reach down into a boot
+TUCKED = 0.012  # metres that his trouser legs reach down into a boot or into the hose that stands out of it
+KNEE = 0.10  # metres below the knee down to which his skin is pressed in that hose
+IN_GLOVE = 0.022  # metres his skin still reaches down into a glove from its edge: one triangle and a little
+HAND = 0.24  # metres from the wrist past every fingertip, and short of his legs
 SHUT_IN = 0.9  # share of the directions from a point in which the piece is in the way
 
 
@@ -96,11 +100,35 @@ def in_boots(piece, part, top):
     return hidden & ~reach_out, hidden & reach_out
 
 
+def in_hose(piece, part, top):
+    """His skin round the knee, in the hose that stands out of a pair of boots: pressed, however near the hose's edge."""
+    under = np.zeros(len(part.at), bool)
+    for side in ("Left", "Right"):
+        knee = piece.heads[side + "LowerLeg"]
+        off = part.at - knee
+        mine = np.sign(part.at[:, 0]) == np.sign(knee[0])
+        under |= mine & (off[:, 1] < -max(top) - TUCKED) & (off[:, 1] > -KNEE)
+    return under
+
+
+def in_gloves(piece, part, top):
+    """What of PART is in a pair of gloves that end TOP above the wrist: the points to leave out, and those to press."""
+    hidden, under = np.zeros(len(part.at), bool), np.zeros(len(part.at), bool)
+    for side in ("Left", "Right"):
+        elbow, wrist = piece.heads[side + "LowerArm"], piece.heads[side + "Hand"]
+        hand = np.linalg.norm(part.at - wrist, axis=1) < HAND
+        up = (part.at - wrist) @ (elbow - wrist) / np.linalg.norm(elbow - wrist)
+        hidden |= hand & (up < top - IN_GLOVE)
+        under |= hand & (up < top - 0.005)
+    return hidden, under
+
+
 if __name__ == "__main__":
     import pokes
 
     hero, piece = pokes.Glb(sys.argv[1]), pokes.piece_of(sys.argv[2])
-    boot_top = next(n for n in pokes.Glb(sys.argv[2]).json["nodes"] if "mesh" in n).get("extras", {}).get("boot_top")
+    marks = next(n for n in pokes.Glb(sys.argv[2]).json["nodes"] if "mesh" in n).get("extras", {})
+    boot_top, glove_top = marks.get("boot_top"), marks.get("glove_top")
     tree = pokes.tree_of(piece, piece.at)
     out = np.zeros((SIZE * 2, SIZE, 4), np.uint8)
     out[:, :, :3] = 255
@@ -109,8 +137,12 @@ if __name__ == "__main__":
         under = np.zeros(len(part.at), bool)
         under[pokes.covered_by(piece, tree, part, MARGIN)] = True
         y, x = dots(part, kind)
-        hidden = np.zeros(len(part.at), bool)  # his skin always stays, or there would be a hole in him
-        if kind == "Kit":
+        hidden = np.zeros(len(part.at), bool)  # his skin stays, or there would be a hole in him, but for his hands in gloves
+        if glove_top:
+            hidden, under = in_gloves(piece, part, glove_top)
+        elif boot_top and kind == "Skin":
+            under |= in_hose(piece, part, boot_top)
+        elif kind == "Kit":
             if boot_top:
                 hidden, under = in_boots(piece, part, boot_top)
             else:

@@ -10,9 +10,10 @@ const GREAVES: Array[PackedScene] = [
 	preload("res://assets/models/gear/riveted_greaves_soldier.glb"),
 	preload("res://assets/models/gear/riveted_greaves_shieldmaiden.glb"),
 ]
-const COVERS: Array[Texture2D] = [
-	preload("res://assets/models/gear/riveted_greaves_soldier_covers.png"),
-	preload("res://assets/models/gear/riveted_greaves_shieldmaiden_covers.png"),
+## Paths, because in the game nothing keeps these pictures once the boots are off.
+const COVERS: Array[String] = [
+	"res://assets/models/gear/riveted_greaves_soldier_covers.png",
+	"res://assets/models/gear/riveted_greaves_shieldmaiden_covers.png",
 ]
 const HAUBERK := preload("res://assets/models/gear/riveted_hauberk_soldier.glb")
 const CHEST := WornGear.Slot.CHEST
@@ -20,9 +21,16 @@ const BOOTS := WornGear.Slot.BOOTS
 const BUDGET := 3000
 const PICTURE_SIZE := 1024
 ## The upper edge below the knee, and how far it may be off. Only iron and padding reach it;
-## the hose inside goes on up behind the knee.
+## the hose inside goes on up over the knee.
 const TOP := 0.04
 const TOP_OFF := 0.01
+## The hose's upper edge above the knee, in front and behind, and the part of it that his trousers
+## and the skin of his knee are not pressed in under.
+const HOSE := 0.030
+const HOSE_BEHIND := 0.022
+const HOSE_EDGE := 0.012
+## Down to here below the knee his skin is pressed in: or a fully bent knee shows it.
+const KNEE_SKIN := 0.10
 ## Above this, over the ankle, everything but the shoe's collar is rigid.
 const OVER_THE_SHOE := 0.10
 ## The new sole may be this far off the old one, or he floats or sinks.
@@ -90,7 +98,7 @@ func test_each_hero_wears_their_own_pair() -> void:
 		assert_true(_gear.wear(BOOTS, GREAVES[hero]), "goes on")
 		var skeleton := _gear.get_parent() as Skeleton3D
 		assert_false(WornGear.fits(GREAVES[1 - hero], skeleton), "the other's")
-		assert_eq(_covers(), COVERS[hero])
+		assert_eq(_covers().resource_path, COVERS[hero])
 		_gear.take_off(BOOTS)
 		assert_eq(_covers(), null, "his old boots are back")
 
@@ -153,7 +161,7 @@ func test_he_stands_as_high_as_in_his_old_boots() -> void:
 func test_his_old_boots_go_and_his_trousers_stay_whole() -> void:
 	for hero in 2:
 		_dress(hero)
-		var picture := COVERS[hero].get_image()
+		var picture := (load(COVERS[hero]) as Texture2D).get_image()
 		assert_eq(_alphas(picture, 0).count(GONE), 0, "his skin stays")
 		var alphas := _alphas(picture, KIT)
 		assert_true(alphas.count(GONE) > 2500, "%d points" % alphas.count(GONE))
@@ -166,23 +174,83 @@ func test_his_old_boots_go_and_his_trousers_stay_whole() -> void:
 		var holes := 0
 		for i in range(0, corners.size(), 3):
 			var three := [corners[i], corners[i + 1], corners[i + 2]]
-			var high := three.any(func(k: int) -> bool: return at[k].y > knee - TOP)
+			var high := three.any(func(k: int) -> bool: return at[k].y > knee + HOSE - HOSE_EDGE)
 			var out := three.all(func(k: int) -> bool: return outer[k] == 1)
 			if high and out and three.any(func(k: int) -> bool: return alphas[k] == GONE):
 				holes += 1
-		assert_eq(holes, 0, "triangles of his trousers missing above the boot")
+		assert_eq(holes, 0, "triangles of his trousers missing above the hose")
 
 
 func test_only_the_outer_side_of_his_trousers_is_pressed() -> void:
 	for hero in 2:
 		_dress(hero)
-		var alphas := _alphas(COVERS[hero].get_image(), KIT)
+		var alphas := _alphas((load(COVERS[hero]) as Texture2D).get_image(), KIT)
 		var outer := _outer_side(_character().mesh.surface_get_arrays(KIT))
 		var wrong := 0
 		for i in alphas.size():
 			wrong += 1 if alphas[i] == PRESSED and outer[i] == 0 else 0
 		assert_true(alphas.count(PRESSED) > 20, "%d points" % alphas.count(PRESSED))
 		assert_eq(wrong, 0, "points pressed out through the boot")
+
+
+func test_a_plate_of_iron_closes_the_calf() -> void:
+	for piece in GREAVES:
+		var made := piece.instantiate()
+		var mesh := _mesh_of(made)
+		var arrays := mesh.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var faces := PackedVector3Array()
+		for k in corners:
+			faces.append(at[k])
+		var solid := TriangleMesh.new()
+		solid.create_from_faces(faces)
+		for side: String in ["Left", "Right"]:
+			var knee := _joint(made, side + "LowerLeg")
+			var ankle := _joint(made, side + "Foot")
+			var picture := (mesh.mesh.surface_get_material(0) as BaseMaterial3D).metallic_texture
+			assert_true(picture != null, "a picture of what is metal")
+			for down: float in [0.34, 0.5, 0.8]:
+				var on := knee.lerp(ankle, down)
+				var hit := solid.intersect_ray(on + Vector3(0, 0, -0.3), Vector3(0, 0, 1))
+				assert_true(not hit.is_empty(), "%s: open behind at %.2f" % [side, down])
+				assert_true(
+					_metal(arrays, picture, hit["face_index"]) > 0.25, "%s %.2f" % [side, down]
+				)
+		made.free()
+
+
+func test_hose_covers_the_knee_and_the_skin_under_it_is_pressed_in() -> void:
+	for hero in 2:
+		_dress(hero)
+		var made := GREAVES[hero].instantiate()
+		var knee := _joint(made, "LeftLowerLeg")
+		var top := -INF
+		for at: Vector3 in _mesh_of(made).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			top = maxf(top, at.y if at.z > knee.z + 0.03 else -INF)
+		assert_true(absf(top - knee.y - HOSE) < 0.005, "%.3f above the knee" % (top - knee.y))
+		made.free()
+		var alphas := _alphas((load(COVERS[hero]) as Texture2D).get_image(), 0)
+		var skin: PackedVector3Array = _character().mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var bare := 0
+		for i in skin.size():
+			var up := skin[i].y - knee.y
+			if up < HOSE_BEHIND - HOSE_EDGE and up > -KNEE_SKIN and alphas[i] != PRESSED:
+				bare += 1
+		assert_eq(bare, 0, "points of skin at the knee that could come through")
+
+
+## How metallic one triangle of a piece is painted, in its middle.
+func _metal(arrays: Array, picture: Texture2D, face: int) -> float:
+	var corners: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var uv := (
+		(uvs[corners[face * 3]] + uvs[corners[face * 3 + 1]] + uvs[corners[face * 3 + 2]]) / 3.0
+	)
+	var image := picture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	return image.get_pixelv(Vector2i(uv * image.get_width())).b
 
 
 ## What the covers picture says about every point of one of the body's surfaces.
@@ -213,9 +281,12 @@ func test_what_hauberk_and_greaves_cover_is_blended_once() -> void:
 	_gear.wear(CHEST, HAUBERK)
 	_gear.wear(BOOTS, GREAVES[0])
 	var both := _covers()
-	assert_true(both != COVERS[0], "the two together")
+	assert_eq(both.resource_path, "", "the two together, made here")
 	_gear.take_off(BOOTS)
+	_gear.take_off(CHEST)
+	assert_false(ResourceLoader.has_cached(COVERS[0]), "the single picture is let go")
+	_gear.wear(CHEST, HAUBERK)
 	_gear.wear(BOOTS, GREAVES[0])
 	assert_eq(_covers(), both, "the same picture again, not read back a second time")
 	_gear.take_off(CHEST)
-	assert_eq(_covers(), COVERS[0])
+	assert_eq(_covers().resource_path, COVERS[0])
