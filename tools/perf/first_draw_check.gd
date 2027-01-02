@@ -64,6 +64,7 @@ func _check() -> void:
 	print("%-42s canvas mesh surface draw | special | worst frame / usual" % "")
 	await _step("nothing", func() -> void: pass)
 	await _hurt_him()
+	await _let_him_act()
 	for mob in mobs:
 		await _fight(mob)
 	await _show_skill_effects()
@@ -120,6 +121,16 @@ func _hurt_him() -> void:
 	var from := _player.global_position + Vector3(2, 0, 0)
 	await _step("small blow on him: red edge", func() -> void: _player.take_hit(1.0, from))
 	await _step("big blow on him: blood", func() -> void: _player.take_hit(1.0, from, true))
+
+
+## His swing and dodge, and his breath in the cold.
+func _let_him_act() -> void:
+	for action: StringName in [&"attack_primary", &"dodge"]:
+		await _step("he does: %s" % action, Input.action_press.bind(action), 40)
+		Input.action_release(action)
+	var breath := _player.get_node(^"BreathEmitter") as BreathEmitter
+	breath.climate_override = load("res://data/climate/frost.tres")
+	await _step("he breathes in the cold", func() -> void: pass, 100)
 
 
 func _fight(scene: PackedScene) -> void:
