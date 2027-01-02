@@ -26,6 +26,10 @@ LOW = 0.12  # metres: how near the floor the tip is then
 SPENT = 0.6  # seconds after the contact that the blade stays below the waist
 FOOT_SLIDE = 0.01
 GAP = 0.02  # metres between a palm and the shaft
+CLOSED = 0.016  # metres from the shaft's surface to the middle line of a closed finger: joints and tip
+THUMB = 0.025  # the same for the last joint of the thumb
+TIP = 0.8  # length of a finger's last bone against the one before it
+STRIKE_BEND = 40.0  # degrees between forearm and hand at any time in the blow
 CARRY_BEND = 10.0  # degrees between forearm and hand while the oar is carried
 MAX_TURN = 2000.0  # degrees a second of any joint against its parent: above it a joint flips
 MAX_AWAY = 110.0  # degrees of any arm joint from its turn in the carry, so that a broken-off blow blends the short way
@@ -68,6 +72,32 @@ def hands(clip, grip):
             off = pf.length(pf.sub(skin, pf.mul(held[1], pf.dot(skin, held[1]))))
             gap = max(gap, abs(off - oh.RADIUS))
         out[side] = bend, gap
+    return out
+
+
+def fingers(clip, grip):
+    """{side: (bone, metres)} of the finger that stands furthest off the shaft's surface over a clip.
+
+    Counted past what its kind may: a closed finger has its two outer joints and its tip on the wood.
+    """
+    out = {}
+    for side in oh.SIDES:
+        worst = ("", -math.inf)
+        for f in range(clip.frames):
+            hold, way = oar(clip, grip, f)
+            points = [(side + "ThumbDistal", clip.world(side + "ThumbDistal", f)[1], THUMB)]
+            for finger in ("Index", "Middle", "Ring", "Little"):
+                middle = clip.world(f"{side}{finger}Intermediate", f)[1]
+                turn, last = clip.world(f"{side}{finger}Distal", f)
+                reach = TIP * pf.length(pf.sub(last, middle))
+                tip = pf.add(last, pf.qrotate(turn, (0.0, 0.0, reach)))
+                points += [(f"{side}{finger}Intermediate", middle, CLOSED), (f"{side}{finger}Distal", last, CLOSED),
+                           (f"{side}{finger} tip", tip, CLOSED)]
+            for name, place, limit in points:
+                away = pf.sub(place, hold)
+                off = pf.length(pf.sub(away, pf.mul(way, pf.dot(away, way)))) - oh.RADIUS - limit
+                worst = max(worst, (name, off), key=lambda w: w[1])
+        out[side] = worst
     return out
 
 
@@ -130,8 +160,8 @@ def legs_apart(clip):
 
 
 def carried(path):
-    """{loop: {"bend", "gap", "apart", "away"}}: most wrist bend, most gap between palm and shaft, least space between
-    the legs, furthest turn of a right arm joint from the idle."""
+    """{loop: {"bend", "gap", "apart", "away", "open"}}: most wrist bend, most gap between palm and shaft, least space between
+    the legs, furthest turn of a right arm joint from the idle, the finger that is most open."""
     doc, buffer = glb_clips.read_glb(path)
     with open(os.path.splitext(path)[0] + ".clips.json") as fh:
         meta = json.load(fh)
@@ -140,9 +170,11 @@ def carried(path):
         clip = cl.Clip(doc, buffer, name)
         grips = hands(clip, entry["weapon_grip"])
         out[name] = {"bend": max(b for b, _ in grips.values()), "gap": max(g for _, g in grips.values()),
-                     "apart": legs_apart(clip), "away": from_idle(clip, idle)}
+                     "apart": legs_apart(clip), "away": from_idle(clip, idle),
+                     "open": max(fingers(clip, entry["weapon_grip"]).values(), key=lambda w: w[1])}
         out[name]["ok"] = (out[name]["bend"] <= CARRY_BEND and out[name]["gap"] <= GAP
-                           and out[name]["apart"] >= LEGS_APART and out[name]["away"] <= MAX_APART)
+                           and out[name]["apart"] >= LEGS_APART and out[name]["away"] <= MAX_APART
+                           and out[name]["open"][1] <= 0)
     return out
 
 
@@ -171,6 +203,7 @@ def measure(path, name=CLIP):
     planted = slide(clip, meta["plants"])
     knee = clip.straightest_knee()
     fastest, furthest = joint_turns(clip)
+    loose, off = max(fingers(clip, grip).values(), key=lambda w: w[1])
     rows = [
         ("tip above the head at 0.20 s", over[first], "m", f">= {RAISED}", over[first] >= RAISED),
         ("least of it from 0.20 to 0.48 s", min(over[first:last + 1]), "m", f">= {RAISED}",
@@ -188,6 +221,9 @@ def measure(path, name=CLIP):
         ("straightest leg", knee, "", f"<= {cl.MAX_KNEE}", knee <= cl.MAX_KNEE),
         ("palms off the shaft", max(g for _, g in bends.values()) * 100, "cm", f"<= {GAP * 100:.0f}",
          max(g for _, g in bends.values()) <= GAP),
+        (f"fingers open, worst {loose}", off * 100, "cm", "<= 0", off <= 0),
+        ("most wrist bend", max(b for b, _ in bends.values()), "deg", f"<= {STRIKE_BEND:.0f}",
+         max(b for b, _ in bends.values()) <= STRIKE_BEND),
         ("fastest joint", fastest, "d/s", f"<= {MAX_TURN:.0f}", fastest <= MAX_TURN),
         ("arm joint furthest from the carry", furthest, "deg", f"<= {MAX_AWAY:.0f}", furthest <= MAX_AWAY),
     ]
@@ -203,7 +239,8 @@ def main():
     for name, r in (carried(sys.argv[2]) if len(sys.argv) > 2 else {}).items():
         fine = fine and r["ok"]
         print(f"{name:18} wrists bend {r['bend']:4.1f} deg (limit {CARRY_BEND:.0f}), palms {r['gap'] * 1000:3.1f} mm off,"
-              f" legs {r['apart'] * 100:4.1f} cm apart, right arm {r['away']:3.0f} deg off the idle{'' if r['ok'] else '   FAILS'}")
+              f" legs {r['apart'] * 100:4.1f} cm apart, right arm {r['away']:3.0f} deg off the idle,"
+              f" {r['open'][0]} {r['open'][1] * 100:+.1f} cm open{'' if r['ok'] else '   FAILS'}")
     sys.exit(0 if fine else 1)
 
 

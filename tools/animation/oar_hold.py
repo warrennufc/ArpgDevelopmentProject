@@ -185,8 +185,8 @@ def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=
     be away from them}. Returns {bone: turns} and {"bend": degrees...}.
     """
     # pole: out, up, back; twist, turns: the middle of the forearm's range and how far either way; firm: how
-    # much it costs to leave that range
-    want = {"straight": True, "pole": (0.9, -0.5, 0.35), "twist": SIGN[side] * PALM_UP, "turns": 85, "firm": 1,
+    # much it costs to leave that range; wrist: the price of a bent wrist against all else
+    want = {"straight": True, "pole": (0.9, -0.5, 0.35), "twist": SIGN[side] * PALM_UP, "turns": 85, "firm": 1, "wrist": 1,
             **(taste or {})}
     n = len(hold)
     up0, low0, hand0 = (np.array(rest[side + b], float) for b in ("UpperArm", "LowerArm", "Hand"))
@@ -246,7 +246,7 @@ def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=
             dev, flex = p["dev"], np.abs(p["flex"])
             c = np.where(dev > 0, dev / 45, dev / 22) ** 2 + (flex / 45) ** 2
             c = c + np.maximum(dev - 40, 0) / 4 + np.maximum(-dev - 20, 0) / 4 + np.maximum(flex - 45, 0) / 4
-            c = c + (np.maximum(p["bend"] - 55, 0) / 8) ** 2
+            c = (c + (np.maximum(p["bend"] - 55, 0) / 8) ** 2) * want["wrist"]
         # the rest pose has the palms half down: from there a forearm turns further up than down
         turned = (p["twist"] - want["twist"] + 180) % 360 - 180
         c = c + (turned / 80) ** 2 + np.maximum(np.abs(turned) - want["turns"], 0) / 6 * want["firm"]

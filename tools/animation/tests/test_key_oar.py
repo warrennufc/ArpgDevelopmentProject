@@ -155,3 +155,13 @@ def test_the_oar_is_small_and_what_the_tool_builds():
     assert doc["accessors"][0]["max"][1] - doc["accessors"][0]["min"][1] == pytest.approx(make_oar.LENGTH, abs=0.001)
     assert doc["accessors"] == made["accessors"]
     assert bytes(buffer[:len(data)]) == bytes(data)
+
+
+def test_both_fists_stay_closed_round_the_shaft_in_every_clip():
+    for path in (LOOPS, STRIKE):
+        with open(os.path.splitext(path)[0] + ".clips.json") as fh:
+            meta = json.load(fh)
+        for name, entry in meta.items():
+            clip = cl.Clip(*glb_clips.read_glb(path), name)
+            for side, (finger, off) in check_strike.fingers(clip, entry["weapon_grip"]).items():
+                assert off <= 0, f"{name}: {finger} stands {off * 100:.1f} cm too far off the shaft"
