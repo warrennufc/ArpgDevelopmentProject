@@ -270,6 +270,8 @@ A navmesh only knows what it was told, so walk the zone too. `ZoneRoute.faults_u
 - **He walks into a pool** from the shore (`holes_in_the_rims`).
 - **He leaves the ground** anywhere else round its rim (`ways_off_the_ground`): off a bridge, over a cliff, up a bank.
 
+That test body follows the path's corners. A player who clicks does not: click to move still walks in a straight line (#138), so a post, a pool's rim or the mouth of a bridge can pin him. `tools/world/levels/way_clicks.tscn` clicks the real hero along the whole way, both ways, headless and in about 50 seconds a zone (`-- act3/doirewood 0 4` for the first of four shares). Measured on 2027-01-01, one click in sixty stuck (299 of 18,345 over all 14 zones). With `--follow`, which sends him to the next corner of the path ten times a second, 7 did. So don't build rails at every bridge for it; what still sticks with `--follow` is the zone's own fault to mend.
+
 `ZoneRoute.ground_inside_solids` finds navmesh that runs on inside a solid prop, which can let a dodge carry him out the far side.
 
 Every zone's tests call the first; the three Act 3 zones, Dunkeel, the Drowned Strand and the Wrack Mother's lair call both. PROPOSED for every zone. The invisible walls that hold him are measured from the ground beside them, never from zero: a zone may lie ten metres up or down.
