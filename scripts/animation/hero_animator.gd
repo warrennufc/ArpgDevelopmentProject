@@ -97,11 +97,11 @@ var _brace: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var _hurry := 1.0
 ## Which way round a foot steps: 1 to the left, -1 to the right.
 var _step_way: Array[float] = [0.0, 0.0]
-## Foot that takes the load of a stop when it lands (-1: none), how hard, and
-## how long the knees still give.
-var _brake_side := -1
+## How hard he brakes to a stop, 0 to 1, and how long the knees still give.
 var _brake_load := 0.0
 var _brake_left := 0.0
+## Foot that braked far from its place in the stance and goes back to it (-1: none).
+var _brake_side := -1
 ## Where a braking capsule will come to rest, from where it is.
 var _coast := Vector3.ZERO
 var _skip_contact: Array[bool] = [false, false]
@@ -464,36 +464,37 @@ func _stop(momentum: Vector3) -> void:
 	var speed := momentum.length()
 	var ahead := momentum / speed if speed > 0.01 else Vector3.ZERO
 	var first := _brake_foot(ahead)
-	_brake_side = first
 	_brake_load = clampf(speed / 6.0, 0.0, 1.0)
-	_brace[first] = ahead * settings.brake_reach * _brake_load
-	if feet[first].mode == PLANTED:
-		_land_brake(first)
+	_brake_left = settings.brake_time
+	# It lands this far in front of him, wherever in the stance its own place is.
+	var place := (_home(first, _stance_yaw) - _root).dot(ahead)
+	var further := maxf(settings.brake_reach * _brake_load - place, 0.0)
+	_brace[first] = ahead * further * smoothstep(0.15, 0.5, _brake_load)
+	_brake_side = first
 	var wait := 0.0
 	for side: int in [first, 1 - first]:
 		if feet[side].mode != PLANTED:
-			var gap := LocomotionMath.flat(_home(side, _stance_yaw) - feet[side].position).length()
-			var times := settings.catch_times
+			var place_to := _home(side, _stance_yaw) + _brace[side] + _coast
+			var gap := LocomotionMath.flat(place_to - feet[side].position).length()
+			# Stopping into a turn, the foot that comes round must not hold up the hips.
+			var brakes := side == first and _stance_yaw == hips_yaw
+			var times := settings.brake_times if brakes else settings.catch_times
 			var seconds := clampf(gap / 6.0, times.x, times.y) + wait
 			_step(side, seconds, settings.catch_height.x + minf(gap, 1.0) * settings.catch_height.y)
 			wait = 0.09
 
 
-## The foot to brake with: one that already stands in front, or else the one in
-## the air that is further ahead.
+## The foot to brake with: one that will still stand in front once he has slid to a
+## halt, or else the one in the air that is further ahead.
 func _brake_foot(ahead: Vector3) -> int:
 	var reach: Array[float] = [0.0, 0.0]
 	for side in SIDES:
-		reach[side] = (feet[side].position - _root).dot(ahead)
+		reach[side] = (feet[side].position - _root - _coast).dot(ahead)
 		if feet[side].mode != PLANTED:
 			reach[side] += clampf(feet[side].velocity.dot(ahead) * 0.05, 0.0, 0.5)
+		elif feet[1 - side].mode != PLANTED and reach[side] < settings.brake_reach * 0.5:
+			reach[side] = -INF
 	return HeroRig.LEFT if reach[0] >= reach[1] else HeroRig.RIGHT
-
-
-func _land_brake(side: int) -> void:
-	if side == _brake_side:
-		_brake_side = -1
-		_brake_left = settings.brake_time
 
 
 func _advance_dodge(delta: float) -> void:
@@ -758,7 +759,6 @@ func _advance_feet(delta: float, last_root: Vector3, last_yaw: float) -> void:
 			else:
 				_skip_contact[side] = true
 		if foot.mode == PLANTED and not was_planted:
-			_land_brake(side)
 			foot_planted.emit(side, foot.position)
 	if state == State.STANDING:
 		_plan_standing_feet(delta)
@@ -857,14 +857,18 @@ func _plan_standing_feet(delta: float) -> void:
 	if off_aim > (settings.step_angle * 0.4 if _turning else settings.turn_angle):
 		_turning = true
 		_stance_yaw = _look
-	if feet[0].is_stepping() or feet[1].is_stepping():
+	if (feet[0].is_stepping() or feet[1].is_stepping()) and not _brake_lets_go():
 		return
-	if _standing_time < settings.settle_delay:
+	# The other foot comes up as soon as the braking one holds him.
+	var braked := _brake_side >= 0 and feet[_brake_side].mode == PLANTED
+	if _standing_time < settings.settle_delay and not braked:
 		return
 	var tight := 0.45 if _turning else 1.0
 	var worst := -1
 	var worst_error := 1.0
 	for side in SIDES:
+		if feet[side].is_stepping() or (side == _brake_side and not _brake_lets_go()):
+			continue
 		var gap := LocomotionMath.flat(feet[side].position - _home(side, _stance_yaw)).length()
 		var turn := wrapf(_stance_yaw - feet[side].yaw, -PI, PI)
 		var error := maxf(
@@ -880,12 +884,26 @@ func _plan_standing_feet(delta: float) -> void:
 		_turning = false
 		return
 	_brace[worst] = Vector3.ZERO
+	if worst == _brake_side:
+		_brake_side = -1
 	var heading := _step_heading(worst)
 	var reach := LocomotionMath.flat(feet[worst].position - _home(worst, heading)).length()
 	var height := settings.step_height * clampf(0.5 + reach * 2.0, 0.6, 1.3)
 	# A hero far off the aim hurries round.
 	var hurry := remap(clampf(off_aim, 1.0, 2.5), 1.0, 2.5, 1.0, 0.65)
 	_step(worst, settings.step_time * hurry, height)
+
+
+## The braking foot holds him until the other has all but come down, and then goes back
+## to its place in the same movement, not after a pause.
+func _brake_lets_go() -> bool:
+	if _brake_side < 0 or _standing_time < settings.settle_delay:
+		return false
+	var other := feet[1 - _brake_side]
+	if other.mode == PLANTED:
+		var gap := LocomotionMath.flat(other.position - _home(1 - _brake_side, _stance_yaw))
+		return gap.length() < settings.step_distance
+	return feet[_brake_side].mode == PLANTED and other.step_progress > settings.brake_let_go
 
 
 func _step(side: int, seconds: float, height: float) -> void:
@@ -938,15 +956,21 @@ func _compose(delta: float) -> void:
 		_brake_left -= delta
 		_body.dip = settings.brake_dip * _brake_load
 	_body.breathing.advance(breath, delta, _room_to_breathe(), state == State.STANDING)
-	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, _lean.lean, _lean.carry)
+	_body.pose(delta, _blend.pose, _root, hips_yaw, _twist, _lean.lean, _lean.carry, _lean.nod)
 	for side in SIDES:
 		if _body.overstretched[side]:
 			# The leg is at full stretch: let go from where it really reaches.
 			var reached := _to_world(_body.reached[side])
-			feet[side].position = Vector3(reached.x, feet[side].position.y, reached.z)
+			reached.y = feet[side].position.y
 			if state == State.STANDING:
+				var off := LocomotionMath.flat(feet[side].position - _home(side, _stance_yaw))
+				if off.length() < settings.step_distance:
+					# In its place already: the hips are still on their way down to it.
+					continue
+				feet[side].position = reached
 				_step(side, settings.catch_times.y * 1.5, settings.step_height * 0.6)
 			else:
+				feet[side].position = reached
 				feet[side].release(_path_yaw() + _foot_lead[side])
 				_skip_contact[side] = true
 	_body.face(wrapf(hips_yaw - _look, -PI, PI))

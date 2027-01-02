@@ -166,23 +166,30 @@ extends Resource
 @export var stop_carry := 0.2
 @export var settle_halflife := 0.095
 ## Forward pitch of the trunk per metre of carry.
-@export var carry_pitch := 1.6
-## How far the hips sink when the braking foot lands from a full run, and for
-## how long it holds them there.
-@export var brake_dip := 0.055
-@export var brake_time := 0.09
-## How far ahead of its standing place that foot lands, from a full run.
-@export var brake_reach := 0.12
-## Shortest and longest time for a foot in the air to come down after a stop, how
-## high it is carried, and how much higher for every metre it has to go.
+@export var carry_pitch := 2.4
+## How far the chest comes after the hips in that, as a halflife.
+@export var nod_halflife := 0.05
+## How far the hips sink to take the load as he stops from a full run, and for how
+## long he goes on down.
+@export var brake_dip := 0.075
+@export var brake_time := 0.1
+## How far ahead of him the braking foot lands, from a full run.
+@export var brake_reach := 0.3
+## Share of the other foot's step after which the braking foot may go back.
+@export_range(0.0, 1.0) var brake_let_go := 0.7
+## Shortest and longest time for a foot in the air to come down after a stop (the one
+## that brakes, and the other), how high it is carried, and how much higher for every
+## metre it has to go.
+@export var brake_times := Vector2(0.1, 0.12)
 @export var catch_times := Vector2(0.08, 0.17)
 @export var catch_height := Vector2(0.04, 0.05)
-## Wait after a stop before the feet step back under the body.
-@export var settle_delay := 0.16
+## Wait after a stop before the feet step back under the body: the braking foot holds
+## that long.
+@export var settle_delay := 0.2
 @export var step_time := 0.3
 @export var step_height := 0.07
-## Feet further than this from their idle place take a step. The brake puts one
-## brake_reach ahead of it, and that one stays: taking it back is a shuffle.
+## Feet further than this from their idle place take a step. The foot that
+## stands in front anyway brakes within that, and stays: taking it back is a shuffle.
 @export var step_distance := 0.16
 @export_range(0, 90, 0.5, "radians_as_degrees") var step_angle := deg_to_rad(25.0)
 ## Most one step on the spot may turn away from the other foot.

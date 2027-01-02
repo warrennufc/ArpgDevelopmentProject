@@ -54,7 +54,7 @@ func reset() -> void:
 		_heel_up[side] = 0.0
 
 
-## Builds the pose for one tick. lean and carry are ground vectors in the world.
+## Builds the pose for one tick. lean, carry and nod are ground vectors in the world.
 func pose(
 	delta: float,
 	shown: HeroRig.Pose,
@@ -62,12 +62,13 @@ func pose(
 	hips_yaw: float,
 	twist: float,
 	lean: Vector3,
-	carry: Vector3
+	carry: Vector3,
+	nod: Vector3
 ) -> void:
 	out.copy_from(shown)
 	var to_hips := Quaternion(Vector3.UP, -hips_yaw)
 	var tip := to_hips * lean
-	var pitch := to_hips * LocomotionMath.flat(carry) * settings.carry_pitch
+	var pitch := to_hips * LocomotionMath.flat(nod)
 	out.hips += tip * settings.lean_shift + to_hips * carry
 	_bend_trunk(shown, twist, tip, pitch)
 	if breathing != null:

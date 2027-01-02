@@ -7,16 +7,22 @@ extends RefCounted
 var lean := Vector3.ZERO
 ## How far the hips are ahead of the feet after a stop, in metres.
 var carry := Vector3.ZERO
+## Forward pitch of the trunk for it, as a ground vector in radians. The chest comes
+## after the hips.
+var nod := Vector3.ZERO
 
 var _lean_velocity := Vector3.ZERO
 var _carry_velocity := Vector3.ZERO
+var _nod_velocity := Vector3.ZERO
 
 
 func reset() -> void:
 	lean = Vector3.ZERO
 	carry = Vector3.ZERO
+	nod = Vector3.ZERO
 	_lean_velocity = Vector3.ZERO
 	_carry_velocity = Vector3.ZERO
+	_nod_velocity = Vector3.ZERO
 
 
 ## He comes to a halt with this velocity.
@@ -35,3 +41,7 @@ func advance(delta: float, accel: Vector3, settings: LocomotionSettings) -> void
 	s = LocomotionMath.spring_decay(carry, _carry_velocity, settings.settle_halflife, delta)
 	carry = s[0]
 	_carry_velocity = s[1]
+	goal = carry * settings.carry_pitch
+	s = LocomotionMath.spring_decay(nod - goal, _nod_velocity, settings.nod_halflife, delta)
+	nod = goal + s[0]
+	_nod_velocity = s[1]

@@ -12,6 +12,14 @@ const STOPS := 12
 ## leave the wrong foot in front, he stepped round on the spot afterwards: 1.2 s and five.
 const SETTLED := 0.75
 const MOST_LANDINGS := 3
+## From a run at BASE metres a second the braking foot reaches at least this far in front
+## of his hips, in metres, this long after he lets go, and then stands there.
+const BASE := 6.0
+const REACH := 0.15
+const REACHED := 0.1
+const HOLDS := 0.2
+## Metres the hips sink to take the load, at least and at most.
+const SINK := Vector2(0.03, 0.13)
 
 
 func test_the_soldier_stands_soon_after_he_lets_go() -> void:
@@ -20,6 +28,50 @@ func test_the_soldier_stands_soon_after_he_lets_go() -> void:
 
 func test_the_shieldmaiden_stands_soon_after_she_lets_go() -> void:
 	_check_stops("shieldmaiden")
+
+
+func test_a_foot_brakes_in_front_of_him_and_the_hips_take_the_load() -> void:
+	for who in HEROES:
+		var body := "res://assets/animation/%s_locomotion.glb" % who
+		var clips := ClipLibrary.open(body)
+		var settings: LocomotionSettings = load("res://data/animation/%s_locomotion.tres" % who)
+		for rate in RATES:
+			for i in STOPS * 2:
+				var run := Run.new(clips, body, settings)
+				var let_go := 0.9 + i * 0.5 / STOPS
+				var seen := {"now": 0.0, "reach": INF, "held": INF, "sink": 0.0, "stood": 0.0}
+				seen.stood = run.animator.final_pose().hips.y
+				var ask := func(t: float, delta: float) -> LocomotionScenarios.Inputs:
+					_watch_brake(run, t - let_go, seen)
+					return _inputs(t, delta, seen, let_go, BASE, i % 2)
+				run.drive(let_go + 0.5, rate, ask)
+				run.free_scene()
+				var name := "%s at %d Hz, stop %d" % [who, rate, i]
+				assert_true(seen.reach >= REACH, "%s reaches %.2f m" % [name, seen.reach])
+				assert_true(seen.held >= REACH, "%s holds at %.2f m" % [name, seen.held])
+				var sunk := "%s sinks %.3f m" % [name, seen.sink]
+				assert_true(seen.sink >= SINK.x and seen.sink <= SINK.y, sunk)
+
+
+## Reads how far the foremost foot is ahead of the hips, and how low these are against how
+## he stood before. at is the time since he let go.
+static func _watch_brake(run: Run, at: float, seen: Dictionary) -> void:
+	var rig := run.animator.rig
+	var pose := run.animator.final_pose()
+	var turn := Basis(Vector3.UP, run.capsule.facing + PI)
+	var reach := -INF
+	var stands := -INF
+	for side in 2:
+		var ahead := (turn * (rig.foot_pose(pose, side).ball - pose.hips)).z
+		reach = maxf(reach, ahead)
+		if run.animator.feet[side].mode == HeroFoot.Mode.PLANTED:
+			stands = maxf(stands, ahead)
+	if at >= REACHED and is_inf(seen.reach):
+		seen.reach = reach
+	if at >= HOLDS and is_inf(seen.held):
+		seen.held = stands
+	if at > 0.03 and at < 0.3:
+		seen.sink = maxf(seen.sink, seen.stood - pose.hips.y)
 
 
 func _check_stops(who: String) -> void:
