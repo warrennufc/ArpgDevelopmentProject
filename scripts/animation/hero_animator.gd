@@ -222,6 +222,12 @@ func play_dodge(kind: StringName, direction: Vector3, distance: float) -> HeroDo
 	return dodge
 
 
+## Tells him before the next tick where the player aims, when the capsule has not been
+## turned there yet. The next dodge then goes forward or backward from that aim.
+func look_toward(aim: Vector3) -> void:
+	_hips.look = wrapf(LocomotionMath.yaw_of(aim), -PI, PI)
+
+
 ## Hands the body back to idle or running, whichever the capsule is doing.
 func end_dodge() -> void:
 	if state == State.DODGING:
