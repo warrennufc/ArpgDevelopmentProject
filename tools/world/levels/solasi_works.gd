@@ -20,9 +20,6 @@ const FIRECLAY := Color(0.42, 0.31, 0.25, 0.0)
 const SLATE := Color(0.13, 0.135, 0.155, 0.12)
 const PARCHMENT := Color(0.56, 0.5, 0.38, 0.0)
 const VEIN := Color(0.8, 0.0, 0.0, 1.0)
-const BINDINGS := [
-	Color(0.25, 0.1, 0.07, 0.0), Color(0.1, 0.13, 0.22, 0.0), Color(0.24, 0.18, 0.1, 0.0)
-]
 
 
 func _crater_rim(_props: Node) -> void:
