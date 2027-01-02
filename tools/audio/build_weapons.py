@@ -397,7 +397,6 @@ WHOOSH = {
     "skean": (180, 50, 1900, 900, (15, 16, 17, 12), 1.75),
     "targe": (225, 32, 620, 330, (7, 10, 18, 21), 0.95),
     "axe": (250, 32, 1050, 520, (15, 16, 17, 20), 1.15),
-    "sparth": (480, 118, 480, 220, (17, 20, 22, 16), 0.68),
     "staff": (300, 45, 560, 300, (7, 10, 22, 18), 0.8),
 }
 
@@ -423,6 +422,60 @@ def whoosh(weapon, take, rng):
     out = mix(length, (0, 0, unit(air * gusts)), (0, -5, unit(mass)), (0, -1, unit(real)))
     late = int(np.argmax(envelope(out, 20))) - ms(peak)
     return out[late:] if late > 0 else np.pad(out, (-late, 0))
+
+
+# The basic blow (docs/animation/heavy-blow-timing.md): the strike takes 0.11 s and is at top
+# speed as it lands, 70 ms after the marker. So the swell tops out some 20 ms before that and is
+# nearly gone under the hit; what is left is the low air a long haft drags behind it.
+# length ms, peak ms, rise, fall, pitch of the edge Hz, of the head and haft Hz, swosh file,
+# level of the low air dB, and ms from the peak to a second, smaller gust (0 for none)
+SPARTH_SWINGS = (
+    (235, 51, 2.0, 5.5, 640, 250, 17, -3, 0),
+    (300, 47, 1.5, 7.5, 520, 205, 20, -1, 88),
+    (190, 54, 2.6, 3.6, 760, 280, 22, -5, 0),
+    (265, 45, 1.9, 4.6, 560, 225, 16, -2, 62),
+)
+
+
+def whoosh_sparth(take, rng):
+    """The two-handed axe: one short, deep heave of air that runs into the hit."""
+    length, peak, rise, fall, edge, head, file, low_db, second = SPARTH_SWINGS[take]
+    shape = swing_speed(length, peak, rise, fall)
+    if second:
+        t = np.arange(len(shape)) / ms(1) - peak - second
+        shape = np.maximum(shape, 0.68 * np.exp(-((t / 20) ** 2)))
+    air = moving_air(rng, shape, edge, 0.75, 2.6)
+    mass = moving_air(rng, shape, head, 0.5, 2.0)
+    push = moving_air(rng, shape, 130, 0.45, 1.6)
+    bite = moving_air(rng, shape, edge * 4, 0.5, 4.5)
+    real = band(pitch(load(SWOSH % file), 0.8), low=130)
+    offset = int(np.argmax(envelope(real, 12))) - ms(peak)
+    real = np.pad(real, (max(0, -offset), ms(length)))[max(0, offset) :][: ms(length)] * shape**1.5
+    out = mix(length, (0, -1, unit(air)), (0, low_db, unit(mass)), (0, low_db - 3, unit(push)), (0, -2, unit(real)), (0, -13, unit(bite)))
+    # Noise swells where it likes; the blow does not. Put the loudest moment on the peak.
+    late = int(np.argmax(envelope(out, 12))) - ms(peak)
+    out = out[late:] if late > 0 else np.pad(out, (-late, 0))
+    return fades(out, 6, 40)
+
+
+# --- Handling -------------------------------------------------------------------
+
+
+def grip_sparth(take, rng):
+    """The right fist slides down the ash haft as he takes the axe back: a dry leather rub and a
+    knuckle's knock where it closes. The clip's fist is fastest 50 ms in and slow again at 100."""
+    length, top, shut, squeeze, tone = ((150, 48, 104, "01", 620), (120, 42, 88, "06", 820), (185, 56, 118, "10", 520), (135, 38, 0, "14", 720))[take]
+    slide = swing_speed(length, top, 1.1, 1.7)
+    rub = moving_air(rng, slide, tone * 1.9, 0.6, 1.3)
+    # Skin on wood sticks and slips, so the rub is grained.
+    slips = band(rng.standard_normal(len(slide) + RATE), 60, 220)[RATE:]
+    rub = rub * np.clip(1 + 0.6 * slips / slips.std(), 0.1, 2.4)
+    leather = grain(APPAREL % f"quiver-leather-squeeze-{squeeze}", length, speed=0.9, low=300, high=4200, sharp=False)
+    wood = moving_air(rng, slide, tone * 0.6, 0.3, 1.5)
+    layers = [(0, 0, unit(rub)), (0, -3, unit(leather * slide[: len(leather)] ** 0.7)), (0, -6, unit(wood))]
+    if shut:
+        layers.append((shut, -5, grain(WOOD % pick(("wood_hit_05", "wood_hammer_02", "wood_hit_07"), take), 60, speed=0.9, low=180, high=2600, decay=10)))
+    return fades(mix(length + 30, *layers), 4, 30)
 
 
 # --- Impacts on the dead: iron or wood, wet flesh, bone -------------------------
@@ -466,19 +519,47 @@ def impact_axe(take, rng):
     )
 
 
+# What leads in each take of the two-handed hit: length ms; ms and dB of the bone crack; dB of
+# the armour; where the body's pitch falls to in Hz, how long it rings in ms and its dB; ms, dB
+# and ring of the flesh tearing after it.
+SPARTH_HITS = (
+    dict(length=380, bone=(16, 0), iron=-5, body=(60, 72, 3), tear=(62, -10, 60)),
+    dict(length=440, bone=(30, 2), iron=-13, body=(66, 52, 4), tear=(84, -7, 85)),
+    dict(length=340, bone=(9, -4), iron=-1, body=(55, 92, 5), tear=(110, -16, 45)),
+    dict(length=410, bone=(22, 1), iron=-8, body=(68, 64, 5), tear=(48, -5, 105)),
+)
+
+
+def drop(rng, top, bottom, decay):
+    """Synthetic weight: a low knock whose pitch falls from top to bottom Hz as the mass stops.
+    It swells in over 5 ms, so the edge that lands first is heard on its own."""
+    t = np.arange(ms(decay * 5)) / RATE
+    freq = bottom + (top - bottom) * np.exp(-t / 0.022)
+    rough = band(rng.standard_normal(len(t) + RATE), bottom * 0.8, top)[RATE:]
+    x = np.sin(2 * np.pi * np.cumsum(freq) / RATE) + 0.45 * rough / rough.std()
+    return unit(fades(x * np.minimum(t / 0.005, 1) * np.exp(-t / (decay / 1000)), 0.3, 25))
+
+
 def impact_sparth(take, rng):
-    """The two-handed axe: the heaviest cut, with a long tear and the haft flexing."""
-    s = rng.uniform(0.96, 1.05)
+    """The two-handed axe: one blow that is over at once. An edge, a deep body with its weight
+    at 55 to 110 Hz and again at 120 to 300 for small speakers, bone and armour splitting."""
+    s = rng.uniform(0.97, 1.04)
+    hit = SPARTH_HITS[take]
+    crack, crack_db = hit["bone"]
+    low, rings, body_db = hit["body"]
+    tear, tear_db, tear_decay = hit["tear"]
     return mix(
-        590,
-        (0, -1, click(rng, 600, 4000, 3)),
-        (0, -1, grain(TOWEL % pick((35, 39, 34, 38), take), 320, speed=0.66 * s, low=90, decay=80)),
-        (0, 0, thump(rng, 66 * s, 58)),
-        (1, 1, grain(PUNCH % pick((35, 33, 22, 27), take), 400, speed=0.78 * s, low=58, decay=110)),
-        (10, -5, grain(CRUNCH % pick((4, 5, 4, 5), take), 260, speed=pick((0.72, 0.7, 0.84, 0.8), take), high=4500, decay=75)),
-        (24, -7, grain(DEEPBREAK % pick((8, 6, 9, 4), take), 260, speed=0.72 * s, decay=80)),
-        (6, -7, grain(WOOD % pick(("wood_hit_09", "wood_hit_08", "wood_slam_04", "wood_hit_05"), take), 260, speed=0.6 * s, decay=80)),
-        (70, -9, splat(take, 500, speed=0.66 * s, low=120, high=3500, decay=170)),
+        hit["length"],
+        (0, 4, click(rng, 1200, 7000, 1.8)),
+        (0, 1, grain(WOOD % pick(("wood_hammer_01", "wood_hit_08", "wood_slam_04", "wood_hammer_02"), take), 70, speed=0.72 * s, low=250, decay=9)),
+        (0, hit["iron"], grain(WOOD % pick(("metal_hit_03", "metal_hit_01", "metal_slam_01", "metal_hit_03"), take), 90, speed=0.55 * s, low=400, high=6000, decay=15)),
+        (1, body_db, drop(rng, 118 * s, low * s, rings)),
+        (1, 4.5, band(thump(rng, 172 * s, 56), 120, 320)),
+        (0, -1, grain(TOWEL % pick((35, 39, 34, 38), take), 180, speed=0.7 * s, low=110, high=2500, decay=24)),
+        (1, 1, grain(PUNCH % pick((35, 33, 22, 27), take), 260, speed=0.75 * s, low=55, high=450, decay=55)),
+        (crack, crack_db, grain(DEEPBREAK % pick((8, 6, 9, 4), take), 120, speed=0.95 * s, low=900, decay=13)),
+        (crack + 4, crack_db - 2, grain(CRUNCH % pick((4, 5, 4, 5), take), 120, speed=pick((1.0, 0.9, 1.1, 1.0), take), low=1200, high=8000, decay=20)),
+        (tear, tear_db - 2, splat(take, 300, speed=0.72 * s, low=150, high=3500, decay=tear_decay)),
     )
 
 
@@ -772,6 +853,8 @@ BUILDERS |= {
     for f in (
         impact_skean,
         impact_axe,
+        whoosh_sparth,
+        grip_sparth,
         impact_sparth,
         impact_targe,
         impact_arrow,

@@ -13,6 +13,8 @@ class Step:
 	var volume_db := 0.0
 	var pitch := 1.0
 	var grit_db := 0.0
+	## Level of the landing under it, for the foot he steps into a blow with.
+	var land_db := -INF
 
 
 var settings: StepSettings
@@ -42,6 +44,20 @@ func track(delta: float, velocity: Vector2, own_feet: bool = false) -> void:
 	_uncaught.append([_clock, velocity])
 	while _clock - float(_uncaught[0][0]) > settings.brake_memory:
 		_uncaught.pop_front()
+
+
+## Weighs the step he puts behind a blow: the whole body comes down on that foot.
+func weigh_blow(side: int, at: Vector3) -> Step:
+	_uncaught.clear()
+	_planted[side] = at
+	var step := Step.new()
+	step.gait = &"run"
+	step.load = 1.0
+	step.volume_db = settings.blow_step_db
+	step.pitch = settings.blow_pitch
+	step.grit_db = settings.blow_step_db
+	step.land_db = settings.blow_land_db
+	return step
 
 
 ## Weighs the step of a foot, 0 for left and 1 for right, that came down at a place.

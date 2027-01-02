@@ -25,6 +25,16 @@ extends Resource
 ## Load, 0 to 1, of a step that catches a stumble.
 @export_range(0.0, 1.0) var catch_load: float = 0.5
 
+@export_group("Into a blow")
+## The foot he steps into a blow with carries the blow: seconds before and after its
+## contact in which a foot that comes down is that one.
+@export var blow_window: Vector2 = Vector2(0.045, 0.045)
+## Level and pitch of that step, and the level of the landing under it, which has the
+## weight. It belongs to the blow, so company does not turn it down.
+@export var blow_step_db: float = -3.0
+@export var blow_pitch: float = 0.88
+@export var blow_land_db: float = -4.0
+
 @export_group("Shuffle")
 ## Body speed from which no step is a shuffle.
 @export var shuffle_below: float = 1.0

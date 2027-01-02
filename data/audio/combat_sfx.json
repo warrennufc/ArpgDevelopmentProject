@@ -279,7 +279,15 @@
    "variants": 4,
    "lufs": -17.5,
    "bus": "Combat",
-   "max_seconds": 0.55,
+   "max_seconds": 0.32,
+   "instant": false,
+   "volume_spread_db": 1.0
+  },
+  "grip_sparth": {
+   "variants": 4,
+   "lufs": -28.0,
+   "bus": "Combat",
+   "max_seconds": 0.22,
    "instant": false,
    "volume_spread_db": 1.0
   },
@@ -295,7 +303,7 @@
    "variants": 4,
    "lufs": -14.0,
    "bus": "Combat",
-   "max_seconds": 0.6,
+   "max_seconds": 0.46,
    "instant": true,
    "volume_spread_db": 1.0
   },

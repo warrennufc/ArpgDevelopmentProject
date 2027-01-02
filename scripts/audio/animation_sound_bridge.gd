@@ -79,11 +79,14 @@ const HAND_OVER := {&"bow:draw": "bow_", &"cast:charge": "spell_", &"whoosh": "s
 ## steps of one foot. How heavy they sound is in data/audio/hero_steps.tres.
 const TELEPORT_SPEED := 40.0
 const PLANT_REPEAT := 0.15
+## The clip PlayerAttack makes for its swing. It has no grip marker, but the right fist
+## slides down the haft from its first frame, where the effort is.
+const SWING_CLIP := &"stand_in_swing"
 const STEPS := preload("res://data/audio/hero_steps.tres")
 ## Events with one sound whatever the clip, weapon or ground.
 ## Not listed because they play nothing here: contact, whose hit comes from
 ## HitAudio.on_hit_landed on the same tick, effort, which is HeroVoice's,
-## breath, which M does not want to hear (2027-01-01), and grip and vocal, which have no
+## breath, which M does not want to hear (2027-01-01), and vocal, which has no
 ## recordings in the manifest yet.
 const FIXED_KEYS := {
 	&"body:fall": &"body_fall",
@@ -242,16 +245,21 @@ func on_body_fell(at: Vector3) -> void:
 ## HeroAnimator.foot_planted. Plays the step and the cloth moving with it, as heavy
 ## as what the foot does: a walk or a run by how fast the bridge itself moves, hard
 ## with grit under it when it stops or turns the body or catches a stumble, soft
-## when it only shuffles. Silent while the heard clip brings its own steps, such as
-## a dodge.
+## when it only shuffles, and with a landing under it when he steps into a blow.
+## Silent while the heard clip brings its own steps, such as a dodge.
 func on_foot_planted(side: int, at: Vector3, stumbles: bool = false) -> void:
 	var in_dodge := dodge_of(_dominant_name) != &""
 	if _dominant != null and (in_dodge or _has_steps(_track_for(_dominant))):
 		return
 	var event := &"foot:r" if side == 1 else &"foot:l"
-	if _clock - float(_last_heard.get(event, -INF)) < PLANT_REPEAT:
+	var in_blow := _is_at_contact()
+	# Running into a blow, that foot has often just come down.
+	if _clock - float(_last_heard.get(event, -INF)) < (min_repeat if in_blow else PLANT_REPEAT):
 		return
 	_last_heard[event] = _clock
+	if in_blow:
+		_step_into_blow(event, side, at)
+		return
 	var step := step_weight.weigh(side, at, stumbles)
 	_play(event, step.gait, at, step.pitch, step.volume_db + steps_db)
 	var cloth_db := minf(step.volume_db, 0.0) + steps_db
@@ -259,6 +267,29 @@ func on_foot_planted(side: int, at: Vector3, stumbles: bool = false) -> void:
 	if step.load > 0.0:
 		var grit := &"scuff:r" if side == 1 else &"scuff:l"
 		_play(grit, step.gait, at, 1.0, step.grit_db + steps_db)
+
+
+## The foot that carries a blow: part of the attack, so steps_db leaves it alone.
+func _step_into_blow(event: StringName, side: int, at: Vector3) -> void:
+	var step := step_weight.weigh_blow(side, at)
+	_play(event, step.gait, at, step.pitch, step.volume_db)
+	_play(&"land", step.gait, at, step.pitch, step.land_db)
+	_play(&"scuff:r" if side == 1 else &"scuff:l", step.gait, at, 1.0, step.grit_db)
+	_play(&"cloth", step.gait, position_of(&"cloth"), 1.0, steps_db)
+
+
+## True while the heard clip is within STEPS.blow_window of a contact.
+func _is_at_contact() -> bool:
+	if _dominant == null:
+		return false
+	var track := _track_for(_dominant)
+	var rate := maxf(absf(track.speed), 0.001)
+	for i in track.events.size():
+		if track.events[i] == &"contact":
+			var until := (track.marked[i] - track.last) / rate
+			if until <= STEPS.blow_window.x and until >= -STEPS.blow_window.y:
+				return true
+	return false
 
 
 ## Sound keys for an event, in play order. Empty when it has no sound.
@@ -284,6 +315,10 @@ func keys_for(event: StringName, clip: StringName, surface: StringName) -> Array
 			keys.append(_cloth_key(clip))
 		&"whoosh":
 			keys.append(StringName("whoosh_%s" % _by_prefix(CLIP_WEAPON, clip, weapon)))
+		&"grip":
+			keys.append(StringName("grip_%s" % weapon))
+		&"effort" when clip == SWING_CLIP and weapon == &"sparth":
+			keys.append(&"grip_sparth")
 		&"cast:charge":
 			# Only the staff hums while it gathers; the wand just fires.
 			if weapon == &"staff":
