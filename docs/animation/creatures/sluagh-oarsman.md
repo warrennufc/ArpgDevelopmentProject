@@ -54,5 +54,6 @@ On the machine the tests run on, for 40 on the screen: 1.4 ms a drawn frame, abo
 ## Known gaps
 
 - No clip of its own for a hit, a death or walking backward.
-- The eyes are about two pixels at the game camera and mostly hidden, because it looks at the ground. Its pale outline carries it on dark ground, not its eyes.
+- The eyes are about two pixels at the game camera and mostly hidden, because it looks at the ground. Its outline and the pale oar carry it on dark ground, not its eyes.
+- The dead keep the skin of the living. A darker skin would draw less of the eye away from those who still fight.
 - In a heap with no room to lie in, it is squashed as the capsule was.

@@ -138,6 +138,7 @@ var _rock_way := Vector3.ZERO
 var _rock_degrees := 0.0
 var _rock_age := INF
 
+var _flipped := false
 var _dead_for := -1.0
 var _oar_from := Transform3D.IDENTITY
 var _oar_to := Transform3D.IDENTITY
@@ -156,6 +157,7 @@ func _ready() -> void:
 	_shown = _rig.new_pose()
 	_blend = PoseBlend.new(_rig)
 	_count += 1
+	_flipped = _count % 2 == 1
 	_phase = fposmod(_count * APART, 1.0)
 	_idle_phase = fposmod(_count * APART * APART, 1.0)
 	_hold_oar()
@@ -564,21 +566,31 @@ func _drop_oar() -> void:
 	_oar_to.origin = ground + up * OAR_LIES - _oar_to.basis * _oar.mesh.get_aabb().get_center()
 
 
-## Everything hangs the way it lies on the ground.
+## Everything hangs the way it lies on the ground. Every other one lies the other way round.
 func _limp(pose: HeroRig.Pose) -> void:
 	pose.rotations.assign(_rig.rests)
 	pose.hips = _rig.new_pose().hips
 	var turns: Dictionary = {}
+	var sides := Vector3(-1, 1, 1) if _flipped else Vector3.ONE
 	for i in _rig.bones.size():
 		var bone := _rig.names[i]
 		var parent := _skeleton.get_bone_name(_skeleton.get_bone_parent(_rig.bones[i]))
 		var under: Quaternion = turns.get(parent, Quaternion.IDENTITY)
-		if LIMP.has(bone):
+		var like := bone
+		if _flipped:
+			like = (
+				bone.replace("Left", "Right") if "Left" in bone else bone.replace("Right", "Left")
+			)
+		if LIMP.has(like):
 			var now := under * pose.rotations[i]
-			var swing := Quaternion(now * Vector3.UP, (LIMP[bone] as Vector3).normalized())
+			var swing := Quaternion(
+				now * Vector3.UP, ((LIMP[like] as Vector3) * sides).normalized()
+			)
 			pose.rotations[i] = under.inverse() * swing * now
 		elif bone == "Head":
-			pose.rotations[i] *= Quaternion.from_euler(LIMP_HEAD)
+			pose.rotations[i] *= Quaternion.from_euler(
+				LIMP_HEAD * (Vector3.ONE if not _flipped else Vector3(1, -1, -1))
+			)
 		turns[bone] = under * pose.rotations[i]
 
 
