@@ -165,13 +165,13 @@ DWELLINGS = [(15.6, 5.6, 1), (33.0, 6.2, 0), (44.4, 5.6, 1), (66.6, 6.6, 1), (84
 # hides the road: one H metres tall covers 1.41 H of ground up-screen of it (toward lower v).
 TREES = [
     # Left of the road, by the gorge.
-    ("pine", 1.6, 36.5), ("pine_mid", -1.2, 33.8), ("pine_young", 4.0, 38.4), ("pine", -3.2, 40.5),
+    ("pine", 1.6, 36.5), ("pine_young", 5.15, 31.4), ("pine", -3.2, 40.5),
     ("pine_young", -0.8, 42.4), ("pine_mid", -6.8, 36.4), ("pine_mid", -7.8, 42.6), ("birch", 3.8, 42.6),
-    ("birch", 2.6, 44.2), ("thorn", 6.2, 33.4), ("thorn", 4.9, 34.8), ("thorn", -7.0, 32.2),
+    ("thorn", 6.2, 33.4), ("thorn", -7.0, 32.2),
     ("birch", -9.4, 37.0), ("pine", -11.6, 33.8), ("pine", -12.0, 41.0),
     # Left, toward the camera.
-    ("pine", 5.2, 49.0), ("pine_young", 2.5, 50.2), ("pine_young", 7.6, 50.6), ("pine_mid", 0.6, 52.4),
-    ("thorn", 7.2, 45.0), ("birch", -5.2, 46.6), ("pine", -4.0, 51.6), ("pine_mid", 7.8, 60.2),
+    ("pine", 5.2, 49.0), ("pine_young", 7.6, 50.6), ("pine_mid", 0.6, 52.4),
+    ("thorn", 7.2, 45.0), ("birch", -5.2, 46.6), ("pine_mid", 7.8, 60.2),
     ("pine", 3.2, 61.5), ("pine", -2.6, 59.4), ("birch", 5.8, 56.2), ("thorn", 12.6, 59.8),
     ("pine_young", 10.4, 62.0),
     # Right of the road, by the gorge.

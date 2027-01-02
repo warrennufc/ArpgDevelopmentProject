@@ -105,23 +105,13 @@ func pine(tall: float, tiers: int, wide: float, arms: int, bare: float) -> void:
 	for i in range(tiers):
 		var t := float(i) / tiers
 		# Tiers close up toward the top, and no two reach equally far.
-		var y := lerpf(first, tall * 0.96, pow(t, 0.9))
+		var y := lerpf(first, tall * 0.96, pow(t, 0.8))
 		var reach := wide * pow(1.0 - t, 0.8) * rng.randf_range(0.86, 1.12) + 0.22
 		if i == 0:
 			reach *= 0.84
-		var n := maxi(roundi(lerpf(arms, 4.0, t)), 4)
-		var turn := rng.randf() * TAU
-		for k in range(n):
-			var a := turn + TAU * (k + rng.randf_range(-0.22, 0.22)) / n
-			var far := reach * rng.randf_range(0.78, 1.14)
-			far *= 1.0 + 0.16 * Vector3(cos(a), 0, sin(a)).dot(LEE)
-			_bough(
-				_on(pts, tall, y + rng.randf_range(-0.14, 0.14) * tall / tiers),
-				a,
-				far,
-				far * rng.randf_range(0.42, 0.62) * (0.45 if i == 0 else 1.0),
-				minf(far * TAU / n * rng.randf_range(0.36, 0.44), 0.78)
-			)
+		_tier(
+			_on(pts, tall, y), reach, maxi(roundi(lerpf(arms, 4.0, t)), 4), 0.55 if i == 0 else 1.0
+		)
 	_tip(pts[8], tall)
 
 
@@ -154,46 +144,64 @@ func _roots(thick: float) -> void:
 		)
 
 
-## One bough: needles that hang in fingers from a spine bowed by what lies on it, and the
-## snow itself, a thick rounded pad that stops short of the green.
-func _bough(from: Vector3, a: float, reach: float, droop: float, half: float) -> void:
-	var out := Vector3(cos(a), 0, sin(a))
-	var side := Vector3(-out.z, 0, out.x)
-	var lift := reach * rng.randf_range(0.1, 0.24)
-	var curl := reach * rng.randf_range(-0.08, 0.1)
-	var spine := func(t: float) -> Vector3:
-		return (
-			from + out * reach * t + Vector3.UP * (lift * t - droop * t * t) + side * curl * t * t
+## One tier: a few broad boughs grown into a skirt, and one soft cap of snow over all of
+## them, thick at the trunk and thinning to each bough's tip.
+func _tier(from: Vector3, reach: float, boughs: int, bend: float) -> void:
+	var turn := rng.randf() * TAU
+	var arms := []  # each bough: how far, how low, how much of it is snowed over
+	for k in range(boughs):
+		var a := turn + TAU * k / boughs
+		var far := reach * rng.randf_range(0.74, 1.18)
+		far *= 1.0 + 0.16 * Vector3(cos(a), 0, sin(a)).dot(LEE)
+		arms.append([far, rng.randf_range(0.4, 0.68) * bend, rng.randf_range(0.74, 0.94)])
+	# Across a bough: its middle stands proud, the valley to the next is short and low.
+	var steps := [0.0, 0.2, 0.4, 0.6, 0.8]
+	var round_it := []
+	for k in range(boughs):
+		for f: float in steps:
+			var one: Array = arms[k]
+			var two: Array = arms[(k + 1) % boughs]
+			var valley := sin(f * PI)
+			var far: float = lerpf(one[0], two[0], smoothstep(0.0, 1.0, f))
+			round_it.append(
+				[
+					turn + TAU * (k + f + rng.randf_range(-0.03, 0.03)) / boughs,
+					far * (1.0 - 0.27 * pow(valley, 1.3)),
+					lerpf(one[1], two[1], f),
+					lerpf(one[2], two[2], f) - 0.06 * valley + rng.randf_range(-0.05, 0.05),
+					valley
+				]
+			)
+	var place := func(q: Array, t: float, lift: float) -> Vector3:
+		var r: float = q[1] * t
+		var y := r * 0.2 - float(q[2]) * r * t - float(q[4]) * 0.11 * r + lift
+		return from + Vector3(cos(q[0]) * r, y, sin(q[0]) * r)
+	var n := round_it.size()
+	# The green: from under the snow to a fringe of hanging sprays.
+	for k in range(n):
+		var q: Array = round_it[k]
+		var q2: Array = round_it[(k + 1) % n]
+		var out := Vector3(cos(q[0]), 0, sin(q[0]))
+		var up := (Vector3.UP + out * 0.5).normalized()
+		var tone := DEEP.lerp(GREEN, 1.0 - 0.75 * float(q[4]))
+		var tone2 := DEEP.lerp(GREEN, 1.0 - 0.75 * float(q2[4]))
+		var p: Array[Vector3] = [
+			place.call(q, 0.4, 0.0),
+			place.call(q2, 0.4, 0.0),
+			place.call(q2, 1.0, 0.0),
+			place.call(q, 1.0, 0.0)
+		]
+		_leaf([p[0], p[1], p[2]], up, [DEEP, DEEP, tone2])
+		_leaf([p[0], p[2], p[3]], up, [DEEP, tone2, tone])
+		var wide := p[2].distance_to(p[3])
+		var tip := (
+			(p[2] + p[3]) * 0.5
+			+ out * wide * rng.randf_range(0.1, 0.5)
+			+ (p[2] - p[3]) * rng.randf_range(-0.3, 0.3)
 		)
-	var wide := func(t: float) -> float: return half * (0.2 + 0.95 * sin(PI * pow(t, 0.8) * 0.86))
-	var n := 4 if reach > 1.7 else 3
-	for s: float in [-1.0, 1.0]:
-		for i in range(n):
-			var t0 := float(i) / n
-			var t1 := float(i + 1) / n
-			var m0: Vector3 = spine.call(t0)
-			var m1: Vector3 = spine.call(t1)
-			var w0: float = wide.call(t0)
-			var w1: float = wide.call(t1)
-			var e0: Vector3 = m0 + side * s * w0 - Vector3.UP * w0 * 0.42
-			var e1: Vector3 = m1 + side * s * w1 - Vector3.UP * w1 * 0.42
-			var up := (Vector3.UP + side * s * 0.45 + out * 0.25).normalized()
-			var c0 := DEEP.lerp(GREEN, t0)
-			var c1 := DEEP.lerp(GREEN, t1)
-			_leaf([m0, e0, e1], up, [DEEP, c0, c1])
-			_leaf([m0, e1, m1], up, [DEEP, c1, c1])
-			# The finger: outward, on and down.
-			var hang := rng.randf_range(0.34, 0.6) * (w0 + w1) * 0.5 + 0.06
-			var tip := (e0 + e1) * 0.5 + side * s * hang * 0.75 + out * hang * 0.8
-			tip -= Vector3.UP * hang * rng.randf_range(0.6, 1.0)
-			_leaf([e0, tip, e1], up, [c0, FROST, c1])
-	var nose: Vector3 = spine.call(1.0)
-	var w: float = wide.call(1.0)
-	var end := nose + out * reach * 0.13 - Vector3.UP * reach * 0.12
-	var low := Vector3.UP * w * 0.42
-	_leaf([nose - side * w - low, end, nose + side * w - low], Vector3.UP, [GREEN, FROST, GREEN])
-	if rng.randf() < 0.9:  # one in ten has shed its load
-		_pad(spine, wide, out, side, n)
+		tip -= Vector3.UP * wide * rng.randf_range(0.16, 0.6)
+		_leaf([p[3], tip, p[2]], up, [tone, FROST, tone2])
+	_cap(round_it, place, from, 0.1 + reach * 0.085)
 
 
 func _leaf(p: Array, n: Vector3, cols: Array) -> void:
@@ -204,42 +212,37 @@ func _leaf(p: Array, n: Vector3, cols: Array) -> void:
 		st.add_vertex(p[i])
 
 
-## The snow on a bough.
-func _pad(spine: Callable, wide: Callable, out: Vector3, side: Vector3, n: int) -> void:
-	var across := [-0.92, -0.62, 0.0, 0.62, 0.92]
-	var high := [-0.1, 0.62, 1.0, 0.62, -0.1]
-	var lean := [-2.4, -0.9, 0.0, 0.9, 2.4]
+## The snow on a tier, one piece right round the trunk.
+func _cap(round_it: Array, place: Callable, from: Vector3, thick: float) -> void:
+	var outs := [0.1, 0.38, 0.64, 0.85, 1.0]
+	var deep := [1.1, 1.0, 0.85, 0.5, 0.02]
+	var n := round_it.size()
 	var rows := []
-	var from := rng.randf_range(0.05, 0.25)
-	for i in range(n + 1):
-		var t := lerpf(from, rng.randf_range(0.8, 0.98), float(i) / n)
-		var w: float = float(wide.call(t)) * (0.4 if i == n else rng.randf_range(0.62, 0.92))
-		var thick := (0.07 + w * 0.34) * (0.3 if i == n else rng.randf_range(0.8, 1.25))
+	for i in range(outs.size()):
 		var row := []
-		for j in range(5):
-			var x: float = across[j] * w
-			var at: Vector3 = spine.call(t)
-			at += side * x - Vector3.UP * absf(x) * 0.42 + Vector3.UP * thick * high[j]
-			var nrm: Vector3 = Vector3.UP + side * lean[j] + out * (0.9 if i == n else 0.3)
-			var col := WHITE
-			if j in [0, 4] or i == n:
-				col = Color(0.09, 0.15, 0.13, 0.62)
-			row.append([at, nrm.normalized(), col])
+		for q: Array in round_it:
+			var t: float = outs[i] * float(q[3])
+			row.append(place.call(q, t, thick * float(deep[i]) * (1.0 - 0.25 * float(q[4]))))
 		rows.append(row)
-	for i in range(n):
-		for j in range(4):
-			for q: Array in [
-				rows[i][j],
-				rows[i][j + 1],
-				rows[i + 1][j + 1],
-				rows[i][j],
-				rows[i + 1][j + 1],
-				rows[i + 1][j]
+	var vertex := func(i: int, k: int) -> void:
+		k = k % n
+		var p: Vector3 = rows[i][k]
+		var along: Vector3 = rows[i][(k + 1) % n] - rows[i][(k + n - 1) % n]
+		var down: Vector3 = rows[mini(i + 1, outs.size() - 1)][k] - rows[maxi(i - 1, 0)][k]
+		var nrm := along.cross(down).normalized()
+		nrm = nrm if nrm.y > 0.0 else -nrm
+		var flat := Vector3(p.x - from.x, 0, p.z - from.z).normalized()
+		var edge := i == outs.size() - 1
+		st.set_normal((nrm + Vector3.UP * 0.25 + flat * (0.9 if edge else 0.15)).normalized())
+		st.set_color(Color(0.09, 0.15, 0.13, 0.55) if edge else WHITE)
+		st.set_uv(Vector2(NEEDLES, 0.0))
+		st.add_vertex(p)
+	for i in range(outs.size() - 1):
+		for k in range(n):
+			for v: Array in [
+				[i, k], [i, k + 1], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i + 1, k]
 			]:
-				st.set_normal(q[1])
-				st.set_color(q[2])
-				st.set_uv(Vector2(NEEDLES, 0.0))
-				st.add_vertex(q[0])
+				vertex.call(v[0], v[1])
 
 
 ## The leader: a thin bent spike, heavy with snow on one side.
@@ -252,10 +255,10 @@ func _tip(top: Vector3, tall: float) -> void:
 		[
 			top - Vector3.UP * s * 2.6,
 			top - Vector3.UP * s * 0.9,
-			top + Vector3.UP * s * 0.7 + LEE * s * 0.5,
-			top + Vector3.UP * s * 1.7 + LEE * s * 1.6
+			top + Vector3.UP * s * 0.1 + LEE * s * 0.5,
+			top + Vector3.UP * s * 1.0 + LEE * s * 1.0
 		],
-		[s * 1.3, s * 0.95, s * 0.5, 0.02],
+		[s * 0.9, s * 0.95, s * 0.6, 0.02],
 		[dark, WHITE, WHITE, dark],
 		6
 	)
@@ -341,26 +344,40 @@ func _twig(a: Vector3, c: Vector3, r: float, col: Color) -> void:
 # --- grass --------------------------------------------------------------------
 
 
-## A tussock of dead moor grass: many blades out of one foot, bowed over by the wind.
+## A tussock of dead moor grass: many blades out of one narrow foot, fanning upward and
+## bowed over by the wind, with a collar of snow round the foot. It is set 12 cm deep.
 func tussock(blades: int, tall: float) -> void:
 	for k in range(blades):
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf())
 		var out := Vector3(cos(a), 0, sin(a))
-		var foot := out * r * tall * 0.24 - Vector3.UP * 0.1
-		var high := tall * rng.randf_range(0.55, 1.0) * (1.1 - 0.35 * r)
-		var fall := (out * (0.2 + 0.45 * r) + LEE * 0.34) * high
-		var mid := foot + Vector3.UP * (high * 0.62 + 0.1) + fall * 0.3
-		var tip := foot + Vector3.UP * (high * rng.randf_range(0.72, 1.0) + 0.1) + fall
+		var foot := out * r * tall * 0.07
+		var high := tall * rng.randf_range(0.6, 1.0) * (1.08 - 0.3 * r)
+		var fall := (out * (0.12 + 0.5 * r) + LEE * 0.26) * high
+		var mid := foot + Vector3.UP * high * 0.6 + fall * 0.36
+		var tip := foot + Vector3.UP * high * rng.randf_range(0.84, 1.0) + fall
 		# Broad side to the camera, or a blade is a hair.
-		var side := Vector3(0.7071, 0, -0.7071).rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
-		side *= tall * rng.randf_range(0.018, 0.03)
+		var side := Vector3(0.7071, 0, -0.7071).rotated(Vector3.UP, rng.randf_range(-0.6, 0.6))
+		side *= tall * rng.randf_range(0.015, 0.024)
 		var straw := Color(0.62, 0.4, 0.17, 0.0).lerp(Color(1.0, 0.78, 0.42, 0.0), rng.randf())
-		var root := Color(straw.r * 0.3, straw.g * 0.27, straw.b * 0.25, 0.0)
+		var half := Color(straw.r * 0.78, straw.g * 0.74, straw.b * 0.68, 0.0)
+		var root := Color(straw.r * 0.16, straw.g * 0.13, straw.b * 0.11, 0.0)
 		var n := (Vector3.UP * 1.2 + out * 0.5).normalized()
-		_blade([foot - side, mid - side * 0.8, foot + side], n, [root, straw, root])
-		_blade([foot + side, mid - side * 0.8, mid + side * 0.8], n, [root, straw, straw])
-		_blade([mid - side * 0.8, tip, mid + side * 0.8], n, [straw, straw * 1.1, straw])
+		_blade([foot - side * 0.7, mid - side, foot + side * 0.7], n, [root, half, root])
+		_blade([foot + side * 0.7, mid - side, mid + side], n, [root, half, half])
+		_blade([mid - side, tip, mid + side], n, [half, straw, half])
+	for k in range(7):
+		var a0 := TAU * k / 7.0
+		var a1 := TAU * (k + 1) / 7.0
+		var p0 := Vector3(cos(a0), 0, sin(a0))
+		var p1 := Vector3(cos(a1), 0, sin(a1))
+		var low := Vector3(0, 0.07, 0)
+		var top := Vector3(0, 0.25, 0)
+		_blade(
+			[p0 * 0.34 + low, top, p1 * 0.34 + low],
+			(Vector3.UP + p0 * 0.5).normalized(),
+			[WHITE, WHITE, WHITE]
+		)
 
 
 ## Last year's bracken: fronds broken over, rust brown, with snow caught on their backs.

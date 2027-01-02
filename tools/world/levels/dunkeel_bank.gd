@@ -92,13 +92,13 @@ func _tree(kind: String) -> Mesh:
 	grow.start(hash("dunkeel " + kind))
 	match kind:
 		"pine_a":
-			grow.pine(tall, 6, 2.6, 8, 0.5)
+			grow.pine(tall, 6, 2.7, 6, 0.48)
 		"pine_b":
-			grow.pine(tall * 0.92, 6, 2.7, 7, 0.38)
+			grow.pine(tall * 0.92, 6, 2.7, 6, 0.36)
 		"pine_mid_a":
-			grow.pine(tall, 6, 2.0, 7, 0.22)
+			grow.pine(tall, 6, 2.0, 5, 0.2)
 		"pine_mid_b":
-			grow.pine(tall * 0.85, 5, 2.1, 7, 0.28)
+			grow.pine(tall * 0.85, 5, 2.1, 5, 0.26)
 		"pine_young":
 			grow.pine(tall, 4, 1.4, 5, 0.1)
 		_:
@@ -136,7 +136,7 @@ func _stones(holder: Node) -> void:
 ## tussock here and there in odd corners of the ledge.
 func _growth(holder: Node) -> void:
 	grow.start(41)
-	grow.tussock(27, 1.3)
+	grow.tussock(28, 1.3)
 	var grass: Mesh = b.save_res(grow.done(_mat), "mesh_dead_grass")
 	grow.start(42)
 	grow.bracken(7, 1.05)
@@ -148,20 +148,25 @@ func _growth(holder: Node) -> void:
 	var beds := []
 	for q: Array in _piles:
 		if rng.randf() < 0.6:
-			beds.append([q[0] + rng.randf_range(-1.6, 1.6), q[1] + rng.randf_range(0.3, 1.5)])
+			var by := (
+				(float(q[2]) + rng.randf_range(0.4, 1.2)) * (-1.0 if rng.randf() < 0.5 else 1.0)
+			)
+			beds.append([q[0] + by, q[1] + rng.randf_range(-1.2, 0.3)])
 	beds.append_array(BEDS)
 	for k in range(22):
 		beds.append([rng.randf_range(-12.0, 38.0), rng.randf_range(32.0, 62.0)])
 	for bed: Array in beds:
-		var ferny := rng.randf() < 0.22
+		var ferny := rng.randf() < 0.16
 		var wide := rng.randf_range(0.7, 1.7)
-		for k in range(int(wide * rng.randf_range(5.2, 8.5))):
-			var off := Vector2(rng.randfn() * 1.25, rng.randfn() * 0.6) * wide * 0.56
+		for k in range(int(wide * rng.randf_range(8.5, 14.0))):
+			var off := Vector2(rng.randfn() * 1.25, rng.randfn() * 0.6) * wide * 0.5
 			var s := rng.randf_range(0.85, 1.25) * clampf(1.15 - off.length() * 0.3, 0.45, 1.1)
 			var p: Vector2 = d.call("from_ledge", bed[0] + off.x, bed[1] + off.y)
 			if not _off_the_road(p, s * 1.1):
 				continue
-			var lift := _drift(p.x, p.y) * 0.6
+			if _before_a_stone(bed[0] + off.x, bed[1] + off.y):
+				continue
+			var lift := maxf(_drift(p.x, p.y), 0.0) - 0.12
 			var at: Transform3D = b.call("_ground_xf", p.x, p.y, s, rng.randf_range(-0.5, 0.5), 0.0)
 			at.origin.y += lift
 			(fern_at if ferny != (rng.randf() < 0.1) else grass_at).append(at)
@@ -178,7 +183,7 @@ func _growth(holder: Node) -> void:
 		if float(b.noise.get_noise_2d(x * 2.4, y * 2.4)) < 0.12:
 			continue
 		grass_at.append(
-			b.call("_ground_xf", x, y, rng.randf_range(0.45, 0.8), rng.randf_range(-0.5, 0.5), 0.03)
+			b.call("_ground_xf", x, y, rng.randf_range(0.45, 0.8), rng.randf_range(-0.5, 0.5), 0.1)
 		)
 	b.call("_scatter", holder, "DeadGrass", grass, grass_at, false)
 	b.call("_scatter", holder, "DeadBracken", fern, fern_at, false)
@@ -191,6 +196,14 @@ func _off_the_road(p: Vector2, tall: float) -> bool:
 		return false
 	var up := p - (d.OUT as Vector2) * tall * 1.2
 	return _walk(up.x, up.y) > 0.1
+
+
+## Whether a tuft would stand before a boulder's or the cairn's face.
+func _before_a_stone(u: float, v: float) -> bool:
+	for q: Array in STONES + [[14.4, 37.0, 1.8]]:
+		if absf(u - q[0]) < float(q[2]) * 0.65 + 0.45 and v > q[1] - 0.2 and v < q[1] + 2.4:
+			return true
+	return false
 
 
 # --- drifts -------------------------------------------------------------------
@@ -239,7 +252,7 @@ func _drift(x: float, y: float) -> float:
 
 func _drifts(holder: Node) -> void:
 	# The road cairn and the lamp post gather snow as well.
-	_piles.append([14.5, 37.0, 0.8, 0.3])
+	_piles.append([14.5, 37.0, 0.8, 0.08])
 	_piles.append([13.5, 31.6, 0.35, 0.25])
 	var surf := SurfaceTool.new()
 	surf.begin(Mesh.PRIMITIVE_TRIANGLES)
