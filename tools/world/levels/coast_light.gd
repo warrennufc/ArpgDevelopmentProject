@@ -12,6 +12,9 @@ const GLOW_SHADER := preload("res://assets/shaders/world/fire_glow.gdshader")
 const FIRE := Color(1.0, 0.68, 0.36)
 const FIRE_FAR := Color(1.0, 0.6, 0.27)
 const EMBER := Color(1.0, 0.36, 0.08)
+## What the way-marks on the strand throw on the sand: amber. Redder light there reads as
+## the red circles that announce an attack.
+const WAY_LIGHT := Color(1.0, 0.68, 0.18)
 const WITCH := Color(0.45, 0.9, 0.5)
 ## Unit vector from the ground toward the fixed game camera, level.
 const TO_CAMERA := Vector3(0.7071, 0.0, 0.7071)
@@ -119,6 +122,8 @@ func build_fires(builder: Object, holder: Node) -> void:
 			"town_gate":
 				_gate_lanterns(id)
 	_waypoint_ember()
+	for q: Array in b.z.get("strand", {}).get("way_marks", []):
+		_way_mark(q[0], int(q[6]) > 0)
 	_bake_flicker()
 	_sky_fill()
 	_straw_grass()
@@ -262,6 +267,41 @@ func _waypoint_ember() -> void:
 	lamp.shadow_enabled = false
 
 
+func _way_mark(id: String, burning: bool) -> void:
+	## A castaways' way-mark (strand_marks.gd): embers and an amber pool, or a thread of smoke.
+	var node := b.zroot.get_node_or_null("Props/WayMark_%s_fire" % id) as Node3D
+	var spots := _sources(node)
+	if spots.is_empty():
+		return
+	var p := spots[0]
+	if not burning:
+		_smoke("Smoke_mark_%s" % id, p, 0.03, 22, 0.42, false)
+		# Paler than a chimney's: it has only dark ground behind it.
+		var thread := _fx.get_node("Smoke_mark_%s" % id) as GPUParticles3D
+		var grey := Color(0.42, 0.46, 0.52)
+		(thread.process_material as ParticleProcessMaterial).color_ramp = _ramp(
+			{0.0: Color(grey, 0.0), 0.08: Color(grey, 0.3), 1.0: Color(grey, 0.0)}
+		)
+		return
+	(node.get_node("Mesh") as MeshInstance3D).material_override = _coal(EMBER, 1.5)
+	# In the sun's shadow only the fire's light was left: a red shape on the sand.
+	var stand := b.zroot.get_node("Props/WayMark_%s/Mesh" % id) as MeshInstance3D
+	stand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var fire := _flame("Flame_mark_%s" % id, p + Vector3(0, 0.06, 0), Vector2(0.66, 0.8), 1.45, 0.5)
+	fire.set_shader_parameter("spread", 0.2)
+	fire.set_shader_parameter("core_color", Color(1.0, 0.64, 0.24))
+	_glow("Halo_mark_%s" % id, p, 2.2, FIRE_FAR, 0.12)
+	_sparks("Embers_mark_%s" % id, p + Vector3(0, 0.15, 0), 0.14, 12, EMBER)
+	_smoke("Smoke_mark_%s" % id, p + Vector3(0, 0.5, 0), 0.06, 10, 0.4, true)
+	var lamp := _lamp_at("way-mark ember: %s" % id, p)
+	if lamp == null:
+		return
+	# Out over the way, so that the pool lies before the mark and its own wood stays grey.
+	lamp.position = p + TO_CAMERA * 1.45 + Vector3(0, 0.4, 0)
+	_tune(lamp, WAY_LIGHT, lamp.light_energy, lamp.omni_range, 1.0)
+	lamp.shadow_enabled = false
+
+
 func _gate_lanterns(id: String) -> void:
 	var node := b.zroot.get_node_or_null("Props/LM_%s_lantern" % id) as Node3D
 	var spots := _sources(node)
@@ -283,23 +323,26 @@ func _gate_lanterns(id: String) -> void:
 
 
 func _witch_light(id: String) -> void:
-	## The one hostile green in the zone.
+	## The one hostile green in the zone: a corpse-light in a cage by the herald's banner.
+	## Its flame burns behind the near bars, and its lamp hangs out before the cloth, so that
+	## the white device on it is the brightest thing there.
 	var spots := _hide("LM_%s_light" % id)
 	if spots.is_empty():
 		return
 	var p := spots[0]
-	var f := _flame("Flame_%s" % id, p + Vector3(0, -0.2, 0), Vector2(0.6, 0.95), 1.5, 0.3)
+	var f := _flame("Flame_%s" % id, p + Vector3(0, -0.72, 0), Vector2(1.5, 1.6), 1.7, 0.0)
+	f.set_shader_parameter("spread", 0.22)
 	f.set_shader_parameter("core_color", Color(0.75, 1.0, 0.72))
 	f.set_shader_parameter("body_color", Color(0.3, 0.85, 0.42))
 	f.set_shader_parameter("edge_color", Color(0.05, 0.32, 0.2))
 	f.set_shader_parameter("speed", 0.8)
-	_glow("Halo_%s" % id, p, 4.0, WITCH, 0.3)
+	_glow("Halo_%s" % id, p, 5.5, WITCH, 0.3)
 	_sparks("WitchMotes_%s" % id, p - Vector3(0, 1.4, 0), 1.2, 14, WITCH)
 	var lamp := _lamp_at("witch-light", p)
 	if lamp == null:
 		return
-	lamp.position = p + TO_CAMERA * 0.6 - Vector3(0, 0.9, 0)
-	_tune(lamp, WITCH, 1.2, 8.0, 1.0)
+	lamp.position = p + TO_CAMERA * 2.1 + Vector3(-1.5, -1.5, 1.5)
+	_tune(lamp, WITCH, lamp.light_energy, lamp.omni_range, 1.0)
 	lamp.shadow_enabled = false
 
 

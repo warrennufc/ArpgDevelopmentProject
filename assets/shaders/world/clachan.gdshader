@@ -81,6 +81,12 @@ void fragment() {
 		// across the slope one way, down it the other, never swirling.
 		p = abs(v_obj_n.x) > abs(v_obj_n.z) ? vec2(v_obj.z, v_obj.y * 1.35) : vec2(v_obj.x, v_obj.y * 1.35);
 	}
+	if (pattern > 0.02 && pattern < 0.05) {
+		// A worn stone's normals bend over its face, and axes taken from them would swing
+		// p by metres this far from the world's middle: the crust broke into loose dots.
+		// So it is laid along the fixed camera's right and up, which no face smears.
+		p = vec2((v_world.x - v_world.z) * 0.7071, v_world.y * 0.8165 - (v_world.x + v_world.z) * 0.40825);
+	}
 	vec3 base = COLOR.rgb;
 	float grain = noise(p * 7.0) * 0.55 + noise(p * 21.0) * 0.45;
 	float broad = noise(p * 0.35 + 7.0) * 0.65 + noise(p * 1.0 + 3.0) * 0.35;

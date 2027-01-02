@@ -11,6 +11,10 @@ How the zone's dressing, water, weather, light and grade are built. Layout, rout
 | `strand_wreck.gd` | The opening: the exile galley, her fallen mast and sail, the first camp and the cargo; and the second hulk |
 | `strand_timber.gd` | Ship's carpentry for all of them: clinker planking that tears where the sea has had it, frames, spars, snapped ends, casks, crates, rope |
 | `cloth_drape.gd` | Lets a sheet of cloth fall over spars and casks while the zone is built, and keeps where it comes to rest. Nothing is simulated in play |
+| `strand_sail.gd` | Her striped sail over the yard and her carved stem with the beast's head (`strand_wreck.gd` extends it) |
+| `strand_reeds.gd` | Reed beds and rotted stakes in the pools and channels (`strand.reed_beds`), and the big marram tussocks on the dunes |
+| `strand_herald.gd` | The Wrack Herald's court: the fleet's banner, the sunk galley behind it, the ring of carved posts |
+| `strand_marks.gd` | The fire-marks along the way (`strand.way_marks`); `_way_mark` in `coast_light.gd` lights them |
 | `strand_works.gd` | Older ribs, round tower, booley huts, field walls, gate, cairns and waypoint stone, on the kit shared with Ballywrack and the lair; walls and gate piers are laid by `coast_walls.gd`, the tower and the huts by `coast_houses.gd` |
 | `strand_rock.gd` | Basalt: the reef, the banks of the cliff path, rock-cut channel sides, fallen drums, on the uneven columns of `basalt_field.gd` |
 | `strand_shore.gd` | What the sea and the shore people left: kelp heaps, the stranded whale's bones, the upturned currach, the sea chest and the clothes that fell out of it, the wrack cart |
@@ -49,6 +53,10 @@ Shaders are in `assets/shaders/world/`: `sea_water`, `coast_ground`, `coast_mist
 - **Things under 0.12 m are drawn over by the contact shade.** Cloth, oars and boards on the sand must lie a little higher (`cloth_drape.gd`'s `lift`), or they come out as dark smudges.
 - **What the hero can walk over is flat, broken or sunk.** `_cargo` scatters only such things, and none where a pack waits. Anything knee high has a collider and an `obstacles` circle in the layout, so the way goes round it.
 - **The weir spills white** (layout: a pool's `weir` names its crossing). It is also what the hero's dark head and shoulders stand out against on the deck: over plain channel water he measured 7.5 of the 8 he needs.
+- **No red light on the ground.** Attacks are announced by red circles, so the way-marks' pools are amber: in the picture green must stay above blue on lit sand. A lit mark throws no sun shadow: in that shadow only its own lamp was left and filled it with red. `test_strand_marks.gd` holds the lamp's colour.
+- **Reeds need few, wide stems.** Many thin blades with a seed head each merge into a scaly haystack at the game camera. Every clump is held under the line of sight to the floor behind it, as `turf_blade` has no cutaway.
+- **The lost yard at the fallen mast is a rail** (prop `lost_yard`). A click across the channel walks him straight at the water; he slides along the yard onto the boards. Before, 15 of 60 clicks pinned him behind a round rock there. Keep a rock out of the corner between rail and deck.
+- **Worn stone lays its pattern along the camera** (`clachan.gdshader`, vertex alpha about 0.035). Axes taken from a stone's bent normals swing the pattern by metres far from the world's middle, and the lichen broke into flickering dots.
 - **Contact shade.** SSAO is faint at this camera, so small shade quads ground the props.
 - **Flicker** is one looping animation, not a script.
 - **Colour.** Orange is only fire and ember, the one green is the Herald's witch-light, shadows are navy and never pure black.
