@@ -63,9 +63,10 @@ void fragment() {
 		float n = float(i);
 		float turn = (n / float(SPIKES - 1) - 0.5) * 2.0 + (hash(n) - 0.5) * 0.3;
 		vec2 way = vec2(cos(turn), sin(turn));
-		float far = mix(0.34, 0.69, hash(n + 9.0)) * (1.0 - 0.35 * abs(turn));
+		// A few long ones among short ones: all alike, they make a star.
+		float far = mix(0.2, 0.69, pow(hash(n + 9.0), 1.6)) * (1.0 - 0.35 * abs(turn));
 		float from = far * 0.75 * gone;
-		heat = max(heat, splinter(p, way * from, way * far, 0.05 * (1.0 - 0.6 * gone)));
+		heat = max(heat, splinter(p, way * from, way * far, 0.036 * (1.0 - 0.6 * gone)));
 	}
 	// A round heart for the first frames only.
 	float heart = 0.13 * (1.0 - min(gone * 1.6, 1.0));

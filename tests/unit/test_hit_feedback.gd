@@ -132,7 +132,7 @@ func test_a_heavy_blow_flashes_where_it_bites() -> void:
 	assert_eq(show.impact.alight(), 0, "a medium blow does not")
 	for more: Dictionary in [{}, {"crit": true}]:
 		show.show_hit(_hit(chaser, more))
-	await stage.ticks(1)
+		await stage.ticks(1)
 	chaser.brain.state = ChaserBrain.State.WINDUP
 	show.show_hit(_hit(chaser, {}))
 	await stage.ticks(1)
@@ -145,6 +145,15 @@ func test_a_heavy_blow_flashes_where_it_bites() -> void:
 	await stage.seconds(0.25)
 	assert_eq(show.impact.alight(), 0)
 	assert_eq(show.impact.multimesh.visible_instance_count, 0, "nothing left to draw")
+	chaser.brain.state = ChaserBrain.State.CHASE
+	for i in 3:
+		show.show_hit(_hit(chaser, {}))
+	await stage.ticks(1)
+	var rest: float = usual * t["impact"]["rest_share"]
+	sizes = show.impact.metres_of
+	assert_almost_eq(sizes[0], usual, 0.01, "one blow through three: one big flash")
+	assert_almost_eq(sizes[1], rest, 0.01, "and two smaller ones")
+	assert_almost_eq(sizes[2], rest, 0.01)
 
 
 func test_only_a_heavy_blow_kicks_and_the_camera_comes_back() -> void:

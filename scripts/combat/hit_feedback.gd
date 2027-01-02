@@ -169,6 +169,7 @@ func _physics_process(_delta: float) -> void:
 	for i in taken.size():
 		hits.append(taken[i])
 		shares.append(1.0)
+	var flashes := 0
 	var hardest := hits[0]
 	for i in hits.size():
 		var hit := hits[i]
@@ -176,10 +177,14 @@ func _physics_process(_delta: float) -> void:
 			# An empty burst would keep the spray's clock from starting again.
 			spray.burst(hit, shares[i])
 		if hit.get("impact", 0.0) > 0.0:
-			# On the side that was struck, and smaller where the crowd's spray is thinned.
+			# On the side that was struck. One blow through a crowd is one big flash and some
+			# smaller ones: as many big ones would hide the fight.
 			var away := MeleeChaser.knockback_offset(hit["from"], hit["at"], 1.0)
 			var radius: float = hit["radius"]
 			var metres: float = hit["impact"] * sqrt(shares[i])
+			if flashes > 0:
+				metres *= HitTable.block(&"impact")["rest_share"]
+			flashes += 1
 			impact.flash(hit["at"] - away * radius * 0.25, away, metres, 0.5 + 0.5 * radius)
 		if hit["kick"] > hardest["kick"]:
 			hardest = hit
