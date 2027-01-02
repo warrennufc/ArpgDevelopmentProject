@@ -52,6 +52,9 @@ const FLAT: Array[String] = [
 ]
 ## How much paler the ground is in the middle of a "worn_spots" circle.
 const SPOT_LIFT := 0.3
+## A stone of the shore lies no higher over the water than this (m). Where a wall rises
+## straight out of a pool, the ring of stones ran up over its black top and hung there.
+const SHORE_HIGH := 1.2
 
 var bk: RefCounted
 var rock: RefCounted
@@ -623,7 +626,9 @@ func _tune_water() -> void:
 	var st := _tool()
 	bk.rng.seed = 3680
 	rng.seed = 3680
+	var left_out := _tool()  # still cut, so the stones beside them keep their shapes
 	for pl in b.z["pools"]:
+		var dry: float = float(b.pool_water_y(pl)) + SHORE_HIGH
 		for c in pl["circles"]:
 			for k in range(int(float(c[2]) * 34.0)):
 				var a := rng.randf() * TAU
@@ -640,9 +645,14 @@ func _tune_water() -> void:
 				if _off_walked(x, y) < 1.8:
 					continue
 				var size := Vector3(0.6, 0.35, 0.45) * rng.randf_range(0.25, 0.8 + fall * 2.2)
-				var xf := Transform3D(Basis(Vector3.UP, a), w3(x, y, float(b.h_at(x, y)) + 0.08))
+				var lies := float(b.h_at(x, y))
+				var xf := Transform3D(Basis(Vector3.UP, a), w3(x, y, lies + 0.08))
 				bk.hewn(
-					st, xf, size, Color(0.42, 0.39, 0.33).lerp(LIMESTONE_DARK, rng.randf()), 0.2
+					st if lies < dry else left_out,
+					xf,
+					size,
+					Color(0.42, 0.39, 0.33).lerp(LIMESTONE_DARK, rng.randf()),
+					0.2
 				)
 	_part(b.zroot.get_node("Props"), st, _cave_rock(), "shore_stones", "ShoreStones")
 
