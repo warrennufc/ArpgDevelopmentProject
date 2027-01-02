@@ -382,15 +382,33 @@ func _kibbles(_s: float) -> Shape3D:
 
 
 func _road_cairn(_s: float) -> Shape3D:
-	for k in range(26):
-		var t := k / 26.0
-		var a := k * 2.4
-		var r := 0.75 * (1.0 - t)
-		KIT.rock(
+	# A march stone: a tall slab set on end, leaning, packed round with split stones that
+	# travellers have added to.
+	var split := preload("res://tools/world/levels/split_stone.gd")
+	var tone := func(col: Color) -> Callable:
+		return func(_p: Vector3, _n: Vector3, _i: int) -> Color: return col
+	var slab: Array[Plane] = split.block(Vector3(0.46, 1.12, 0.25), rng, 0.09, 4, 0.34)
+	slab.append(Plane(Vector3(0.62, 0.78, 0.1).normalized(), 0.86))  # a broken shoulder
+	slab.append(Plane(Vector3(-0.97, 0.22, 0.05).normalized(), 0.5))
+	slab = split.weathered(slab, 0.06, rng)
+	var lean := Basis(Vector3.BACK, 0.1) * Basis(Vector3.UP, 0.35)
+	var at := Transform3D(lean, on_ground(0.02, -0.08, 0.86))
+	split.draw(st, at, slab, tone.call(Color(0.44, 0.415, 0.405, 0.25)))
+	for k in range(25):
+		# Big ones at the foot, small ones thrown on top.
+		var t := k / 25.0
+		var a := k * 2.4 + rng.randf_range(-0.3, 0.3)
+		var r := 0.86 * (1.0 - t) + 0.24
+		var size := Vector3(0.34, 0.15, 0.24) * (1.15 - t * 0.55) * rng.randf_range(0.8, 1.15)
+		var stone: Array[Plane] = split.block(size, rng, 0.14, 3, 0.4)
+		stone = split.weathered(stone, 0.04, rng)
+		var turn := Basis(Vector3.UP, -a + rng.randf_range(-0.5, 0.5) + PI * 0.5)
+		turn = turn * Basis(Vector3.RIGHT, rng.randf_range(0.1, 0.4))
+		var y := 0.06 + 0.62 * pow(t, 0.8)
+		split.draw(
 			st,
-			on_ground(cos(a) * r, sin(a) * r, t * 1.5),
-			Vector3(0.34, 0.2, 0.3) * (1.1 - t * 0.5),
-			BLOCK,
-			rng
+			Transform3D(turn, on_ground(cos(a) * r, sin(a) * r, y)),
+			stone,
+			tone.call(vary(Color(0.38, 0.355, 0.35, 0.25), 0.22))
 		)
 	return b.call("_cyl", 0.7, 1.6)
