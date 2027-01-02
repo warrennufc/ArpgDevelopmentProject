@@ -591,14 +591,10 @@ def smith_story(job):
     hero_class, number, (kind, player), gains, seed = job
     sim.SEED, plain, customer = seed, sim.Shop, smith.Customer
     sim.Shop, smith.Customer = shop_of(kind, []), knows_effects(smith.Customer, gains)
-    silver = smith.RULES["silver_from_breaking"]
-    usual = silver["unique"]
-    if KINDS[kind][0]:  # smith.json still says 10, and the spec proposes this
-        silver["unique"] = KINDS[kind][0]["silver_from_breaking"]
     try:
         return (kind, player), smith.watched((hero_class, number, player))
     finally:
-        sim.Shop, smith.Customer, silver["unique"] = plain, customer, usual
+        sim.Shop, smith.Customer = plain, customer
 
 
 def grouped(pool, play, kinds, gains, heroes):

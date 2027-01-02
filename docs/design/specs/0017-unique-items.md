@@ -38,7 +38,7 @@ A unique changes **how** a skill, the dodge or a defence plays. The hero puts it
 12. **PROPOSED: bad luck ends at the act's boss.** If this hero has found no unique in this act, the boss's **third** item is one, the first time he kills him. His two sure rares stay as they are. The act counts by the zone, and a unique counts as found when it drops, picked up or not.
 13. **Duplicates.** One he hasn't found yet is four times as likely as one he has. Found again, it can be a better roll, or silver.
 14. **Where to look.** Each unique has a home: one elite or boss of its act. When a drop from that mob comes up unique, it is **that mob's own**, unless he has had it or its level is too high; then rules 10 to 13 decide. The odds of a unique don't change, so it's a hint and no shopping list. Because of rule 4, the home's zone must be high enough: **zone level + 2 at least the unique's item level**. Zones have no levels in the data yet, so World & Levels checks this when they get them.
-15. **The smith can't work on it** (spec 0012, rule 9, stays). No Renew, Rework or Raise: renewed, a level 12 unique would be worn to the end, and the next ones would mean nothing. **PROPOSED: breaking one up gives 3 silver, like a rare, not 10** (X held for 1.0 s), and by 0012's own rule none when it lies more than 10 levels below the smith. With 10 the smith makes the hero too strong (measured below).
+15. **The smith can't work on it** (spec 0012, rule 9, stays). No Renew, Rework or Raise: renewed, a level 12 unique would be worn to the end, and the next ones would mean nothing. **PROPOSED: breaking one up gives 4 silver, one more than a rare, not 10 (`smith.json`)** (X held for 1.0 s), and by 0012's own rule none when it lies more than 10 levels below the smith. With 10 the smith makes the hero too strong (measured below).
 
 ## Rules: what the player sees
 
@@ -239,11 +239,11 @@ A unique he puts on is worn for 2.1 hours until something replaces it, any other
 
 | | These dice | Seed 1 | Seed 2 |
 | --- | --- | --- | --- |
-| No uniques | +18% | +17% | +19% |
+| No uniques | +17% | +17% | +18% |
 | Uniques that break up for 10 silver | +24% | +25% | +22% |
-| **Uniques that break up for 3 silver** | **+20%** | **+18%** | **+19%** |
+| **Uniques that break up for 4 silver** | **+19%** | **+18%** | **+21%** |
 
-0012 wants at most about 20%. What went over wasn't the effects: with every effect switched off it was still +25 and +23%. It was the silver. A unique can't be renewed, so its share goes into the other places, and above all into the weapon; 10 silver for each one he outgrew paid for more of that. With 3, as for a rare, uniques add nothing to the smith's share. At levels 15, 30 and 45 it is between 1 and 16%. He lasts 15 to 16% longer, as without uniques. **Together with the uniques themselves** (+5 to 6%) he is 24 to 26% ahead of a hero who has neither, which the new balance tables of doc 04 have to count.
+0012 wants at most about 20%. What went over wasn't the effects: with every effect switched off it was still +25 and +23%. It was the silver. A unique can't be renewed, so its share goes into the other places, and above all into the weapon; 10 silver for each one he outgrew paid for more of that. With 4, uniques add 1 to 3 points to the smith's share. At levels 15, 30 and 45 it is between 1 and 17%. He lasts 15 to 16% longer, as without uniques. **Together with the uniques themselves** (+5 to 6%) he is 24 to 28% ahead of a hero who has neither, which the new balance tables of doc 04 have to count.
 
 **What was tried** (40 heroes a class, `--tried`):
 
@@ -261,7 +261,7 @@ A unique he puts on is worn for 2.1 hours until something replaces it, any other
 
 - **0005:** four lines, not 4 to 6; uniques always for his class; the colour; 24 by level 60 stays the aim, 12 come first.
 - **0010:** its placeholder stays only below item level 12. New: rules 11 to 14, and the colour. `drops.json` doesn't change.
-- **0012 and `smith.json`:** a unique breaks up for 3 silver, not 10; "the uniques should bring it back" has its answer, no.
+- **0012 and `smith.json`:** a unique breaks up for 4 silver, not 10; "the uniques should bring it back" has its answer, no.
 - **0011 (saves):** an item stores the unique's id and its rolls; the hero stores which uniques he has found and in which acts. An unknown id loads as the plain base with its lines, never as nothing.
 - **0006:** two exceptions, the Hauberk's pull (rule 7) and the Torc's guard, which ends with the press. **Fundamentals:** 4 s and 0.25 s are values of the hero, not constants.
 - **0013 (interface):** the effect line and its dot on the item page, and the rarity colour (its branch has `#DC9226`).
@@ -285,7 +285,7 @@ For the build, automatic, with a fixed seed, numbers read from `uniques.json`:
 - **The drop:** 1,000,000 level 40 normal kills give 500 uniques (± 70), all of them wearable by his class and of item level 10 to 40. A bow Ranger never gets Keelin's skean while another is open; a Ranger with skeans at item level 12 gets the bow. At a level 9 mob none, a rare with 5 mods instead. With one of two found, the other comes up 80% of the time (± 2 points).
 - **The boss:** no unique in the act: his third item is one, the other two are rares for his class. One found before, also left on the ground: 1.0% (± 0.3) over 10,000. Killed again on a fresh map: 1.0%.
 - **Home:** 1,000 forced uniques from a Bog Elk at level 40 to a Warrior without one: the first is the Hauberk, the later ones aren't always. To a Mage: never.
-- **The smith:** all three deals are closed for it, with the reason. Broken up at a smith's level of 20, Corley's Paid Toll gives 3 silver; at 23, bought, or from a boss killed again, 0.
+- **The smith:** all three deals are closed for it, with the reason. Broken up at a smith's level of 20, Corley's Paid Toll gives 4 silver; at 23, bought, or from a boss killed again, 0.
 - **Nothing loops:** each effect with every skill of its class pressed as soon as it is ready for 60 s, on one dummy and on ten: no effect is ever set off by another, no heal more than once a cast, no cooldown below 0, the dodge's cooldown always 3 s.
 - **1:** the worked example, 245 (± 1). A miss and a cancelled strike keep the stacks. In Red Harvest with ten: +120%, and ten after it. **2:** four arrows, Blast Shot: 140% SP extra to each of five within 2 m, no crit in 1,000; two arrowed bodies side by side hurt a third man once. **3:** three lit bolts, never four; after 5.1 s none.
 - **4:** a blow on untouchable tick 1 and on the last one marks; one tick later it hurts and doesn't. A wind-up left early marks nobody. **5:** skill, skill, swing, swing: 0.75 and 0.25 s, and the dodge's cooldown untouched. **6:** three blocks: 172 + 60 = 232% SP to the target, 116% to the one beside; one stagger.
@@ -298,4 +298,4 @@ For the build, automatic, with a fixed seed, numbers read from `uniques.json`:
 ## Questions for M
 
 1. **Always one he can wear, first one for the hands he fights with, and the act's boss makes up for an act without?** Recommended: yes. Otherwise a third of the players see no unique in a whole act.
-2. **Breaking up a unique gives 3 silver, as a rare does, instead of 0012's 10?** Recommended: yes. With 10 the smith goes over the 20% limit.
+2. **Breaking up a unique gives 4 silver instead of 0012's 10?** A rare gives 3. Recommended: yes. With 10 the smith goes over the 20% limit.

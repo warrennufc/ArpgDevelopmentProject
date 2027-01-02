@@ -99,34 +99,34 @@ The average hero's gold (and how often he pays):
 | Act | Found | Sold | Smith | Shelf | New linings | Linings moved | Meals | Purse at its end |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | 1,489 | 119 | 67 | 216 (3.8) | 318 (0.3) | 0 (0.0) | 75 (1.0) | 933 |
-| 2 | 5,918 | 351 | 2,292 | 137 (1.0) | 2,090 (1.6) | 757 (1.0) | 580 (4.0) | 1,346 |
-| 3 | 12,188 | 565 | 3,904 | 129 (0.6) | 5,350 (2.4) | 1,656 (1.5) | 730 (3.0) | 2,331 |
-| 4 | 20,390 | 788 | 5,641 | 218 (0.7) | 1,952 (0.7) | 2,869 (1.9) | 976 (3.0) | 11,851 |
-| Story | 39,986 | 1,822 | 11,904 | 700 (6.0) | 9,710 (5.0) | 5,282 (4.4) | 2,361 (11.0) | 11,851 |
+| 2 | 5,915 | 353 | 2,302 | 138 (1.0) | 2,121 (1.6) | 757 (1.0) | 580 (4.0) | 1,304 |
+| 3 | 12,198 | 564 | 3,874 | 129 (0.6) | 5,332 (2.4) | 1,655 (1.5) | 730 (3.0) | 2,346 |
+| 4 | 20,332 | 784 | 5,823 | 225 (0.7) | 1,952 (0.7) | 3,001 (2.0) | 976 (3.0) | 11,485 |
+| Story | 39,934 | 1,820 | 12,066 | 707 (6.0) | 9,723 (5.0) | 5,412 (4.5) | 2,361 (11.0) | 11,485 |
 
 | The player | Gold left | Upgrades an hour from the floor, act 2 / 3 / 4 | Longest wait for an upgrade: usual / unluckiest 1 in 10 |
 | --- | --- | --- | --- |
-| Never buys (the patient player of 0012) | 71% | 2.5 / 2.1 / 1.5 | 30 / 43 min |
-| **Average** | 28% | 2.1 / 1.9 / 1.3 | 30 / 45 min |
+| Never buys (the patient player of 0012) | 70% | 2.5 / 2.1 / 1.5 | 30 / 46 min |
+| **Average** | 28% | 2.1 / 1.9 / 1.3 | 30 / 43 min |
 
 Power against the hero who never buys: damage and time alive in his act's usual pack as one number, the root of their product. No meal.
 
 | The player | Blows he avoids | Level 15 | 30 | 45 | 60 |
 | --- | --- | --- | --- | --- | --- |
-| **Average** | 0% | +1.6% | +2.8% | +2.4% | +6.0% |
-| **Average** | 50% | +1.5% | +3.2% | +3.0% | +6.5% |
-| **Average** | 70% | +1.3% | +4.2% | +4.1% | +7.6% |
-| **Average** | as his class does | +1.6% | +4.0% | +4.1% | +7.4% |
+| **Average** | 0% | +1.6% | +2.7% | +2.3% | +5.8% |
+| **Average** | 50% | +1.5% | +3.1% | +2.8% | +6.3% |
+| **Average** | 70% | +1.3% | +4.1% | +3.9% | +7.4% |
+| **Average** | as his class does | +1.6% | +4.0% | +3.9% | +7.1% |
 
 What five linings of one kind, or one dish, are worth in power at 0 / 50 / 70% of blows avoided (median):
 
 | | Level 15 | 30 | 45 | 60 |
 | --- | --- | --- | --- | --- |
-| Sheepskin | 4.3 / 5.0 / 6.3 | 4.1 / 4.7 / 5.8 | 3.6 / 4.2 / 5.1 | 3.3 / 3.8 / 4.5 |
+| Sheepskin | 4.3 / 5.0 / 6.3 | 4.1 / 4.7 / 5.9 | 3.6 / 4.1 / 5.1 | 3.3 / 3.7 / 4.4 |
 | Waxed linen | 1.0 / 1.2 / 1.5 | 2.6 / 3.0 / 3.8 | 3.6 / 4.1 / 5.0 | 4.2 / 4.7 / 5.7 |
-| Combed wool | 1.4 / 3.2 / 7.0 | 1.3 / 3.0 / 6.3 | 1.1 / 2.5 / 5.2 | 1.0 / 2.2 / 4.7 |
-| Salt mutton | 1.3 / 1.5 / 1.9 | 1.2 / 1.4 / 1.7 | 1.1 / 1.3 / 1.5 | 1.0 / 1.1 / 1.3 |
-| Herb bannock | 0.3 / 0.4 / 0.5 | 0.9 / 1.0 / 1.3 | 1.2 / 1.3 / 1.6 | 1.4 / 1.5 / 1.9 |
+| Combed wool | 1.4 / 3.2 / 7.0 | 1.3 / 3.0 / 6.3 | 1.1 / 2.6 / 5.4 | 1.0 / 2.2 / 4.6 |
+| Salt mutton | 1.3 / 1.5 / 1.9 | 1.2 / 1.4 / 1.8 | 1.1 / 1.2 / 1.5 | 1.0 / 1.1 / 1.3 |
+| Herb bannock | 0.3 / 0.4 / 0.5 | 0.9 / 1.0 / 1.3 | 1.2 / 1.3 / 1.6 | 1.4 / 1.5 / 1.8 |
 | Bone broth | 0.5 / 1.3 / 2.6 | 0.5 / 1.2 / 2.4 | 0.4 / 1.0 / 2.0 | 0.4 / 0.9 / 1.8 |
 
 The best lining, and the best dish, for each class at the share it avoids:
@@ -137,7 +137,7 @@ The best lining, and the best dish, for each class at the share it avoids:
 | Ranger (70%) | Combed wool, Bone broth | Combed wool, Bone broth | Combed wool, Bone broth | Waxed linen, Bone broth |
 | Mage (70%) | Sheepskin, Bone broth | Sheepskin, Bone broth | Waxed linen, Herb bannock | Waxed linen, Herb bannock |
 
-Linings bought: Sheepskin 42%, Waxed linen 34%, Combed wool 24%. Of his 5 places, lined at level 15 / 30 / 45 / 60: 0.3 / 1.9 / 4.1 / 4.9.
+Linings bought: Sheepskin 41%, Waxed linen 35%, Combed wool 24%. Of his 5 places, lined at level 15 / 30 / 45 / 60: 0.3 / 1.9 / 4.1 / 4.9.
 
 Unlearning every skill point at decision 0001's rate (not charged now):
 
@@ -145,10 +145,10 @@ Unlearning every skill point at decision 0001's rate (not charged now):
 | --- | --- | --- | --- |
 | 10 | 25 | 225 | 489 |
 | 20 | 45 | 855 | 984 |
-| 30 | 65 | 1,885 | 1,349 |
-| 40 | 85 | 3,315 | 2,469 |
-| 50 | 105 | 5,145 | 4,879 |
-| 59 | 123 | 7,134 | 11,851 |
+| 30 | 65 | 1,885 | 1,345 |
+| 40 | 85 | 3,315 | 2,507 |
+| 50 | 105 | 5,145 | 4,711 |
+| 59 | 123 | 7,134 | 11,485 |
 <!-- gold:end -->
 
 - **Gold has a use, and he never has to grind.** He ends with 27 to 29% of it (five sets of dice; target 15 to 35%).

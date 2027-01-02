@@ -55,7 +55,7 @@ class Data(unittest.TestCase):
         self.assertEqual({u["id"]: (u["item_level"], uniques.needs(u)) for u in ALL}, LEVELS)
         self.assertEqual(uniques.RULES["drop"], {
             "own_class": 1.0, "fits_his_hands_first": True, "levels_below": 30, "not_yet_found_weight": 4, "found_before_weight": 1,
-            "boss_makes_up_for_an_act_without": True, "silver_from_breaking": 3})
+            "boss_makes_up_for_an_act_without": True})
 
     def test_four_lines_that_the_base_may_carry(self):
         for u in ALL:

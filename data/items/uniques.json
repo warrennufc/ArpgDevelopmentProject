@@ -7,8 +7,7 @@
     "levels_below": 30,
     "not_yet_found_weight": 4,
     "found_before_weight": 1,
-    "boss_makes_up_for_an_act_without": true,
-    "silver_from_breaking": 3
+    "boss_makes_up_for_an_act_without": true
   },
   "uniques": [
     {
