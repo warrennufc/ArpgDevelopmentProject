@@ -274,6 +274,22 @@
    "max_seconds": 0.5,
    "instant": false
   },
+  "ui_click": {
+   "variants": 4,
+   "lufs": -22.0,
+   "bus": "UI",
+   "max_seconds": 0.15,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
+  "ui_hover": {
+   "variants": 4,
+   "lufs": -26.0,
+   "bus": "UI",
+   "max_seconds": 0.08,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
   "gear_leather_walk": {
    "variants": 5,
    "lufs": -34.0,

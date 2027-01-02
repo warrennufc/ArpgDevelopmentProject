@@ -1,14 +1,14 @@
 extends "res://tests/test_case.gd"
 ## Checks every take against its manifest row (data/audio/combat_sfx.json).
 
-## About -0.5 dBFS, the ceiling the placeholder set uses too.
+## About -0.5 dBFS, the ceiling the skill sounds use too.
 const MAX_PEAK := 0.944
 const MAX_ONSET_SECONDS := 0.002
 ## The onset is the first sample within 30 dB of the take's own peak, as in
 ## tools/audio/combat_dsp.py: a fixed level would call a quiet footstep late.
 const ONSET_LEVEL := 0.0316
 const LOUDNESS_TOLERANCE_DB := 0.5
-const BUSES: Array[StringName] = [&"Combat", &"World", &"Voice"]
+const BUSES: Array[StringName] = [&"Combat", &"World", &"Voice", &"UI"]
 
 var sfx: CombatSfx
 
@@ -55,7 +55,9 @@ func test_sounds_for_bus_splits_the_manifest() -> void:
 	var combat := sfx.sounds_for_bus(AudioMix.COMBAT)
 	var world := sfx.sounds_for_bus(AudioMix.WORLD)
 	var mouth := sfx.sounds_for_bus(AudioMix.VOICE)
-	assert_eq(combat.size() + world.size() + mouth.size(), sfx.keys().size())
+	var menus := sfx.sounds_for_bus(AudioMix.UI)
+	assert_eq(combat.size() + world.size() + mouth.size() + menus.size(), sfx.keys().size())
+	assert_eq(menus.keys(), [&"ui_click", &"ui_hover"])
 	assert_true(mouth.has(&"hero_man_death"))
 	assert_true(world.has(&"foot_stone_walk"))
 	assert_true(combat.has(&"impact_axe"))
@@ -92,3 +94,32 @@ func test_takes_sit_on_their_loudness_target() -> void:
 				absf(measured - target) <= LOUDNESS_TOLERANCE_DB,
 				"%s is %.2f LUFS, target %.1f" % [path, measured, target]
 			)
+
+
+## The weapons' hits lead the mix, because impact comes from sound (0 ms hit-stop).
+func test_hits_sit_above_swings_dodges_efforts_and_the_interface() -> void:
+	var hits: Array[StringName] = []
+	var under: Array[StringName] = []
+	for key in sfx.keys():
+		if key.begins_with("impact_"):
+			hits.append(key)
+		for group: String in ["whoosh_", "cast_", "bow_", "dodge_", "ui_"]:
+			if key.begins_with(group):
+				under.append(key)
+		if key.begins_with("hero_") and (key.ends_with("_strike") or key.ends_with("_dodge")):
+			under.append(key)
+	assert_true(hits.size() >= 5 and under.size() >= 15, "the groups are found")
+	for hit in hits:
+		for key in under:
+			var gap: float = sfx.rows[hit]["lufs"] - sfx.rows[key]["lufs"]
+			assert_true(gap >= 2.0, "%s only %.1f dB above %s" % [hit, gap, key])
+
+
+## A menu may be run through quickly: a click is over before the next one, and
+## passing over an entry is always softer than choosing it.
+func test_interface_sounds_are_short_and_soft() -> void:
+	for path in sfx.variant_paths(&"ui_click"):
+		assert_true(WavMeter.read(path)["length"] <= 0.15, "%s is a click" % path)
+	for path in sfx.variant_paths(&"ui_hover"):
+		assert_true(WavMeter.read(path)["length"] <= 0.08, "%s is a tap" % path)
+	assert_true(sfx.rows[&"ui_click"]["lufs"] - sfx.rows[&"ui_hover"]["lufs"] >= 3.0)

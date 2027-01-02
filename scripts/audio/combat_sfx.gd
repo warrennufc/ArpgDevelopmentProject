@@ -1,6 +1,7 @@
 class_name CombatSfx
 extends RefCounted
-## The combat sound set, read from the manifest data/audio/combat_sfx.json.
+## The recorded sounds (combat, creatures, the hero, the menus), read from the
+## manifest data/audio/combat_sfx.json.
 ##
 ## The manifest is the only list of keys: takes, loudness target, bus and
 ## longest length all live there, and tools/audio builds the files from the
