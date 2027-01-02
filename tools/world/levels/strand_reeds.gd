@@ -13,17 +13,18 @@ const SHORE := preload("res://tools/world/levels/shore_kit.gd")
 const HIDES := 1.41
 ## Roots keep this far off walkable ground and off the crossings' decks.
 const OFF_THE_WAY := 0.6
-## Reeds between the camera and the hero stay under this.
-const KNEE := 0.66
 ## Towards the right of the picture, and towards the camera, in world axes.
 const ACROSS := Vector3(0.7071, 0, -0.7071)
 const NEAR := Vector3(0.7071, 0, 0.7071)
 ## The way the wind off the sea lays everything.
 const LEE := Vector3(0.93, 0, -0.36)
 
+## How tall the reed meshes are made.
+const FULL := 2.25
+
 const FOOT := Color(0.022, 0.03, 0.028)
-const STEM := Color(0.12, 0.115, 0.055)
-const STRAW := Color(0.56, 0.45, 0.24)
+const STEM := Color(0.125, 0.12, 0.058)
+const STRAW := Color(0.66, 0.54, 0.3)
 const PLUME := Color(0.5, 0.38, 0.25)
 const MACE := Color(0.06, 0.038, 0.026)
 const MARRAM_DARK := Color(0.035, 0.045, 0.026)
@@ -42,16 +43,16 @@ func build(builder: Object, dresser: Object, holder: Node) -> void:
 	var beds: Dictionary = b.z["strand"].get("reed_beds", {})
 	rng.seed = int(b.z["seed"]) + 660
 	var lists := {
-		"ReedStand": [], "ReedStandB": [], "Bulrush": [], "ReedLow": [], "MarramTussock": []
+		"ReedStand": [], "ReedStandB": [], "ReedStray": [], "Bulrush": [], "MarramTussock": []
 	}
 	for stand: Array in beds.get("stands", []):
-		_stand(lists, stand)
+		_bed(lists, stand)
 	_tussocks(lists["MarramTussock"])
 	var meshes := {
 		"ReedStand": _reed_mesh(1, 1.0),
 		"ReedStandB": _reed_mesh(2, 0.5),
+		"ReedStray": _stray_mesh(),
 		"Bulrush": _bulrush_mesh(),
-		"ReedLow": _low_mesh(),
 		"MarramTussock": _tussock_mesh(),
 	}
 	for k: String in lists:
@@ -86,53 +87,66 @@ func room(x: float, y: float) -> float:
 # --- where they stand -----------------------------------------------------------
 
 
-## One stand: [x, y, half length, half width, heading, height, "reed" or "bulrush"].
-## Tallest in its middle, ragged at its rim, with a few stragglers out in the water.
-func _stand(lists: Dictionary, s: Array) -> void:
-	var along := Vector2.from_angle(deg_to_rad(s[4]))
-	var reach := Vector2(s[2], s[3])
-	var tall: float = s[5]
+## One bed: [x, y, half length, bend, heading, height, "reed" or "bulrush"]: a ragged
+## crescent of up to seven leaning clumps with water between them, thick and tall at its
+## start and thinning out along the heading. `bend` is how far its ends swing to the left
+## of the heading, in metres. Stray stems stand between the clumps and past its thin end.
+func _bed(lists: Dictionary, s: Array) -> void:
+	var half: float = s[2]
+	var count := clampi(roundi(half * 2.5), 2, 7)
 	var kept := 0
-	var tries := int(PI * reach.x * reach.y * 2.9) + 2
-	var placed: Array[Vector2] = []
-	for k in range(tries * 3):
-		var out := sqrt(rng.randf()) * 1.2
-		var q := Vector2.from_angle(rng.randf() * TAU) * out
-		var size := rng.randf_range(0.72, 1.14)
-		var yaw := rng.randf_range(-0.3, 0.3)
-		var pick := rng.randf()
-		var p := Vector2(s[0], s[1]) + along * q.x * reach.x + along.orthogonal() * q.y * reach.y
-		if kept >= tries or placed.any(func(o: Vector2) -> bool: return o.distance_to(p) < 0.5):
+	for k in range(count):
+		# Closer together at the thick end.
+		var t := pow((k + 0.5) / count, 1.45) * 2.0 - 1.0
+		var p := _on_the_arc(s, t + rng.randf_range(-0.3, 0.3) / count)
+		p += Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 0.3)
+		var tall := float(s[5]) * lerpf(1.0, 0.58, (t + 1.0) * 0.5)
+		tall *= [1.0, 0.66, 1.0, 0.56][k % 4] * rng.randf_range(0.92, 1.08)
+		var kind := "ReedStand" if k % 2 == 0 else "ReedStandB"
+		if s[6] == "bulrush" and k % 3 < 2:
+			kind = "Bulrush"
+		kept += 1 if _plant(lists[kind], p, tall) else 0
+		if k * 2 > count:
 			continue
-		var gap := off_the_way(p.x, p.y)
-		var level := _water_at(p.x, p.y)
-		# Drowned rock is as good as mud; rock that stands clear is not.
-		if gap < OFF_THE_WAY + 0.25 or d.rock.top_at(p.x, p.y) > level + 0.25:
-			continue
-		var h := tall * size * lerpf(1.0, 0.62, smoothstep(0.5, 1.1, out))
-		# Bleached growth along the far side, dark growth before it: seen from the camera
-		# the whole stand goes from a deep foot to a pale crown, one mass and not a rug.
-		var back := (p - Vector2(s[0], s[1])).dot(Vector2(-0.7071, 0.7071)) / (0.6 * reach.length())
-		h *= lerpf(0.88, 1.06, smoothstep(-1.0, 1.0, back))
-		h = minf(h, room(p.x, p.y))
-		var kind := "ReedStand" if pick < 0.06 + 0.9 * smoothstep(-0.5, 0.7, back) else "ReedStandB"
-		if s[6] == "bulrush":
-			kind = "Bulrush" if pick < 0.8 else "ReedStandB"
-		if h < 1.05:
-			# Too near the camera's side of the way for tall growth.
-			kind = "ReedLow"
-			h = minf(h, KNEE)
-			if h < 0.3:
-				continue
-		placed.append(p)
-		kept += 1
-		var full: float = {"Bulrush": 2.0, "ReedLow": 0.62}.get(kind, 2.22)
-		var wide := clampf(h / full, 0.8, 1.15)
-		var turn := Basis(Vector3.UP, yaw).scaled(Vector3(wide, h / full, wide))
-		var foot := maxf(level, b.h_at(p.x, p.y) - 0.04)
-		lists[kind].append(Transform3D(turn, d.call("w3", p.x, p.y, foot)))
-	if kept * 2 < tries:
-		print("  reed stand at %s, %s: only %d of %d clumps fit" % [s[0], s[1], kept, tries])
+		# At the thick end lesser clumps lean out of its sides; the thin end stands alone.
+		var beside := ACROSS * rng.randf_range(0.45, 0.7) * (1.0 if k % 2 == 0 else -1.0)
+		p += Vector2(beside.x, -beside.z)
+		kind = "ReedStandB" if kind == "ReedStand" else "ReedStand"
+		_plant(lists[kind], p, tall * rng.randf_range(0.5, 0.75))
+		if k == 0 and count > 3:
+			p -= Vector2(beside.x, -beside.z) * 2.0
+			_plant(lists[kind], p, tall * rng.randf_range(0.7, 0.85))
+	for k in range(count):
+		var p := _on_the_arc(s, rng.randf_range(-0.9, 1.35))
+		p += Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.25, 0.7)
+		_plant(lists["ReedStray"], p, float(s[5]) * rng.randf_range(0.5, 0.95))
+	if kept * 2 < count:
+		print("  reed bed at %s, %s: only %d of %d clumps fit" % [s[0], s[1], kept, count])
+
+
+func _on_the_arc(s: Array, t: float) -> Vector2:
+	var along := Vector2.from_angle(deg_to_rad(s[4]))
+	return (
+		Vector2(s[0], s[1])
+		+ along * t * float(s[2])
+		+ along.rotated(PI * 0.5) * t * t * float(s[3])
+	)
+
+
+## Sets one clump, cut down to what the camera allows there; false where none may stand.
+func _plant(list: Array, p: Vector2, tall: float) -> bool:
+	var level := _water_at(p.x, p.y)
+	# Drowned rock is as good as mud; rock that stands clear is not.
+	if off_the_way(p.x, p.y) < OFF_THE_WAY + 0.25 or d.rock.top_at(p.x, p.y) > level + 0.25:
+		return false
+	var h := minf(tall, room(p.x, p.y))
+	if h < 0.45:
+		return false
+	var wide := clampf(h / FULL * 1.15, 0.65, 1.15)
+	var turn := Basis(Vector3.UP, rng.randf_range(-0.3, 0.3))
+	turn = turn.scaled(Vector3(wide, h / FULL, wide))
+	list.append(Transform3D(turn, d.call("w3", p.x, p.y, maxf(level, b.h_at(p.x, p.y) - 0.04))))
+	return true
 
 
 func _water_at(x: float, y: float) -> float:
@@ -224,108 +238,107 @@ func _root(spread: float) -> Array:
 	return [Vector3(at.x, -0.3, at.y), Vector3(at.x, 0, at.y).dot(NEAR) / spread]
 
 
-## Short, broad, nearly black blades that close the foot, so the stand is one mass and
-## not a sieve of sticks.
-func _skirt(st: SurfaceTool, count: int, spread: float, tall: float, tone: Color) -> void:
-	for k in range(count):
-		var root: Vector3 = _root(spread)[0]
-		var h := tall * rng.randf_range(0.6, 1.1)
-		var tip := root + LEE * h * 0.3 + ACROSS * rng.randfn(0.0, 0.12) + Vector3(0, h + 0.3, 0)
-		_ribbon(st, [root, tip], [0.085, 0.0], [FOOT, tone], rng.randf_range(-0.4, 0.4))
+## One bold stem or strap, in three clear values: wet and nearly black at the foot, `tone`
+## along its middle, `tip` at the top, so it reads as a stroke from the game camera.
+func _stem(st: SurfaceTool, root: Vector3, top: Vector3, bow: Vector3, w: float, c: Array) -> void:
+	var pts := []
+	for t: float in [0.0, 0.3, 0.42, 0.74, 1.0]:
+		# Upright at the foot, bent over towards the top.
+		pts.append(root.lerp(top, t) + bow * (t * t - t))
+	var dark := FOOT.lerp(c[0], 0.12)
+	_ribbon(st, pts, [w * 0.9, w, w, w * 0.85, 0.0], [FOOT, dark, c[0], c[0].lerp(c[1], 0.5), c[1]])
 
 
-## Common reed, 2.2 m: bold stems bowed to the lee, pale ones among dark, long leaves
-## streaming off them, thin brown plumes, and a few stems the gales have snapped over.
+## A plume: a narrow brown flag nodding to the lee.
+func _plume(st: SurfaceTool, top: Vector3, lit: float) -> void:
+	var nod := LEE * rng.randf_range(0.14, 0.24)
+	var silk: Color = PLUME * lit
+	_ribbon(
+		st,
+		[top - nod - Vector3(0, 0.34, 0), top - Vector3(0, 0.06, 0), top + nod],
+		[0.02, 0.045, 0.0],
+		[silk * 0.5, silk * 0.8, silk]
+	)
+
+
+## Common reed: a tight foot, and few bold stems fanning out of it to the lee, each its
+## own length. Dim stems between the pale ones keep them apart. Seed heads are scarce.
 ## `bleached`: 1 for last year's straw, less for dark wet growth.
 func _reed_mesh(n: int, bleached: float) -> Mesh:
 	rng.seed = 670 + n
 	var st: SurfaceTool = d.call("_piece")
-	_skirt(st, 16, 0.5, 0.95, STEM * 0.4)
-	for k in range(32):
-		var from := _root(0.5)
+	for k in range(30):
+		var from := _root(0.32)
 		var root: Vector3 = from[0]
-		var lit: float = (0.8 + 0.3 * from[1]) * bleached
-		# A few stand proud of the rest, so the crown ends in spikes and not in a hedge.
-		var proud := k % 8 == 3
-		var h := rng.randf_range(1.9, 2.05) if proud else rng.randf_range(0.95, 1.72)
-		var bow := LEE * h * rng.randf_range(0.14, 0.3) + ACROSS * rng.randfn(0.0, 0.1)
-		# Half the stems are bleached: these are the strokes that show from above.
-		var pale := rng.randf_range(0.65, 1.0) if k % 4 < 2 else rng.randf_range(0.0, 0.25)
-		var tone: Color = STEM.lerp(STRAW, pale) * lit
-		var mid := root + bow * 0.3 + Vector3(0, 0.3 + h * 0.58, 0)
-		var top := root + bow + Vector3(0, 0.3 + h, 0)
-		if k % 8 == 7:
-			# Snapped at the knee, its head hanging towards the water.
-			var head := mid + LEE * rng.randf_range(0.6, 0.95) + ACROSS * rng.randfn(0.0, 0.25)
-			head.y -= rng.randf_range(0.2, 0.6)
-			_ribbon(st, [root, mid, head], [0.03, 0.028, 0.014], [FOOT, tone, STRAW * 0.8])
-			continue
-		_ribbon(st, [root, mid, top], [0.028, 0.028, 0.0], [FOOT, tone * 0.6, tone * 1.2])
-		if k % 2 == 0:
-			var at := mid.lerp(top, rng.randf_range(-0.3, 0.5))
-			var way := (LEE + ACROSS * rng.randfn(0.0, 0.35)).normalized()
-			var long := rng.randf_range(0.45, 0.75)
-			var knee := at + way * long * 0.45 + Vector3(0, long * 0.5, 0)
-			var end := at + way * long + Vector3(0, long * 0.45, 0)
-			_ribbon(st, [at, knee, end], [0.018, 0.034, 0.0], [tone * 0.6, tone, tone * 1.2])
-		if proud or k % 4 == 0:
-			var nod := LEE * rng.randf_range(0.2, 0.3)
-			var silk: Color = PLUME * rng.randf_range(0.8, 1.15) * lit
+		var fan := (k % 10) / 9.0 - 0.35
+		var h: float = [1.95, 1.25, 1.6, 0.9, 1.75][k % 5] * rng.randf_range(0.9, 1.05)
+		var top := root + Vector3(0, 0.3 + h, 0) + ACROSS * (fan * 0.5 + rng.randfn(0.0, 0.05)) * h
+		top += NEAR * from[1] * 0.14 * h
+		var bow := LEE * h * rng.randf_range(0.2, 0.45)
+		var lit: float = bleached * ([1.0, 0.4, 0.85][k % 3])
+		var tones := [STEM * lit, STEM.lerp(STRAW, 0.9) * lit]
+		if k % 10 == 7:
+			# Snapped over, its head hanging towards the water.
+			var knee := root.lerp(top, 0.5)
+			var head := knee + LEE * rng.randf_range(0.6, 0.9) - Vector3(0, 0.4, 0)
 			_ribbon(
-				st,
-				[
-					top - bow * 0.12 - Vector3(0, 0.14, 0),
-					top + nod * 0.5 + Vector3(0, 0.12, 0),
-					top + nod + Vector3(0, 0.16, 0)
-				],
-				[0.014, 0.034, 0.0],
-				[silk * 0.7, silk, silk * 1.1]
+				st, [root, knee, head], [0.036, 0.032, 0.012], [FOOT, tones[0], STRAW * bleached]
 			)
+			continue
+		_stem(st, root, top, bow, rng.randf_range(0.03, 0.042), tones)
+		if k % 4 == 1:
+			# A leaf streaming off it.
+			var at := root.lerp(top, rng.randf_range(0.5, 0.7))
+			var long := rng.randf_range(0.4, 0.6)
+			var end := at + LEE * long * 0.7 + Vector3(0, long * 0.6, 0)
+			_ribbon(st, [at, end], [0.035, 0.0], [tones[0], tones[1] * 0.8])
+		if k % 10 == 0:
+			_plume(st, top, bleached)
 	return d.call("_grown", st, "mesh_reed_stand_%d" % n)
 
 
-## Bulrush, 2 m: stiff broad straps in a fan, and dark maces on bare stalks.
+## Two or three single stems standing out in the water, one of them broken.
+func _stray_mesh() -> Mesh:
+	rng.seed = 690
+	var st: SurfaceTool = d.call("_piece")
+	for k in range(4):
+		var root := ACROSS * (k * 0.24 - 0.4) + NEAR * rng.randfn(0.0, 0.16) - Vector3(0, 0.3, 0)
+		var h: float = [1.5, 1.95, 1.05, 0.6][k]
+		var top := root + Vector3(0, 0.3 + h, 0) + ACROSS * rng.randfn(0.1, 0.12) * h
+		_stem(st, root, top, LEE * h * 0.3, 0.032, [STEM, STRAW * 0.9])
+		if k == 1:
+			_plume(st, top, 1.0)
+		elif k == 3:
+			_ribbon(
+				st, [top, top + LEE * 0.55 - Vector3(0, 0.3, 0)], [0.03, 0.01], [STEM, STRAW * 0.8]
+			)
+	return d.call("_grown", st, "mesh_reed_stray")
+
+
+## Bulrush: a few stiff broad straps out of one foot, and dark maces on bare stalks.
 func _bulrush_mesh() -> Mesh:
 	rng.seed = 680
 	var st: SurfaceTool = d.call("_piece")
-	_skirt(st, 14, 0.45, 0.8, STEM * 0.5)
-	for k in range(40):
-		var from := _root(0.42)
-		var root: Vector3 = from[0]
-		var h := rng.randf_range(0.95, 1.75)
-		var fan := ACROSS * rng.randfn(0.0, 0.16) + LEE * rng.randf_range(0.08, 0.26)
-		var tone: Color = Color(0.1, 0.125, 0.06).lerp(STRAW, pow(rng.randf(), 2.0) * 0.8)
-		tone *= 0.8 + 0.3 * from[1]
-		var mid := root + fan * h * 0.35 + Vector3(0, 0.3 + h * 0.6, 0)
-		var top := root + fan * h + Vector3(0, 0.3 + h, 0)
-		if k % 9 == 8:
-			top = mid + (LEE + ACROSS * rng.randfn(0.0, 0.3)) * h * 0.45 - Vector3(0, 0.25, 0)
-		_ribbon(st, [root, mid, top], [0.03, 0.034, 0.0], [FOOT, tone * 0.8, tone * 1.25])
-	for k in range(9):
-		var root: Vector3 = _root(0.4)[0]
-		var h := rng.randf_range(1.35, 1.85)
-		var top := root + LEE * h * 0.13 + ACROSS * rng.randfn(0.0, 0.1) + Vector3(0, 0.3 + h, 0)
-		var low := root.lerp(top, 0.83)
-		_ribbon(st, [root, low], [0.014, 0.014], [FOOT, STRAW * 0.8])
-		for turn: float in [0.0, 1.57]:
-			_ribbon(st, [low, top], [0.042, 0.042], [MACE, MACE * 1.5], turn)
-		_ribbon(st, [top, top + LEE * 0.03 + Vector3(0, 0.14, 0)], [0.012, 0.0], [STRAW, PLUME])
-	return d.call("_grown", st, "mesh_bulrush")
-
-
-## Young and broken growth for the camera's side of the way: under the knee.
-func _low_mesh() -> Mesh:
-	rng.seed = 690
-	var st: SurfaceTool = d.call("_piece")
-	_skirt(st, 10, 0.45, 0.3, STEM * 0.6)
 	for k in range(26):
-		var from := _root(0.5)
+		var from := _root(0.3)
 		var root: Vector3 = from[0]
-		var h := rng.randf_range(0.25, 0.55)
-		var tone: Color = STEM.lerp(STRAW, rng.randf()) * (0.9 + 0.2 * from[1])
-		var top := root + LEE * h * 0.5 + ACROSS * rng.randfn(0.0, 0.12) + Vector3(0, 0.3 + h, 0)
-		_ribbon(st, [root, top], [0.028, 0.0], [FOOT, tone * 1.2])
-	return d.call("_grown", st, "mesh_reed_low")
+		var fan := (k % 9) / 8.0 - 0.4
+		var h: float = [1.7, 1.1, 1.45, 0.8][k % 4] * rng.randf_range(0.9, 1.08)
+		var top := root + Vector3(0, 0.3 + h, 0) + ACROSS * (fan * 0.55) * h
+		top += NEAR * from[1] * 0.12 * h
+		var lit: float = [1.0, 0.45, 0.8][k % 3]
+		var tones := [Color(0.15, 0.155, 0.07) * lit, Color(0.5, 0.45, 0.22) * lit]
+		_stem(st, root, top, LEE * h * rng.randf_range(0.12, 0.3), 0.042, tones)
+	for k in range(3):
+		var root: Vector3 = _root(0.15)[0]
+		var h: float = [2.0, 1.6, 1.8][k]
+		var top := root + LEE * h * 0.12 + ACROSS * (k * 0.2 - 0.16) * h + Vector3(0, 0.3 + h, 0)
+		var low := root.lerp(top, 0.84)
+		_ribbon(st, [root, low], [0.018, 0.018], [FOOT, STRAW * 0.8])
+		for turn: float in [0.0, 1.57]:
+			_ribbon(st, [low, top], [0.05, 0.05], [MACE, MACE * 1.5], turn)
+		_ribbon(st, [top, top + Vector3(0, 0.14, 0)], [0.014, 0.0], [STRAW, PLUME])
+	return d.call("_grown", st, "mesh_bulrush")
 
 
 ## An old marram tussock, 1.2 m: a sheaf of fine blades out of a dark heart, leaning to
