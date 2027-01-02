@@ -17,7 +17,7 @@ const SLIP_RIB := Color(0.35, 0.285, 0.2, 0.0)
 const SLIP_BOARD := Color(0.37, 0.3, 0.205, 0.0)
 
 const WHALE_LONG := 10.6
-const WHALE_BACK := Color(0.085, 0.094, 0.105, 0.0)
+const MINKE_BACK := Color(0.085, 0.094, 0.105, 0.0)
 const WHALE_BELLY := Color(0.42, 0.405, 0.36, 0.0)
 const WHALE_MEAT := Color(0.085, 0.048, 0.04, 0.0)
 const WHALE_FAT := Color(0.43, 0.37, 0.28, 0.0)
@@ -367,7 +367,7 @@ func _solids_slip_plunder(node: Node3D) -> void:
 # --- the whale on the shelf way -----------------------------------------------
 
 
-func _whale_girth(t: float) -> float:
+func _minke_girth(t: float) -> float:
 	for k in range(WHALE_GIRTH.size() - 1):
 		if t <= WHALE_GIRTH[k + 1][0]:
 			var from: Array = WHALE_GIRTH[k]
@@ -380,13 +380,13 @@ func _whale_girth(t: float) -> float:
 func _whale_axis(t: float) -> Vector3:
 	var x := (t - 0.5) * WHALE_LONG
 	var z := 0.55 * sin(t * PI) - 0.15 + 1.1 * pow(maxf(t - 0.6, 0.0) / 0.4, 2.0)
-	return on_ground(x, z, _whale_girth(t) * 0.74)
+	return on_ground(x, z, _minke_girth(t) * 0.74)
 
 
 ## A point of her, `a` round from the middle of her belly (which she shows to the way),
 ## `share` of the way out from her spine to her skin.
 func _whale_pt(t: float, a: float, share := 1.0) -> Vector3:
-	var r := _whale_girth(t) * share
+	var r := _minke_girth(t) * share
 	var throat := smoothstep(0.03, 0.18, t) * (1.0 - smoothstep(0.34, 0.5, t))
 	var near := clampf(cos(a * 0.9), 0.0, 1.0) if absf(a) < 1.7 else 0.0
 	r *= 1.0 + 0.2 * throat * near
@@ -419,7 +419,7 @@ func _whale_tone(t: float, a: float) -> Color:
 	# Stained where the weather has got under her skin.
 	var stain := smoothstep(0.05, 0.45, noise.get_noise_2d(t * 34.0 + 50.0, a * 6.0))
 	tone = tone.lerp(Color(0.235, 0.205, 0.165, 0.0), 0.6 * stain)
-	tone = tone.lerp(WHALE_BACK * (1.0 + 0.5 * n), side)
+	tone = tone.lerp(MINKE_BACK * (1.0 + 0.5 * n), side)
 	tone = tone.lerp(Color(0.07, 0.066, 0.064, 0.0), 0.85 * _whale_pleat(t, a))
 	# The line of her shut jaw.
 	if t < 0.235:
@@ -532,10 +532,10 @@ func _whale_ribs() -> void:
 ## Her upper flipper fallen across her throat with its white band, and her flukes, one
 ## lobe standing and fallen over at the tip.
 func _whale_limbs() -> void:
-	var dark := WHALE_BACK * 0.75
+	var dark := MINKE_BACK * 0.75
 	# Her eye, just behind the corner of the jaw.
 	var eye := _whale_pt(0.245, 1.55, 0.985)
-	SHORE.stone(st, eye, Vector3(0.1, 0.07, 0.07), WHALE_BACK * 0.3, rng, 3)
+	SHORE.stone(st, eye, Vector3(0.1, 0.07, 0.07), MINKE_BACK * 0.3, rng, 3)
 	var lies := [[0.285, 1.5, 0.95], [0.315, 1.2, 1.07], [0.36, 0.75, 1.08], [0.4, 0.3, 1.06]]
 	lies.append([0.435, -0.1, 1.05])
 	var line := lies.map(func(q: Array) -> Vector3: return _whale_pt(q[0], q[1], q[2]))

@@ -16,4 +16,4 @@ func stair_gate(holder: Node, id: String, x: float, y: float) -> void:
 			s * rng.randf_range(2.9, 5.6), rng.randf_range(0.5, 1.7), rng.randf_range(0.05, 0.5)
 		)
 		_strap(at, rng.randf_range(0.7, 1.3))
-	finish(holder, "LM_%s" % id)
+	BEACON_GATE.solids(self, finish(holder, "LM_%s" % id))

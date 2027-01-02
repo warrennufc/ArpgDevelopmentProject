@@ -9,18 +9,7 @@ func stair_gate(holder: Node, id: String, x: float, y: float) -> void:
 	begin(x, y, GATE.face_from(x, y))
 	GATE.new(self).build()
 	var node := finish(holder, "LM_%s" % id)
-	# [out from the middle, toward the stair, radius, height]
-	for q: Array in [
-		[2.8, 0.1, 0.55, 4.0],
-		[3.7, 0.6, 0.55, 3.0],
-		[4.7, 0.9, 0.6, 2.4],
-		[-2.8, 0.1, 0.55, 4.0],
-		[-3.7, -0.1, 0.5, 1.2],
-		[-4.7, -0.5, 0.5, 1.2],
-		[-5.7, -1.1, 0.5, 1.2]
-	]:
-		var at := Transform3D(Basis(), on_ground(q[0], q[1], q[3] * 0.5))
-		_solid(node, b.call("_cyl", q[2], q[3]), at)
+	GATE.solids(self, node)
 
 
 ## Nobody came back up to be buried: stones over an empty grave, the oar stood in them

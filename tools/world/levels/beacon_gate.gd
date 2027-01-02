@@ -357,3 +357,19 @@ func _rag(at: Vector3, long: float, wide: float, col: Color) -> void:
 				tone,
 				Vector3(0, 0, s)
 			)
+
+
+## What he bumps into: the two posts and the wreckage heaped out from each.
+static func solids(yard: Object, node: Node3D) -> void:
+	# [out from the middle, toward the stair, radius, height]
+	for q: Array in [
+		[2.8, 0.1, 0.55, 4.0],
+		[3.7, 0.6, 0.55, 3.0],
+		[4.7, 0.9, 0.6, 2.4],
+		[-2.8, 0.1, 0.55, 4.0],
+		[-3.7, -0.1, 0.5, 1.2],
+		[-4.7, -0.5, 0.5, 1.2],
+		[-5.7, -1.1, 0.5, 1.2]
+	]:
+		var at := Transform3D(Basis(), yard.on_ground(q[0], q[1], q[3] * 0.5))
+		yard._solid(node, yard.b.call("_cyl", q[2], q[3]), at)

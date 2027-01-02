@@ -92,10 +92,7 @@ PROPS = [
     ["anchor", 209.8, 173.6, 20, 0],
     ["gun", 200.6, 164.4, 10, 0],
     ["claw", 182.4, 176.4, 40, 1.25],
-    ["nest_bank", 180.8, 182.6, 60, 2.6],
-    ["nest_bank", 194.8, 191.6, 25, 3.0],
     ["beacon_cage", 203.0, 188.8, 20, 1.0],
-    ["nest_bank", 212.4, 185.2, 60, 2.4],
     ["casks", 212.6, 179.8, 0, 0],
     # What the wreckers left standing when they ran (added last, so no piece is renumbered).
     ["shelter", 74.8, 61.0, 200, 0],
@@ -107,7 +104,33 @@ PROPS = [
     ["slip_hull", 67.0, 67.3, 32, 0],
     ["slip_plunder", 72.3, 65.4, 40, 0],
     ["shelf_whale", 79.2, 72.6, 40, 0],
+    # Round the arena: her nest wall (lair_arena.gd)
+    ["nest_wall", 180.6, 175.0, 0, 1],
+    ["nest_wall", 202.0, 192.0, 0, 2],
+    ["nest_sail", 180.6, 174.9, 0, 1],
+    ["nest_sail", 202.0, 191.9, 0, 2],
+    ["nest_prow", 180.2, 181.3, 30, 1.0],
+    ["nest_stern", 199.9, 190.9, 17, 1.0],
+    ["nest_legs", 191.4, 192.7, 0, 2],
+    ["nest_legs", 181.0, 172.4, 75, 2],
+    ["nest_clutch", 193.6, 190.7, 15, 1.2],
+    ["nest_clutch", 182.7, 181.2, 70, 1.15],
 ]
+# Round the arena: her nest wall (lair_arena.gd)
+# Each wall runs toward the breach, the way she raked it: [x, y, height, half width].
+NEST_WALLS = [
+    [[185.0, 164.6, 1.3, 1.3], [182.5, 168.6, 1.7, 1.5], [180.8, 172.6, 2.1, 1.7],
+     [180.1, 176.6, 2.4, 1.7], [180.1, 180.4, 2.3, 1.8], [180.7, 183.2, 2.9, 1.8],
+     [179.9, 186.0, 3.5, 1.6]],
+    [[214.6, 183.0, 1.2, 1.2], [212.8, 186.8, 1.6, 1.4], [209.6, 189.9, 2.0, 1.6],
+     [205.4, 192.1, 2.3, 1.7], [201.0, 193.0, 2.6, 1.8], [196.8, 193.2, 3.0, 1.8],
+     [193.0, 193.3, 3.5, 1.8], [190.6, 194.2, 3.6, 1.7], [189.3, 196.2, 3.4, 1.5]],
+]
+# The sail on each: [from, to (metres along the wall), top, foot (1 is the crest, 0 the foot)].
+NEST_SAILS = [[3.6, 7.4, 1.15, 0.3], [21.8, 25.6, 1.15, 0.3]]
+# Where along each wall something great is caught: the prow, the stern windows; how
+# high (1 the crest) timbers may lie there; how far the tips at the breach reach out.
+NEST_GAPS = [[16.8, 19.4, 0.35, 0.55], [17.3, 20.9, 0.08, 1.0]]
 # Props the hero has to walk round, with a nav radius.
 SOLID = {
     "lantern_post": 0.5, "salvage": 1.5, "timber_stack": 2.0, "casks": 1.0, "creels": 1.0,
@@ -263,12 +286,21 @@ for kind, x, y, yaw, size in PROPS:
         obstacles.append([round(x + 2.2 * c, 2), round(y + 2.2 * sn, 2), 0.7])
     elif kind == "egg_cases":
         obstacles += capsule(x, y, yaw, 0.9 * size, round(1.35 * size, 2))
-    elif kind == "nest_bank":
-        obstacles += capsule(x, y, yaw, size - 0.6, 1.0)
     elif kind in ("crab_shell", "masonry"):
         obstacles.append([x, y, round(1.05 * size, 2)])
     elif kind in SOLID:
         obstacles.append([x, y, SOLID[kind]])
+# Round the arena: her nest wall (lair_arena.gd)
+nest_beds = []
+for line in NEST_WALLS:
+    for (x0, y0, _, w0), (x1, y1, _, w1) in zip(line, line[1:]):
+        for k in range(3):
+            t = k / 3
+            nest_beds.append([round(x0 + (x1 - x0) * t, 2), round(y0 + (y1 - y0) * t, 2),
+                              round(w0 + (w1 - w0) * t, 2)])
+obstacles += nest_beds
+obstacles += capsule(193.6, 190.7, 15, 0.75, 1.0) + capsule(182.7, 181.2, 70, 0.75, 1.0)  # the two clutches
+obstacles += [[189.9, 190.9, 0.35]] + capsule(199.9, 190.9, 17, 1.7, 0.7)  # a leg's foot, the stern
 for _, x, y, yaw, length, beam, _, _ in HULLS:
     obstacles += capsule(x, y, yaw, length / 2 - 0.9, round(beam / 2 + 0.25, 2))
 # The broken ship's two halves lie either side of the gap, the stern slewed round
@@ -282,6 +314,10 @@ obstacles += [[212.8, 121.4, 0.7]]  # the waypoint stone, 3.4 m north of its mar
 # In the vault: the moult along the north wall and the hoard on the west, where the torn
 # wall leaves both in view.
 obstacles += capsule(181.9, 198.4, 6, 2.0, 1.45) + [[174.6, 192.8, 1.9]]
+
+# The gate at the stair's foot: its two footings and the wreckage heaped beside them.
+obstacles += [[27.25, 39.49, 0.55], [27.63, 40.45, 0.55], [27.8, 41.48, 0.6], [27.95, 33.94, 0.55]]
+obstacles += [[27.87, 33.02, 0.5], [27.6, 31.97, 0.5], [27.13, 30.91, 0.5]]
 
 # The wreckers' slip (lair_landing.gd): the ship on it, the ends of its three balks where
 # they come down to the floor, the sorted plunder, and the whale on the shelf way's bank.
@@ -359,7 +395,10 @@ z = {
         "props": PROPS,
         "hulls": HULLS,
         "shell_beds": shell_beds,
-        "wreck_beds": ship_stern + ship_bow + slip_ship + slip_whale + slip_heap,
+        "wreck_beds": ship_stern + ship_bow + slip_ship + slip_whale + slip_heap + nest_beds,
+        "nest_walls": NEST_WALLS,
+        "nest_sails": NEST_SAILS,
+        "nest_gaps": NEST_GAPS,
         "witch_lights": [[i, x, y] for i, x, y, _ in witch_lights],
         "tower": {"outer": 10.5, "inner": 7.2, "height": 21.0, "gash_top": 14.0, "gash_half_angle": 62}},
     "plan_blocked_rgb": [58, 62, 66],
