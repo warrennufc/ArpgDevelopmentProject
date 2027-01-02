@@ -1,12 +1,10 @@
-extends "res://tools/world/levels/dunkeel_yard.gd"
-## Dunkeel's mine yard and waypoint stone (World & Levels tool, not shipped): the
+extends "res://tools/world/levels/dunkeel_court.gd"
+## Dunkeel's mine yard (World & Levels tool, not shipped): the
 ## ore road from the iron door, the heaps, the plank floor where ore is picked over
 ## and the round pit where it was washed. References: Agricola's woodcuts of haul
 ## roads, sorting floors and buddles, in
 ## docs/art/inspiration/reference/act2-slieve-morne.md. Original work.
 
-## Where the ember burns in the waypoint stone, from the stone's foot.
-const WAYPOINT_EMBER := Vector3(0.17, 1.6, 0.17)
 ## The ore road along the ledge (u, v): out of the iron door, round to the heap.
 const ORE_ROAD := [
 	Vector2(93.2, -16.6), Vector2(93.3, -7.0), Vector2(94.3, 0.1), Vector2(88.2, 3.6)
@@ -54,9 +52,6 @@ static func _icosahedron() -> Array:
 				if maxf(a.distance_to(e), maxf(e.distance_to(f), f.distance_to(a))) < edge:
 					faces.append([i, j, k])
 	return [points, faces]
-
-
-# --- the ore road -------------------------------------------------------------
 
 
 func _road_at(t: float) -> Vector2:
@@ -179,9 +174,6 @@ func _ore_heap(s: float) -> Shape3D:
 		stone(on_ground(cos(a) * r, sin(a) * r, y), Vector3(size * 1.25, size, size), kind)
 	KIT.beam(st, on_ground(1.2 * s, 0.6, 0.4), on_ground(1.9 * s, 1.1, 1.3), 0.06, GREY_OAK)
 	return b.call("_cyl", 1.4 * s, 1.4)
-
-
-# --- where the ore was dressed ------------------------------------------------
 
 
 func _plank_floor(s: float) -> Shape3D:
@@ -314,57 +306,3 @@ func _dead_shard(root: Vector3, up: Vector3, tall: float, r: float) -> void:
 			tone * Color(1.4, 1.4, 1.4, 1),
 			o0 + o1
 		)
-
-
-# --- the waypoint -------------------------------------------------------------
-
-
-func waypoint_stone() -> Mesh:
-	## A lamp-stone: a split granite pillar with a niche cut through it, the ember
-	## behind two iron bars, for this town locks up every flame it has. PLACEHOLDER
-	## (issue #177) until World & Levels has one shared waypoint scene.
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	rng.seed = 177
-	var pale := BLOCK * Color(0.86, 0.85, 0.83, 1.0)
-	# It faces the fixed camera, as every pillar on this road does.
-	var m := Transform3D(Basis(Vector3.UP, PI * 0.25), Vector3.ZERO)
-	KIT.column(st, m, -0.43, 0.43, -0.25, 0.25, -0.4, 1.3, 1.3, pale, swept(pale))
-	KIT.column(st, m, -0.42, -0.2, -0.245, 0.24, 1.3, 1.92, 1.9, pale, swept(pale))
-	KIT.column(st, m, 0.2, 0.41, -0.24, 0.245, 1.3, 1.9, 1.92, pale, swept(pale))
-	KIT.column(st, m, -0.21, 0.21, -0.24, -0.1, 1.3, 1.91, 1.91, swept(TAR), swept(TAR))
-	KIT.column(st, m, -0.42, 0.41, -0.24, 0.24, 1.9, 2.62, 2.36, pale, pale)
-	for x: float in [-0.08, 0.08]:
-		KIT.beam(st, m * Vector3(x, 1.28, 0.21), m * Vector3(x, 1.93, 0.21), 0.035, swept(IRON))
-	# Ogham down the pillar's edge: strokes across it, in groups.
-	var y := 1.12
-	for group: int in [2, 4, 1, 3]:
-		for k in range(group):
-			KIT.beam(st, m * Vector3(0.24, y, 0.252), m * Vector3(0.435, y, 0.252), 0.028, DARK)
-			y -= 0.075
-		y -= 0.11
-	# A kerb of split flags, level with the court, one long gone.
-	var flags := 11
-	for k in range(flags):
-		if k == 7:
-			continue
-		var a0 := TAU * (k + rng.randf_range(0.03, 0.1)) / flags
-		var a1 := TAU * (k + rng.randf_range(0.9, 0.97)) / flags
-		var near := rng.randf_range(0.95, 1.05)
-		var far := rng.randf_range(1.5, 1.75)
-		var top := rng.randf_range(0.08, 0.14)
-		var tone := vary(swept(pale), 0.14)
-		var ring := []
-		for q in [[a0, near], [a0, far], [(a0 + a1) * 0.5, far + 0.09], [a1, far], [a1, near]]:
-			ring.append(Vector3(cos(q[0]) * q[1], top, sin(q[0]) * q[1]))
-		var mid: Vector3 = (ring[0] + ring[2] + ring[4]) / 3.0
-		for i in range(5):
-			var p: Vector3 = ring[i]
-			var e: Vector3 = ring[(i + 1) % 5]
-			var down := Vector3(0, -0.3, 0)
-			KIT.tri(st, mid, p, e, tone, Vector3.UP)
-			KIT.quad(st, p, e, e + down, p + down, tone, (p + e) * 0.5 - mid)
-	var mesh := st.commit()
-	mesh.surface_set_material(0, d.call("stone_mat"))
-	b.save_res(mesh, "mesh_waypoint_stone")
-	return mesh

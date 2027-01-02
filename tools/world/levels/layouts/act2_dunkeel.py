@@ -161,11 +161,29 @@ PROPS = [
 # Rooms cut in the cliff above the roofs: u, height above the ledge, lit.
 DWELLINGS = [(15.6, 5.6, 1), (33.0, 6.2, 0), (44.4, 5.6, 1), (66.6, 6.6, 1), (84.0, 5.4, 1), (100.4, 5.6, 1)]
 
-# Winter trees on the far bank: kind, u, v.
+# Winter trees on the far bank: kind, u, v. They stand in groups, big over small, and none
+# hides the road: one H metres tall covers 1.41 H of ground up-screen of it (toward lower v).
 TREES = [
-    ("pine", 1.6, 36.5), ("pine", -3.2, 40.5), ("birch", 3.8, 42.6), ("thorn", 6.2, 33.4), ("pine", 5.2, 49.0),
-    ("thorn", 19.4, 33.0), ("birch", 22.4, 37.4), ("pine", 27.6, 36.0), ("pine", 24.8, 44.0), ("thorn", 21.0, 44.6),
-    ("rowan", 31.6, 32.4), ("thorn", -7.0, 32.2), ("birch", -9.4, 37.0), ("pine", 33.0, 41.0),
+    # Left of the road, by the gorge.
+    ("pine", 1.6, 36.5), ("pine_young", 5.15, 31.4), ("pine", -3.2, 40.5),
+    ("pine_young", -0.8, 42.4), ("pine_mid", -6.8, 36.4), ("pine_mid", -7.8, 42.6), ("birch", 3.8, 42.6),
+    ("thorn", 6.2, 33.4), ("thorn", -7.0, 32.2),
+    ("birch", -9.4, 37.0), ("pine", -11.6, 33.8), ("pine", -12.0, 41.0),
+    # Left, toward the camera.
+    ("pine", 5.2, 49.0), ("pine_young", 7.6, 50.6), ("pine_mid", 0.6, 52.4),
+    ("thorn", 7.2, 45.0), ("birch", -5.2, 46.6), ("pine_mid", 7.8, 60.2),
+    ("pine", 3.2, 61.5), ("pine", -2.6, 59.4), ("birch", 5.8, 56.2), ("thorn", 12.6, 59.8),
+    ("pine_young", 10.4, 62.0),
+    # Right of the road, by the gorge.
+    ("thorn", 19.4, 33.0), ("thorn", 18.2, 34.4), ("pine_mid", 22.6, 32.4), ("birch", 22.4, 37.4),
+    ("birch", 20.8, 38.6), ("pine", 27.6, 36.0), ("pine_young", 25.2, 34.4), ("pine_young", 25.4, 38.2),
+    ("pine_mid", 30.4, 34.0), ("rowan", 31.6, 32.4), ("pine", 33.0, 41.0), ("pine", 36.6, 35.2),
+    # Right, toward the camera.
+    ("pine", 24.8, 44.0), ("pine_young", 22.4, 45.4), ("pine_young", 27.2, 46.0), ("pine_mid", 28.8, 42.6),
+    ("thorn", 21.0, 44.6), ("thorn", 20.2, 46.0), ("birch", 29.6, 49.4), ("birch", 31.4, 50.6),
+    ("pine", 33.6, 55.0), ("pine_mid", 30.2, 57.6), ("pine_young", 27.6, 55.4), ("thorn", 25.4, 51.6),
+    ("pine", 37.6, 47.6), ("thorn", 17.8, 38.8), ("pine_young", 19.8, 42.2),
+    ("pine", 29.0, 62.0), ("thorn", 26.0, 60.0),
 ]
 
 # Parapet along the lip: u0, v0, u1, v1, height.

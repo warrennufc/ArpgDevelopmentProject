@@ -6,6 +6,8 @@ extends RefCounted
 ##
 ## Vertex alpha picks the pattern in hold_stone.gdshader. Original work.
 
+## Render layer that the lamps leave out of their shadows: the rock's, in dunkeel_crag.gd.
+const LAMPLESS := 2
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 
 const RUBBLE := Color(0.36, 0.335, 0.335, 1.0)
@@ -104,6 +106,36 @@ func finish(holder: Node, id: String, shape: Shape3D = null, shape_xf := Transfo
 		mesh.surface_set_material(1, d.call("pane_mat"))
 	b.save_res(mesh, "mesh_%s" % id.to_lower())
 	return b.call("_prop_body", holder, id, mesh, xf, shape, shape_xf)
+
+
+## Leaves a finished piece of many stones out of the lamps' shadow pictures, as the rock is
+## (dunkeel_light.gd): only for one that no lamp throws a shadow anyone sees from.
+func _spare_the_lamps(node: Node3D) -> void:
+	(node.get_node("Mesh") as MeshInstance3D).layers = LAMPLESS
+
+
+## Gives a finished piece of many stones a plain shape to throw its shadow: nobody sees a
+## stone's edge in it, and the sun would draw every stone once more. Keep the shape a little
+## inside the stones, or they shade themselves.
+func _shade_with(node: Node3D, shape: SurfaceTool, layer := 1) -> void:
+	(node.get_node("Mesh") as MeshInstance3D).cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+	var mesh := shape.commit()
+	mesh.surface_set_material(0, d.call("stone_mat"))
+	b.save_res(mesh, "mesh_%s_shade" % String(node.name).to_lower())
+	var shade := MeshInstance3D.new()
+	shade.mesh = mesh
+	shade.layers = layer
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	b.add(node, shade, "Shade")
+
+
+func _shade_shape() -> SurfaceTool:
+	var shape := SurfaceTool.new()
+	shape.begin(Mesh.PRIMITIVE_TRIANGLES)
+	shape.set_uv(Vector2.ZERO)
+	return shape
 
 
 ## A rope of ice hanging from `top`: a rounded shoulder, swellings where it ran and froze
