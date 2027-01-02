@@ -367,6 +367,36 @@ func _build_landmark(holder: Node, lm: Dictionary) -> void:
 			super._build_landmark(holder, lm)
 
 
+func _tree_mesh(kind: String, seed_i: int, tall: float) -> Array:
+	## The birches are Slieve Morne's, with twigs to the very top: the mountain's ended in
+	## a sawn pale pole, which shone against the dark over the sinkhole.
+	# Made for a birch too: the trees after it share the dice, and keep their shapes.
+	var plain := super._tree_mesh(kind, seed_i, tall)
+	if kind != "birch":
+		return plain
+	var sk := STONE_KIT.new(b)
+	var look := {
+		"bark": Color(0.6, 0.57, 0.53),
+		"limb": Color(0.36, 0.31, 0.28),
+		"twig": Color(0.2, 0.125, 0.105),
+		"tips": Color(0.33, 0.19, 0.15),
+		"droop": 0.85,
+		"limbs": 13,
+		"from": 0.36,
+		"sprays": 5,
+	}
+	var made: Array = sk.broadleaf(seed_i, tall, Vector3(0.7071, 0, -0.7071), look)
+	var twigs: Material = b.mat("mtn_twigs", Color.WHITE, 0.9)
+	(twigs as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	var name := "mesh_birch_%d" % seed_i
+	var bark: Material = sk.shader_mat("birch_bark", sk.BIRCH_SHADER)
+	var fine: SurfaceTool = made[1]  # its normals were set by hand, so no _finish
+	fine.index()
+	var crown := fine.commit()
+	crown.surface_set_material(0, twigs)
+	return [b.call("_finish", made[0], bark, name), b.call("save_res", crown, name + "_crown")]
+
+
 func _boulder_mesh(k: int) -> Mesh:
 	## Loose stones on the spur: worn limestone, the snow lying on them as it fell and
 	## not cut on like a cap (moor_rock.gdshader).

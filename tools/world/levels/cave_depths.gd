@@ -31,7 +31,14 @@ const WANDER := 1.5
 const DEEP := 3.1
 ## That slope: share of the way back, share of the ledge's height, share of its light.
 ## Close together, for the black sheet under it is not flat and would poke through.
-const TOP := [[0.0, 1.0, 1.0], [0.2, 0.99, 0.84], [0.45, 0.94, 0.52], [0.72, 0.74, 0.2]]
+const TOP := [[0.0, 1.0, 1.0], [0.2, 0.9, 0.84], [0.45, 0.72, 0.5], [0.72, 0.45, 0.2]]
+## Light on the tops, on their broken edge and on the faces under it. The tops stay near
+## the faces: flat and pale beside a path they looked like ground to walk on.
+const ON_TOP := 0.64
+const ON_EDGE := 1.0
+const ON_FACE := 0.44
+## A top's back lies no higher over its edge than this (m), or it stands up as a fang.
+const BACK_RISE := 0.3
 ## No ledge breaks off nearer to a floor than this, nor reaches back nearer than the
 ## second number (m): the floor's own edge stones lie there.
 const NEAREST := 2.6
@@ -56,8 +63,8 @@ const SHORTEST := 3.2
 const SINKS := 2.2
 ## How long the stones of a brink are (m, least and most) and how often each sort comes.
 ## Uneven on purpose: lengths too much alike read as a row of sacks, or as brick.
-const SLAB := Vector2(4.5, 7.5)
-const SLAB_SHARE := 0.16
+const SLAB := Vector2(3.4, 5.2)
+const SLAB_SHARE := 0.12
 const CHIP := Vector2(0.45, 1.0)
 const CHIP_SHARE := 0.34
 const STONE := Vector2(1.3, 3.0)
@@ -68,6 +75,8 @@ const STRAIGHT := 0.4
 const STEP_OUT := 0.6
 const STEPS_OUT := 3
 const LEAST_TALL := 0.14
+## No edge runs on for more than about this without a bite or a bend (m).
+const UNBROKEN := 2.6
 ## How often two stones stand apart by a clean split, and how wide that is (m).
 const SPLIT_SHARE := 0.2
 const SPLIT_WIDE := Vector2(0.14, 0.34)
@@ -75,8 +84,11 @@ const SPLIT_WIDE := Vector2(0.14, 0.34)
 const BITE_SHARE := 0.45
 const BITE_WIDE := Vector2(0.6, 1.5)
 const BITE_DEEP := Vector2(0.35, 0.85)
+## The air over the drop thins out where the black sheet climbs this steeply (m up to 1 m
+## along): drawn on a cliff it hangs there in streaks.
+const AIR_STEEP := Vector2(0.9, 1.9)
 ## How far up the picture a stone is checked for floor behind it (m of plan).
-const LOOKS := 7.0
+const LOOKS := 11.0
 ## How far past a floor's edge the light still lies on the ground (m).
 const SHOWN := 2.5
 
@@ -205,7 +217,7 @@ func _build_ledges(node: Node) -> void:
 		for k in range(-6, 7):
 			var bow := Vector2(k * LAMP_RIB / 6.0, 0.9 - 0.03 * k * k)
 			chain.append(lamp + TO_CAMERA.orthogonal() * bow.x + TO_CAMERA * bow.y)
-		many += _rib(chunks, chain, [0.0, 0.4, LAMP_UP, true])
+		many += _rib(chunks, chain, [0.0, 0.4, LAMP_UP * 1.2, true])
 	for key: Vector2i in chunks:
 		var id := "%d_%d" % [key.x, key.y]
 		var part: MeshInstance3D = d._part(
@@ -289,6 +301,11 @@ func _rib(chunks: Dictionary, chain: PackedVector2Array, ledge: Array) -> int:
 
 func _finish_run(chunks: Dictionary, marks: Array[Dictionary]) -> void:
 	## Draws stones that lie side by side, with the bare side of the first and the last.
+	# A split with no stone on both of its sides would stand there as a thin tooth.
+	while not marks.is_empty() and marks[0]["split"]:
+		marks.pop_front()
+	while not marks.is_empty() and marks[-1]["split"]:
+		marks.pop_back()
 	if marks.is_empty():
 		return
 	marks.push_front(_foot(marks[0]))
@@ -354,24 +371,31 @@ func _bends(chain: PackedVector2Array, along: PackedFloat32Array, at: float, to:
 
 func _corners(long: float, bitten: bool) -> Array[Vector2]:
 	## The corners of a stone's broken edge: metres along it, metres out. Straight breaks
-	## lie between them.
+	## lie between them. A long stone has a bite or a bend every few metres.
 	var out: Array[Vector2] = [Vector2.ZERO]
-	var wide := rng.randf_range(BITE_WIDE.x, BITE_WIDE.y)
-	if bitten and long > wide + 0.8:
-		var from := rng.randf_range(0.3, long - wide - 0.3)
-		var deep := rng.randf_range(BITE_DEEP.x, BITE_DEEP.y)
-		# One side of a bite is steep and the other runs out.
-		var steep := rng.randf_range(0.12, 0.3)
-		if rng.randf() < 0.5:
-			steep = 1.0 - steep
-		out.append(Vector2(from, rng.randf_range(-0.05, 0.1)))
-		out.append(Vector2(from + wide * steep, -deep))
-		out.append(Vector2(from + wide, rng.randf_range(-0.1, 0.05)))
-	elif long > 1.1:
-		var at := long * rng.randf_range(0.25, 0.75)
-		out.append(Vector2(at, rng.randf_range(0.1, 0.3) * (1.0 if rng.randf() < 0.7 else -1.0)))
+	var many := maxi(1, ceili(long / UNBROKEN))
+	var room := long / many
+	for k in range(many):
+		if bitten and room > 1.5 and (k == 0 or rng.randf() < 0.5):
+			_bite(out, room * k, room)
+		elif room > 1.1:
+			var at := room * (k + rng.randf_range(0.25, 0.75))
+			var way := 1.0 if out[-1].y <= 0.0 else -1.0
+			out.append(Vector2(at, rng.randf_range(0.12, 0.34) * way))
 	out.append(Vector2(long, rng.randf_range(-0.15, 0.15)))
 	return out
+
+
+func _bite(out: Array[Vector2], from: float, room: float) -> void:
+	## A piece gone out of `room` metres of an edge: one side steep, the other runs out.
+	var wide := minf(rng.randf_range(BITE_WIDE.x, BITE_WIDE.y), room - 0.7)
+	var at := from + rng.randf_range(0.3, room - wide - 0.3)
+	var steep := rng.randf_range(0.12, 0.3)
+	if rng.randf() < 0.5:
+		steep = 1.0 - steep
+	out.append(Vector2(at, rng.randf_range(-0.05, 0.1)))
+	out.append(Vector2(at + wide * steep, -rng.randf_range(BITE_DEEP.x, BITE_DEEP.y)))
+	out.append(Vector2(at + wide, rng.randf_range(-0.1, 0.05)))
 
 
 func _brink(
@@ -390,6 +414,7 @@ func _brink(
 	all["n"] = n
 	all["on"] = on
 	all["stone"] = from
+	all["split"] = stone["split"]
 	# The ledge a lamp stands on is level and whole (a fourth number), or its stake would
 	# sink in or hang over a gap.
 	var level := ledge.size() > 3
@@ -398,7 +423,7 @@ func _brink(
 	all["worn"] = rng.randf_range(0.04, 0.09)
 	all["slips"] = [rng.randf_range(-0.06, 0.12), rng.randf_range(-0.04, 0.22)]
 	var out := rng.randfn(0.0, float(look["rough"]))
-	var corners := _corners(long, not level and rng.randf() < BITE_SHARE)
+	var corners := _corners(long, not level and (long > UNBROKEN or rng.randf() < BITE_SHARE))
 	if stone["split"]:
 		corners = [Vector2.ZERO, Vector2(long, 0.0)]
 		out = -rng.randf_range(0.7, 1.2)
@@ -473,6 +498,8 @@ func _settle(marks: Array[Dictionary], split: bool) -> bool:
 		for k in range(6):
 			_level(marks)
 			if not marks.any(_hides_floor):
+				if not marks.all(func(m: Dictionary) -> bool: return _lies_low(m, m["deep"])):
+					break
 				if split or float(marks[0]["tall"]) > LEAST_TALL:
 					return step == 0 or marks.all(_stands)
 				break
@@ -519,7 +546,16 @@ func _level(marks: Array[Dictionary]) -> void:
 
 func _clear_behind(mark: Dictionary, deep: float) -> bool:
 	var q: Vector2 = mark["p"] - _way_back(mark) * deep
-	return float(b.lerp_field(b.sd_walk, q.x, q.y)) > BACK_NEAREST
+	return float(b.lerp_field(b.sd_walk, q.x, q.y)) > BACK_NEAREST and _lies_low(mark, deep)
+
+
+func _lies_low(mark: Dictionary, deep: float) -> bool:
+	## Whether the black sheet stays down behind a point of the brink, `deep` metres back.
+	var most := float(mark["ground"]) + float(mark["tall"]) + BACK_RISE
+	for share: float in [0.35, 0.6, 0.85, 1.1]:
+		if _sheet(mark["p"] - _way_back(mark) * deep * share) > most:
+			return false
+	return true
 
 
 func _hides_floor(mark: Dictionary) -> bool:
@@ -599,13 +635,15 @@ func _section(mark: Dictionary, beds: int) -> Array:
 	# Its top follows the black sheet, which falls toward the floor: held level, it would
 	# reach out over the floor's lit edge. Its back runs in under the sheet.
 	var back := _behind(mark, 1.1)
-	var cut := [[d.w3(back.x, back.y, float(top_at.call(back)) - 0.06), d.ROOF_BLACK]]
+	# Never higher than the top before it, or it stands up in a black peak.
+	var under := minf(float(top_at.call(back)) - 0.06, float(mark["tops"][-1]))
+	var cut := [[d.w3(back.x, back.y, under), d.ROOF_BLACK]]
 	for k in range(TOP.size() - 1, 0, -1):
 		var q := _behind(mark, float(TOP[k][0]) * float(mark["shift"]))
-		cut.append([d.w3(q.x, q.y, float(mark["tops"][k])), tone * float(TOP[k][2])])
-	cut.append([spot.call(-worn, tall), tone])
-	cut.append([spot.call(0.0, tall - worn * 0.8), tone * 1.35])
-	var side := tone * 0.5 * float(mark["shade"])
+		cut.append([d.w3(q.x, q.y, float(mark["tops"][k])), tone * float(TOP[k][2]) * ON_TOP])
+	cut.append([spot.call(-worn, tall), tone * ON_TOP])
+	cut.append([spot.call(0.0, tall - worn * 0.8), tone * ON_EDGE])
+	var side := tone * ON_FACE * float(mark["shade"])
 	# The face starts dark at the very edge: a tone that ran over it would look round.
 	cut.append([spot.call(0.0, tall - worn * 0.8), _toward_black(side * 1.3, 1.0)])
 	var depth := tall + 0.35
@@ -650,7 +688,7 @@ func _fallen(chunks: Dictionary, marks: Array[Dictionary]) -> void:
 		var half := Vector3(
 			size, size * rng.randf_range(0.45, 0.8), size * rng.randf_range(0.6, 1.0)
 		)
-		var left := float(marks[k]["left"]) * (0.55 if below else 0.9)
+		var left := float(marks[k]["left"]) * (0.45 if below else ON_TOP)
 		var tone: Color = look["tones"][rng.randi() % 3]
 		_rock(chunks[key], Transform3D(turn, d.w3(p.x, p.y, ground + up)), half, tone, left)
 
@@ -785,8 +823,19 @@ func _shows(q: Vector2i) -> bool:
 
 func _corner(st: SurfaceTool, q: Vector2i) -> void:
 	var i: int = b.idx(q.x, q.y)
-	st.set_uv(Vector2(minf(_off[i], TO), _drop[i] * _in_sight(Vector2(q))))
+	st.set_uv(Vector2(minf(_off[i], TO), _drop[i] * _in_sight(Vector2(q)) * _lies_flat(Vector2(q))))
 	st.add_vertex(d.w3(q.x, q.y, float(top_at.call(Vector2(q))) + 0.05))
+
+
+func _lies_flat(p: Vector2) -> float:
+	## 1 where the black sheet lies flat round a point, 0 on and beside a cliff.
+	var here: float = top_at.call(p)
+	var most := 0.0
+	for k in range(8):
+		var off := Vector2.from_angle(k * TAU / 8.0)
+		var near := float(top_at.call(p + off))
+		most = maxf(most, maxf(absf(near - here), absf(float(top_at.call(p + off * 2.0)) - near)))
+	return 1.0 - smoothstep(AIR_STEEP.x, AIR_STEEP.y, most)
 
 
 func _in_sight(p: Vector2) -> float:
