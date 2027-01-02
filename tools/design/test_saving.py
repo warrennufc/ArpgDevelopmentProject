@@ -151,6 +151,11 @@ class Gaps(unittest.TestCase):
         self.assertAlmostEqual(minutes("boss", 1, "wrack_mother"), 25)
         self.assertEqual(minutes("neutral", 9, "gulls"), 0)
 
+    def test_three_waypoints_have_a_pack_that_would_notice_him(self):
+        """Rule 9 of the spec counts them, by the game's own notice_range."""
+        near = [z["id"] for z in gaps.story() if "town" not in z and gaps.walk(z)[3] < gaps.NOTICE]
+        self.assertEqual(len(near), 3, near)
+
     def test_walk_on_a_made_up_road(self):
         """A straight road 10 m wide with the waypoint 7 m beside its middle: nobody passes it farther off than 12 m."""
         def pack(x, count):

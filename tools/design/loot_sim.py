@@ -40,6 +40,7 @@ CLASSES = {"warrior": ("plate", "two_hand_axe", "strength", "armor"),
            "mage": ("runecloth", "staff", "intellect", "mana_barrier")}
 MAIN = {"plate": "strength", "leather": "agility", "runecloth": "intellect"}
 WEAPON_CLASS = {b["slot"]: b["class"] for b in BASES if "class" in b}
+HYBRIDS_FROM = min(b["drop_level"] for b in BASES if "_" in b.get("material", ""))  # item level of the first ones
 
 # Specs 0005 and 0010: what drops, from data/items/drops.json.
 RARITY = DROPS["rarity"]["weights"]
@@ -120,8 +121,8 @@ class Shop:
             return self.pick_base(slot, item_level), maker
         mine = CLASSES[self.cls][0]
         materials = {b["material"] for b in BASES if "material" in b}
-        led = sorted(m for m in materials if m.startswith(mine + "_")) if item_level >= 11 else []
-        # Hybrids start at item level 11. Before that their share goes to the other two groups by their own weights.
+        led = sorted(m for m in materials if m.startswith(mine + "_")) if item_level >= HYBRIDS_FROM else []
+        # Before the first hybrids their share goes to the other two groups by their own weights.
         others = 0 if for_class else 1 - sum(OWN_MATERIAL)
         roll = rng.random() * (OWN_MATERIAL[0] + others + (OWN_MATERIAL[1] if led else 0))
         if roll < OWN_MATERIAL[0]:
@@ -130,7 +131,7 @@ class Shop:
             material = rng.choice(led)
         else:
             material = rng.choice(sorted(m for m in materials if not m.startswith(mine) and
-                                         (item_level >= 11 or m in MAIN)))
+                                         (item_level >= HYBRIDS_FROM or m in MAIN)))
         keeps = material.startswith(mine) or ASSUMED["any_armour"]
         return self.pick_base((material, slot), item_level), self.cls if keeps else ""
 
@@ -353,6 +354,12 @@ def best_roll(mod_id, level, top_tier=99):
     return (can[-1]["min"] + can[-1]["max"]) / 2 if can else 0
 
 
+def places(mod_id):
+    """On how many things he wears this mod can roll: two rings, and one of everything else."""
+    slots = MODS[mod_id]["slots"]
+    return sum(slot in slots for slot in SLOTS["warrior"]) + 2 * ("ring" in slots)
+
+
 def heals_a_second(hero_class, speed_pct):
     """Basic attacks a second that heal: life on hit heals once for each, twice a second at most (#335)."""
     basic = RULES["basic_attacks"][hero_class]
@@ -364,19 +371,16 @@ REGEN_AVOIDED = (0, 50)  # % of the blows: a hero who stands still, and one who 
 
 
 def regen_set_gain(hero, t, avoided):
-    """% longer he lasts with the best life regen roll on all six places than with none."""
+    """% longer he lasts with the best life regen roll on every place than with none."""
     none = {**t, "life_regen_pct": 0}
-    full = {**t, "life_regen_pct": 6 * best_roll("life_regen_pct", hero.level)}
+    full = {**t, "life_regen_pct": places("life_regen_pct") * best_roll("life_regen_pct", hero.level)}
     return 100 * (hero.lasts(full, avoided / 100) / hero.lasts(none, avoided / 100) - 1)
 
 
-ON_HIT_PLACES = 4  # weapon, gloves and two rings
-
-
 def on_hit_set_gain(hero, t, avoided):
-    """% longer he lasts with the best life on hit roll on all four places than with none."""
+    """% longer he lasts with the best life on hit roll on every place than with none."""
     none = {**t, "life_on_hit_pct": 0}
-    full = {**t, "life_on_hit_pct": ON_HIT_PLACES * best_roll("life_on_hit_pct", hero.level)}
+    full = {**t, "life_on_hit_pct": places("life_on_hit_pct") * best_roll("life_on_hit_pct", hero.level)}
     return 100 * (hero.lasts(full, avoided / 100) / hero.lasts(none, avoided / 100) - 1)
 
 

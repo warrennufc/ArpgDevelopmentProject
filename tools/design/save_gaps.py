@@ -19,6 +19,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "world" / "levels"))
 import zone_plan as plan
+from game_numbers import number
 
 SPEC = ROOT / "docs" / "design" / "specs" / "0011-saving-and-loading.md"
 MARK = ("<!-- gaps:start -->", "<!-- gaps:end -->")
@@ -31,7 +32,7 @@ SAVES_WITHIN = 20
 # Most minutes of fighting between two saves (spec 0011, PROPOSED).
 LONGEST = 12
 # A normal enemy notices the hero from here (data/enemies/chaser.tres).
-NOTICE = float(re.search(r"notice_range = ([\d.]+)", (ROOT / "data" / "enemies" / "chaser.tres").read_text()).group(1))
+NOTICE = number("data/enemies/chaser.tres", "notice_range")
 
 
 def role_shares():
