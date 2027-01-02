@@ -21,6 +21,7 @@
     "unhit_seconds": 4.0
   },
   "defences": {
+    "chaos_counts_from_level": 30,
     "curve_cap_pct": 90.0,
     "armor_k_per_hit": 5.0,
     "dodge_k_per_reference_hit": 6.5,
@@ -44,6 +45,10 @@
     "speed_floor_pct": -50.0,
     "cooldown_recovery_cap_pct": 40.0,
     "basic_hit_cooldown_reduction_seconds": 0.25
+  },
+  "added_damage_share": {
+    "note": "Share of an \"Adds # damage\" roll each kind of item gives (spec 0005). The staff's is ASSUMED. Read by the game and by loot_sim.py.",
+    "two_hand_axe": 1.0, "bow": 0.75, "staff": 0.7, "one_hand_axe": 0.6, "dagger": 0.6, "wand": 0.6, "ring": 0.25, "gloves": 0.25
   },
   "basic_attacks": {
     "note": "Copy of spec 0002 (damage, windup, recovery) and the band 1 weapon ranges in spec 0005, for the balance simulation only. The game reads AttackData.",

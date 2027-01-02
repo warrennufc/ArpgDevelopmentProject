@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
 [ext_resource type="Script" path="res://scripts/camera/isometric_camera.gd" id="4_camera"]
 [ext_resource type="Script" path="res://scripts/ui/debug_hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/ui/game_hud.gd" id="5_game_hud"]
 [ext_resource type="Script" path="res://scripts/world/walk_area.gd" id="9_walk"]
 
 [sub_resource type="Environment" id="Environment_floor"]
@@ -80,6 +81,9 @@ target_path = NodePath("../Player")
 projection = 1
 current = true
 size = 18.0
+
+[node name="GameHud" type="CanvasLayer" parent="."]
+script = ExtResource("5_game_hud")
 
 [node name="DebugHUD" type="CanvasLayer" parent="."]
 script = ExtResource("5_hud")

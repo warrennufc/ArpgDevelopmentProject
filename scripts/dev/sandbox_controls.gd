@@ -1,7 +1,7 @@
 class_name SandboxControls
 extends Node
 ## Prototype keys for trying combat, until there is a class and settings screen
-## (#21): 1, 2 and 3 pick the Warrior's, Ranger's and Mage's dodge, Tab swaps
+## (#21): 1, 2 and 3 pick the Warrior's, Ranger's and Mage's dodge, F5 swaps
 ## the control scheme, 4, 5 and 6 put out one, three or seven chasers, 7 plays
 ## everything in slow motion and 8 brings the camera close, until pressed again.
 
@@ -16,7 +16,7 @@ const SLOW := 0.25
 const CLOSE := 6.0
 const GROUP := &"sandbox_controls"
 const PACKS: Array[int] = [1, 3, 7]
-const HINT := "Test keys: Tab controls, 1 2 3 dodge, 4 5 6 chasers (1, 3 or 7), 7 slow, 8 close"
+const HINT := "Test keys: F5 controls, 1 2 3 dodge, 4 5 6 chasers (1, 3 or 7), 7 slow, 8 close"
 
 ## The camera's own height of view while it is close, else 0.
 var _far := 0.0
@@ -31,7 +31,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var player := get_tree().get_first_node_in_group(&"player") as Player
 	if key == null or player == null or not key.pressed or key.echo:
 		return
-	if key.keycode == KEY_TAB:
+	if key.keycode == KEY_F5:
 		player.release_movement_input()
 		player.control_scheme = (1 - player.control_scheme) as Player.ControlScheme
 	elif key.keycode >= KEY_1 and key.keycode <= KEY_3:

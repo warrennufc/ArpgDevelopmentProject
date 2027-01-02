@@ -52,6 +52,11 @@ var stats := MovementStats.new()
 var dodge := PlayerDodge.new()
 ## Velocity the player is asking for this tick; ZERO for none. The body reads it.
 var wish_velocity := Vector3.ZERO
+## The mouse button went down on the interface (GameHud), so until it goes down again it
+## neither attacks nor walks.
+var mouse_on_interface := false
+## Mob the cursor is on this tick.
+var hovered: Node3D
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
 var _move_target: Vector3
@@ -61,8 +66,6 @@ var _was_moving := false
 var _way_out := Vector3.ZERO
 var _own_velocity := Vector3.ZERO
 
-## Mob the cursor is on this tick.
-var _hovered: Node3D
 var _attack_held := false
 ## The button went down on an enemy, so it won't walk until it is let go.
 var _clicked_enemy := false
@@ -108,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	var cursor: Variant = _cursor_ground_point()
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := IsometricCamera.screen_to_world_direction(input, camera_yaw_degrees)
-	_hovered = _mob_under_cursor()
+	hovered = _mob_under_cursor()
 	var aim := -global_basis.z
 	if cursor != null:
 		aim = _flat_direction((cursor as Vector3) - global_position, aim)
@@ -252,8 +255,8 @@ func _dodge_direction(keys: Vector3, aim: Vector3) -> Vector3:
 
 ## Reads the attack button. True when this tick's click is meant for an enemy.
 func _read_attack(cursor: Variant, aim: Vector3, delta: float) -> bool:
-	var pressed := Input.is_action_just_pressed("attack_primary")
-	var down := Input.is_action_pressed("attack_primary")
+	var pressed := Input.is_action_just_pressed("attack_primary") and not mouse_on_interface
+	var down := Input.is_action_pressed("attack_primary") and not mouse_on_interface
 	if not MeleeAim.is_alive(attack.target):
 		attack.target = null
 	if control_scheme == ControlScheme.WASD_MOUSE_AIM:
@@ -261,7 +264,7 @@ func _read_attack(cursor: Variant, aim: Vector3, delta: float) -> bool:
 		var at: Vector3 = cursor if cursor != null else global_position + aim
 		if pressed or (down and not attack.is_winding_up()):
 			attack.target = MeleeAim.pick(
-				global_position, at, _hovered, attack.data.attack_range, MeleeAim.living(get_tree())
+				global_position, at, hovered, attack.data.attack_range, MeleeAim.living(get_tree())
 			)
 		if pressed or (down and attack.swing.can_start(delta)):
 			attack.swing.press(attack.aim_toward(at))
@@ -273,8 +276,8 @@ func _read_attack(cursor: Variant, aim: Vector3, delta: float) -> bool:
 ## keeps to that enemy until they die or the button comes up.
 func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
 	if pressed:
-		attack.target = _hovered
-		_clicked_enemy = _hovered != null
+		attack.target = hovered
+		_clicked_enemy = hovered != null
 		_click_waits = _clicked_enemy
 	_attack_held = down and attack.target != null
 	if attack.target == null:
@@ -323,7 +326,9 @@ func forget_orders() -> void:
 
 
 func _read_click(cursor: Variant, attacking: bool) -> void:
-	if attacking or cursor == null or not Input.is_action_pressed("move_to_cursor"):
+	if attacking or cursor == null or mouse_on_interface:
+		return
+	if not Input.is_action_pressed("move_to_cursor"):
 		return
 	set_move_target(cursor)
 	if Input.is_action_just_pressed("move_to_cursor"):

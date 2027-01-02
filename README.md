@@ -18,7 +18,8 @@ Milestone 0, groundwork. The prototype has an isometric camera that follows a pl
 
 - *WASD and mouse aim:* WASD or arrow keys move, the hero faces the cursor, left click or hold swings at it. Space dodges the way you move, or to the cursor when standing.
 - *Click to move:* left click or hold on the ground walks there; on an enemy the hero walks into reach and swings. Space dodges to the cursor.
-- *Prototype keys, until there are class and settings screens (#21):* Tab swaps the two schemes; 1, 2 and 3 pick the Warrior's Leap, the Ranger's Dash and the Mage's Blink; 4, 5 and 6 put out one, three or seven chasers.
+- *Windows:* I the hero and his bag, K the skill trees, Tab or M the map, Escape closes ([spec 0013](docs/design/specs/0013-the-interface.md)). The items, level and skill points are samples until enemies drop loot.
+- *Prototype keys, until there are class and settings screens (#21):* F5 swaps the two schemes; 1, 2 and 3 pick the Warrior's Leap, the Ranger's Dash and the Mage's Blink; 4, 5 and 6 put out one, three or seven chasers.
 
 The camera is fixed: no zoom or rotation.
 

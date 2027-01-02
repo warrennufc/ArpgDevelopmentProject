@@ -26,11 +26,16 @@ List every asset that was not created for this project: file path, author, sourc
 | `assets/audio/combat/hero_man_*_*.wav` | Emberfall Audio department; recordings by HaelDB | Cut and shaped by `tools/audio/build_hero_voice.py` from CC0 recordings (offered as CC0 or OGA-BY 3.0; used as CC0): https://opengameart.org/content/male-gruntyelling-sounds | CC0 (sources); mix made for this project |
 | `assets/audio/combat/hero_woman_*_*.wav` | Emberfall Audio department; recordings by Nocturnal_Vanguard (AuraVoice), cicifyre and mikeask | Cut and shaped by `tools/audio/build_hero_voice.py` from CC0 recordings: https://opengameart.org/content/female-hurt-grunts-groans, https://opengameart.org/content/female-exasperated-yell, https://opengameart.org/content/female-rpg-voice-starter-pack, https://opengameart.org/content/breathing-tired | CC0 (sources); mix made for this project |
 | `assets/audio/combat/mob_crab_*_*.wav`, `assets/audio/combat/mob_uisce_*_*.wav`, `assets/audio/combat/mob_oarsman_*_*.wav` | Emberfall Audio department; recordings by rubberduck, bart and Zane Little Music | Mixed and shaped by `tools/audio/build_mobs.py` from CC0 recordings and synthetic layers (the whinny voice is synthesised): https://opengameart.org/content/80-cc0-creature-sfx, https://opengameart.org/content/100-cc0-metal-and-wood-sfx, https://opengameart.org/content/80-cc0-rpg-sfx, https://opengameart.org/content/chain-winch-sounds, https://opengameart.org/content/deep-bone-crackbreak-sfx, https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx, https://opengameart.org/content/40-cc0-water-splash-slime-sfx | CC0 (sources); mix made for this project |
+| `assets/fonts/Metamorphous-Regular.ttf` | James Grieshaber | https://github.com/google/fonts/tree/main/ofl/metamorphous | SIL Open Font License 1.1 (`assets/fonts/Metamorphous-OFL.txt`) |
+| `assets/fonts/Alegreya-Variable.ttf` | Juan Pablo del Peral, Huerta Tipográfica | https://github.com/google/fonts/tree/main/ofl/alegreya | SIL Open Font License 1.1 (`assets/fonts/Alegreya-OFL.txt`) |
 
 ## Made for this project (generated from scripts in this repository)
 
 | Files | Made by |
 | --- | --- |
+| `assets/ui/frames/*.png` | `docs/art/ui/build_frames.py`, original |
+| `assets/ui/items/*.png` (PLACEHOLDER: one picture a kind, #101) | `docs/art/ui/build_items.py` from this project's own models, original |
+| `assets/ui/skills/*.png` | `docs/art/ui/build_skills.py`, original |
 | `assets/models/gear/riveted_coif_*` | `docs/art/blender/gear/build_coif.py` and `mail_paint.py`, original |
 | `assets/models/gear/riveted_hauberk_*` | `docs/art/blender/gear/build_hauberk.py`, `covers.py` and `mail_paint.py`, original |
 | `assets/models/gear/riveted_greaves_*` | `docs/art/blender/gear/build_greaves.py`, `covers.py` and `mail_paint.py`, original |
