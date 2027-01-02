@@ -608,6 +608,14 @@
    "max_seconds": 0.35,
    "instant": false
   },
+  "mob_crab_spot": {
+   "variants": 3,
+   "lufs": -18.0,
+   "bus": "Combat",
+   "max_seconds": 0.4,
+   "instant": true,
+   "volume_spread_db": 1.0
+  },
   "mob_crab_tell": {
    "variants": 3,
    "max_voices": 8,
@@ -677,6 +685,14 @@
    "bus": "World",
    "max_seconds": 0.45,
    "instant": false
+  },
+  "mob_uisce_spot": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "Combat",
+   "max_seconds": 0.65,
+   "instant": true,
+   "volume_spread_db": 1.0
   },
   "mob_uisce_tell": {
    "variants": 3,

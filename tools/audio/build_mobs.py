@@ -526,6 +526,46 @@ def oarsman_crumble(n, rng):
     return soften(mix(*parts), 4.0)
 
 
+# Noticing the hero. Short, and out of the way of the first step 0.3 s later. Each
+# must not be taken for the same creature's tell: few sounds that stop, no rise.
+
+
+def crab_spot(n, rng):
+    """It halts under its hatch, then snaps its claws at you: one, two."""
+    p = rng.uniform(0.9, 1.06)
+    second = pick([0.15, 0.12, 0.18], n)
+    parts = [
+        lay(cut(wood("falling", n, [2, 4, 1])), -5, 0, 220, 3200, p * 0.85, 0.04, 0.045),
+        lay(cut(pick(CLACKS, n)), -4, 0.03, 700, 8000, p * 0.85, 0.012, 0.02),
+        lay(cut(wood("hit", n, [6, 3, 5])), -5, 0.03, 300, 3500, p * 1.2, 0.01, 0.018),
+        lay(cut(pick(CLACKS, n + 1)), 0, second, 700, 8000, p * 0.95, 0.014, 0.024),
+        lay(cut(wood("hit", n, [3, 5, 6])), -1, second, 300, 3500, p * 1.35, 0.01, 0.02),
+        lay(cut(wood("squeak", n, [2, 1])), -14, second + 0.03, 400, 3500, 0.8, 0.05, 0.05, 0.02),
+    ]
+    return soften(mix(*parts), 4.2)
+
+
+def uisce_spot(n, rng):
+    """A horse's alarm snort: one hard breath that flaps the nostrils, wet, and the chain as the head comes up."""
+    length = pick([0.5, 0.42, 0.56], n)
+    t = np.arange(int(length * RATE)) / RATE
+    knots = np.arange(0, length + 0.05, 0.05)
+    uneven = 1 + np.interp(t, knots, rng.normal(0, 0.12, len(knots)))
+    flaps = np.cumsum(np.geomspace(pick([34, 38, 30], n), 19, len(t)) * uneven) / RATE
+    flap = np.clip(np.sin(2 * np.pi * flaps), 0, 1) ** 0.7
+    air = rng.standard_normal(len(t))
+    nose = sum(g * band(air, f / 1.3, f * 1.3) for f, g in ((420, 1.5), (1050, 1.0), (2300, 0.55)))
+    nose *= 0.18 + flap * np.clip(t / 0.05, 0.4, 1)
+    nose = np.tanh(nose / nose.std())  # no single flap may stand out over the breath
+    parts = [
+        lay(shape(nose, [(0, -3), (0.04, 0), (0.16, -3), (length, -26)]), 0, 0, hold=1.0, rise=0.004),
+        lay(cut(f"creature_cough_{pick([1, 2, 1], n):02d}"), -13, 0, 200, 3500, 0.62 + 0.05 * n, 0.05, 0.05, 0.003),
+        lay(gurgle(rng, 0.3, 0), -12, 0.06, hold=0.2),
+        lay(chain(rng, 0.25, 5, 0, 1.0), -9, 0.1, hold=0.3),
+    ]
+    return soften(mix(*parts), 3.8)
+
+
 MAKERS = {
     "mob_crab_step_hard": lambda n, r: crab_step(False, n, r),
     "mob_crab_step_soft": lambda n, r: crab_step(True, n, r),
@@ -554,6 +594,8 @@ MAKERS = {
     "mob_oarsman_death": oarsman_death,
     "mob_oarsman_fall": oarsman_fall,
     "mob_oarsman_crumble": oarsman_crumble,
+    "mob_crab_spot": crab_spot,
+    "mob_uisce_spot": uisce_spot,
 }
 
 

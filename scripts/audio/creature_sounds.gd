@@ -4,9 +4,10 @@ extends MobSounds
 ## voice; it plays each event on the creature's own signals, so every sound sits on
 ## the step, blow or fall it belongs to at any speed.
 ##
-## Events: step_hard, step_soft, gear (what the body carries, with each front
-## foot), tell_<move> or else tell (the wind-up of an attack), blow, hurt, flinch, stagger, death,
-## fall, and any other marker the creature reports.
+## Events: spot (the [CreatureMob] it belongs to notices the hero), step_hard,
+## step_soft, gear (what the body carries, with each front foot), tell_<move> or else
+## tell (the wind-up of an attack), blow, hurt, flinch, stagger, death, fall, and any
+## other marker the creature reports.
 
 const REACTIONS := {
 	HitRules.Reaction.NONE: &"hurt",
@@ -34,11 +35,20 @@ func _ready() -> void:
 	_creature.attack_cancelled.connect(func(_move: KeyedMove) -> void: _cut_tell())
 	_creature.contact.connect(_on_contact)
 	_creature.reacted.connect(_on_reacted)
-	_creature.marker_reached.connect(func(marker: StringName) -> void: _play(marker, _body()))
+	_creature.marker_reached.connect(_on_marker_reached)
+	var mob := _creature.get_parent() as CreatureMob
+	if mob != null:
+		mob.brain.state_changed.connect(func(_to: ChaserBrain.State) -> void: _heed(mob.brain))
 
 
 func _process(delta: float) -> void:
 	_since_blow += delta
+
+
+## Starts the notice on the first tick of its notice_time (spec 0007, "Weight").
+func _heed(brain: ChaserBrain) -> void:
+	if brain.is_noticing():
+		_start_tell(&"spot", _body(), SPOT_GAP)
 
 
 func _on_foot(leg: int, at: Vector3) -> void:
@@ -65,7 +75,15 @@ func _on_contact(move_name: StringName, at: Vector3) -> void:
 	_play(&"fall" if move_name == &"death" else &"blow", at)
 
 
+func _on_marker_reached(marker: StringName) -> void:
+	if marker == &"death":
+		_cut_tell()
+	_play(marker, _body())
+
+
 func _on_reacted(reaction: HitRules.Reaction, _from: Vector3) -> void:
+	if reaction == HitRules.Reaction.STAGGER:
+		_cut_tell()
 	_play_struck(REACTIONS[reaction], _body())
 
 

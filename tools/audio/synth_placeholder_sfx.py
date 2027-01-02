@@ -34,7 +34,7 @@ LOUDNESS_LUFS = {
     "dummy_hit": -15.0, "chaser_spot": -17.0, "chaser_windup": -15.0,
     "chaser_hit": -15.0, "chaser_death": -17.0,
     "ui_click": -22.0, "ui_hover": -26.0,
-    "hero_grunt": -18.0, "hero_pain": -17.0, "hero_breath": -24.0,
+    "hero_grunt": -18.0, "hero_pain": -17.0,
 }  # fmt: skip
 # Soft saturation (tanh drive) on the body of short transients, after a clean
 # ATTACK_CLEAN_S attack: thickens the body so a hit reaches its loudness
@@ -181,10 +181,6 @@ def make(key, rng):
         return voice(rng, 0.22, r(110, 130), UH, 0.3, 14)
     if key == "hero_pain":
         return voice(rng, 0.35, r(150, 170), AH, 0.4, 8)
-    if key == "hero_breath":
-        t = t_axis(0.7)
-        n = biquad(rng.standard_normal(len(t)), "bp", r(1000, 1300), 1.5)
-        return n * np.sin(np.pi * t / 0.7) ** 2
     raise KeyError(key)
 
 
@@ -194,7 +190,7 @@ KEYS = [
     "dodge_leap", "dodge_dash", "dodge_blink",
     "dummy_hit", "chaser_spot", "chaser_windup", "chaser_hit", "chaser_death",
     "ui_click", "ui_hover",
-    "hero_grunt", "hero_pain", "hero_breath",
+    "hero_grunt", "hero_pain",
 ]  # fmt: skip
 
 
