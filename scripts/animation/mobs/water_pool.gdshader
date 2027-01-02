@@ -3,8 +3,8 @@ shader_type spatial;
 // that thins out as it grows calm.
 render_mode cull_back, shadows_disabled;
 
-uniform vec3 deep : source_color = vec3(0.03, 0.085, 0.095);
-uniform vec3 shallow : source_color = vec3(0.12, 0.19, 0.19);
+uniform vec3 deep : source_color = vec3(0.07, 0.15, 0.165);
+uniform vec3 shallow : source_color = vec3(0.19, 0.29, 0.29);
 uniform vec3 foam : source_color = vec3(0.62, 0.71, 0.69);
 instance uniform float spread = 1.0;
 instance uniform float calm = 1.0;
@@ -22,6 +22,12 @@ float noise(vec2 x) {
 		mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 
+void vertex() {
+	// A little toward the eye, so that ripples of the sand do not comb through. The camera sees
+	// in parallel, so this moves nothing on the picture.
+	VERTEX += normalize((inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 1.0, 0.0)).xyz) * 0.05;
+}
+
 void fragment() {
 	vec2 at = (UV - 0.5) * 2.5;
 	float wander = noise(at * 2.6 + 7.0) * 0.34 + noise(at * 7.0 + 3.0) * 0.12 - 0.23;
@@ -30,7 +36,7 @@ void fragment() {
 	float rim = smoothstep(0.02, 0.045, inside) * (1.0 - smoothstep(0.06, 0.15, inside));
 	float drift = smoothstep(0.62, 0.75, noise(at * 4.0 + 11.0)) * step(0.1, inside);
 	float white = max(rim, drift * 0.7) * smoothstep(0.35, 0.65, froth);
-	white *= mix(1.0, 0.45, calm);
+	white *= mix(1.0, 0.75, calm);
 	ALBEDO = mix(mix(shallow, deep, smoothstep(0.0, 0.3, inside)), foam, white);
 	ALPHA = smoothstep(0.0, 0.04, inside) * mix(0.88, 0.95, white);
 	ROUGHNESS = mix(0.12, 0.8, white);

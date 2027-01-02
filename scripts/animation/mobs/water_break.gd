@@ -25,6 +25,8 @@ var _pool: MeshInstance3D
 var _sheet: MeshInstance3D
 var _starts := PackedVector3Array()
 var _throws := PackedVector3Array()
+## Where the ground lies under each strand of kelp when it lands.
+var _beds := PackedFloat32Array()
 var _time: float = -1.0
 
 
@@ -43,15 +45,13 @@ func _ready() -> void:
 		_drops.multimesh.set_instance_color(i, FOAM_COLOR if i % 3 == 0 else DROP_COLOR)
 	for i in KELP:
 		_kelp.multimesh.set_instance_color(i, KELP_COLORS[i % KELP_COLORS.size()])
-	var flat := PlaneMesh.new()
-	flat.size = POOL_SIZE * 2.5
-	_pool = _make_part(flat, preload("res://scripts/animation/mobs/water_pool.gdshader"))
-	_pool.position.y = 0.012
+	_pool = _make_part(PlaneMesh.new(), preload("res://scripts/animation/mobs/water_pool.gdshader"))
 	_sheet = _make_part(_sheet_mesh(), preload("res://scripts/animation/mobs/water_sheet.gdshader"))
 
 
-## Bursts out of a body lying along two ends.
-func burst(from: Vector3, to: Vector3, ground_height: float) -> void:
+## Bursts out of a body lying along two ends. ground gives the height of the
+## ground under a point, for pool and kelp to lie on; without it, it is flat.
+func burst(from: Vector3, to: Vector3, ground_height: float, ground := Callable()) -> void:
 	_time = 0.0
 	global_position = Vector3((from.x + to.x) * 0.5, ground_height, (from.z + to.z) * 0.5)
 	var along := (to - from) * 0.5
@@ -60,10 +60,12 @@ func burst(from: Vector3, to: Vector3, ground_height: float) -> void:
 	var turn := atan2(-along.z, along.x)
 	_pool.rotation.y = turn
 	_sheet.rotation.y = turn
+	_pool.mesh = _pool_mesh(ground)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
 	_starts.clear()
 	_throws.clear()
+	_beds.clear()
 	for i in DROPS + KELP:
 		var out := Vector3.RIGHT.rotated(Vector3.UP, dice.randf() * TAU)
 		var spot := along * dice.randf_range(-1.1, 1.1) + out * dice.randf_range(0.0, 0.3)
@@ -73,6 +75,8 @@ func burst(from: Vector3, to: Vector3, ground_height: float) -> void:
 		out *= dice.randf_range(0.4, 2.1) * fast
 		out.y = dice.randf_range(1.2, 4.2) * fast
 		_throws.append(out)
+		if i >= DROPS:
+			_beds.append(_bed_of(spot, out, ground))
 	visible = true
 	advance(0.0)
 
@@ -117,14 +121,46 @@ func _drop_place(i: int) -> Transform3D:
 func _kelp_place(i: int) -> Transform3D:
 	var n := DROPS + i
 	# Time this strand hits the ground, then it lies there.
-	var up := _throws[n].y
-	var lands := (up + sqrt(up * up + 22.0 * _starts[n].y)) / 11.0
+	var lands := _lands(_starts[n], _throws[n])
 	var t := minf(_time, lands)
 	var at := _starts[n] + _throws[n] * t
-	at.y = maxf(at.y - 5.5 * t * t, 0.02 + 0.004 * (i % 6))
+	at.y = maxf(at.y - 5.5 * t * t, 0.0) + _beds[i] * t / lands + 0.03 + 0.004 * (i % 6)
 	var air := 1.0 - t / lands
 	var turn := Basis(Vector3.UP, i * 2.4) * Basis(Vector3.RIGHT, air * (2.0 + i % 3))
 	return Transform3D(turn.scaled_local(Vector3.ONE * (0.8 + 0.09 * (i % 7))), at)
+
+
+static func _lands(start: Vector3, throw: Vector3) -> float:
+	return (throw.y + sqrt(throw.y * throw.y + 22.0 * start.y)) / 11.0
+
+
+func _bed_of(start: Vector3, throw: Vector3, ground: Callable) -> float:
+	var at := start + throw * _lands(start, throw)
+	return _ground_under(Vector3(at.x, 0.0, at.z), ground)
+
+
+## Height of the ground under a place in this node, from the node up.
+func _ground_under(at: Vector3, ground: Callable) -> float:
+	if not ground.is_valid():
+		return 0.0
+	# A pool does not climb steps and rocks.
+	return clampf(ground.call(global_position + at) - global_position.y, -0.3, 0.3)
+
+
+## The sheet of water on the ground, laid over its rise and fall.
+func _pool_mesh(ground: Callable) -> ArrayMesh:
+	var flat := PlaneMesh.new()
+	flat.size = POOL_SIZE * 2.5
+	flat.subdivide_width = 13
+	flat.subdivide_depth = 9
+	var arrays := flat.get_mesh_arrays()
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	for i in points.size():
+		points[i].y = 0.02 + _ground_under(_pool.basis * points[i], ground)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var made := ArrayMesh.new()
+	made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return made
 
 
 func _make_many(mesh: Mesh, count: int, rough: float) -> MultiMeshInstance3D:

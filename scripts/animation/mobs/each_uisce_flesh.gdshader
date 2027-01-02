@@ -10,11 +10,13 @@ uniform sampler2D mr_tex : filter_linear_mipmap;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap;
 uniform float normal_strength = 0.9;
 uniform float normal_far = 0.5;
-uniform float value_lift = 0.78;
+uniform float value_lift = 0.72;
 uniform float saturation = 1.1;
 uniform float wet_gloss = 0.42;
 
 uniform float fade : hint_range(0.0, 1.0) = 0.0;
+// Height of the ground under the head, in the body's frame: the iron drops to it as the hide goes.
+uniform float iron_floor = 0.0;
 uniform vec3 water : source_color = vec3(0.10, 0.25, 0.27);
 uniform vec3 deep : source_color = vec3(0.03, 0.09, 0.11);
 uniform vec3 foam : source_color = vec3(0.72, 0.82, 0.8);
@@ -26,8 +28,10 @@ uniform float brush_scale = 9.0;
 uniform float brush_strength = 0.18;
 uniform vec3 sky_fill : source_color = vec3(0.42, 0.5, 0.72);
 uniform vec3 ground_fill : source_color = vec3(0.36, 0.28, 0.22);
-uniform float fill_strength = 0.45;
+uniform float fill_strength = 1.25;
 uniform float top_light = 0.2;
+// Cold light along the upper outline, whatever lights the zone: it parts him from dark water.
+uniform float edge_light = 0.16;
 uniform vec3 rim_color : source_color = vec3(0.62, 0.78, 1.0);
 uniform float rim_strength = 0.6;
 
@@ -55,12 +59,32 @@ float noise(vec3 x) {
 		f.z);
 }
 
+const float IRON_HALF = 0.016; // half the thickness that iron on the ground keeps
+const vec3 IRON_FALLS = vec3(-0.90, 0.0, -0.436); // which way the empty bridle topples
+
+// The head melts out of the bridle: it topples like a thing let go, each part in its own moment,
+// and lies as an open tangle. At the end only the links' own thickness stands off the ground.
+void drop_iron(inout vec3 at, inout vec3 normal) {
+	float late = 0.25 * noise(at * 4.0 + 20.0);
+	float t = clamp((fade - 0.2 - late) / 0.55, 0.0, 1.0);
+	float turn = t * t * 1.5708;
+	float high = at.y - iron_floor;
+	normal = normalize(normal + IRON_FALLS * normal.y * sin(turn)
+		- vec3(0.0, dot(normal, IRON_FALLS) * sin(turn) + normal.y * (1.0 - cos(turn)), 0.0));
+	float lie = IRON_HALF * (1.0 + 0.5 * noise(at * 9.0 + 20.0) + normal.y);
+	at += IRON_FALLS * max(high, 0.0) * sin(turn) * 0.8;
+	at.y = iron_floor + high * cos(turn) + lie * t * t;
+}
+
 void vertex() {
 	place = VERTEX;
 	if (fade > 0.0) {
-		// Melting flesh sags before it goes.
-		float flesh = textureLod(mr_tex, UV, 0.0).r;
-		VERTEX.y -= flesh * fade * fade * 0.25 * noise(VERTEX * 5.0 + 20.0);
+		if (textureLod(mr_tex, UV, 0.0).r < 0.5) {
+			drop_iron(VERTEX, NORMAL);
+		} else {
+			// Melting flesh sags before it goes.
+			VERTEX.y -= fade * fade * 0.25 * noise(VERTEX * 5.0 + 20.0);
+		}
 	}
 }
 
@@ -102,8 +126,11 @@ void fragment() {
 	vec3 fill = mix(ground_fill, sky_fill, wn.y * 0.5 + 0.5);
 	EMISSION = ALBEDO * fill * fill_strength * (1.0 + v_brush * 0.5);
 	EMISSION += ALBEDO * top_light * smoothstep(-0.2, 0.9, wn.y);
+	float outline = smoothstep(0.45, 0.85, 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0));
+	EMISSION += rim_color * outline * smoothstep(-0.3, 0.6, wn.y) * edge_light * mr.r;
 	float sky = smoothstep(0.15, 0.55, wn.y) - smoothstep(0.75, 0.95, wn.y) * 0.5;
-	EMISSION += c * v_metal * sky * vec3(0.55, 0.65, 0.85) * 0.5;
+	// Iron on the ground all faces the sky: it stays dull rust instead of turning pale.
+	EMISSION += c * v_metal * sky * vec3(0.55, 0.65, 0.85) * 0.5 * (1.0 - 0.8 * fade);
 }
 
 void light() {

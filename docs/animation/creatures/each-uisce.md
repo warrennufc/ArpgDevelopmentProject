@@ -49,7 +49,7 @@ An elite: it shows **nothing** for a hit below its threshold, light or heavy. Wh
 
 ## Death
 
-Folklore breaks into its element. Fore legs fold, it rolls onto its side and hits the ground at 0.88 s. At 1.15 s the hide turns to seawater from the inside, bursts, and leaves a pool, kelp and the iron chain. Still at 3.4 s. Jets of water leap from under the body for 0.6 s, drops and kelp fly out of it, and the pool keeps a thinning rim of foam (`water_break.gd`, `water_sheet.gdshader`, `water_pool.gdshader`).
+Folklore breaks into its element. Fore legs fold, it rolls onto its side and hits the ground at 0.88 s. At 1.15 s the hide turns to seawater from the inside, bursts, and leaves a pool, kelp and the iron chain. Still at 3.4 s. Jets of water leap from under the body for 0.6 s, drops and kelp fly out of it, the empty bridle and chain topple into a tangle on the ground (`drop_iron` in `each_uisce_flesh.gdshader`), and the pool keeps a thinning rim of foam and follows the ground (`water_break.gd`, `water_sheet.gdshader`, `water_pool.gdshader`).
 
 ## The model
 
