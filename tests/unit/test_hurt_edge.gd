@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 ## bad it was and never strobes, and only a big hit bleeds and moves the camera. And
 ## his own flash on an enemy never hides the attack that is coming.
 
+const FREE_CLOCK := true
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const HORSE := "res://scenes/world/mobs/each_uisce_mob.tscn"
 const FROM := Vector3(2, 0, 0)

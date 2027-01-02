@@ -3,10 +3,17 @@ extends RefCounted
 ## Each process takes the next file nobody has claimed, so a slow file holds up only the
 ## process that runs it, and no list of times has to be kept up to date.
 
-## Tests that walk whole levels or play in real time. They go first: a slow file started
-## last would leave the other processes with nothing to do.
+## Tests that walk whole levels, play in real time or work out thousands of fights.
+## They go first: a slow file started last would leave the other processes with nothing to do.
 const SLOW_PREFIXES: Array[String] = [
-	"test_zone_", "test_act", "test_player_", "test_dodge_", "test_attack_"
+	"test_zone_",
+	"test_act",
+	"test_player_",
+	"test_dodge_",
+	"test_attack_",
+	"test_hero_",
+	"test_fundamentals",
+	"test_locomotion_",
 ]
 ## A test file with this line runs in a Godot started with --fixed-fps, whose clock does not
 ## wait for the real one: a fight of 10 s is over as soon as the machine has worked it out.

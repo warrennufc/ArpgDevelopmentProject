@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## ClothRig finds the cloth chains the art pipeline adds and puts colliders on
 ## the legs and trunk so cloth hangs over the body (QA review on PR 20).
 
+const FREE_CLOCK := true
 const SHIELDMAIDEN := "res://assets/models/shieldmaiden/shieldmaiden.glb"
 const BODY_COLLIDER_BONES := [
 	"Hips", "Spine", "Chest", "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"

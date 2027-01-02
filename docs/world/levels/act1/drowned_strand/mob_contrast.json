@@ -3,187 +3,188 @@
   "built_sha256": "8024cd8261725a48719e094354f124d0723757fec5b8ae4df0ee8c11c9045224",
   "packs": {
     "p01_wreck_debris": {
-      "colour": 37.4,
-      "ground": 49.7,
-      "mobs": 14.8,
-      "shown": 0.99,
-      "step": 34.8
+      "colour": 27.6,
+      "ground": 33.9,
+      "mobs": 8.7,
+      "shown": 0.97,
+      "step": 25.2
     },
     "p02_tideline_crabs": {
-      "colour": 37.7,
-      "ground": 48.7,
-      "mobs": 13.6,
-      "shown": 0.99,
-      "step": 35.1
+      "colour": 15.9,
+      "ground": 17.4,
+      "mobs": 2.7,
+      "shown": 0.94,
+      "step": 14.8
     },
     "p03_strand_north": {
-      "colour": 38.6,
-      "ground": 47.5,
-      "mobs": 11.4,
-      "shown": 0.99,
-      "step": 36.1
+      "colour": 26.8,
+      "ground": 31.2,
+      "mobs": 6.4,
+      "shown": 0.98,
+      "step": 24.8
     },
     "p04_slack_way": {
-      "colour": 34.5,
-      "ground": 42.4,
-      "mobs": 10.8,
-      "shown": 0.75,
-      "step": 31.6
+      "colour": 24.4,
+      "ground": 27.9,
+      "mobs": 5.5,
+      "shown": 0.74,
+      "step": 22.3
     },
     "p05_weir_seal": {
-      "colour": 36.8,
-      "ground": 44.4,
-      "mobs": 10.9,
-      "shown": 0.89,
-      "step": 33.5
+      "colour": 16.9,
+      "ground": 17.4,
+      "mobs": 2.0,
+      "shown": 0.82,
+      "step": 15.4
     },
     "p06_past_the_weir": {
-      "colour": 45.3,
-      "ground": 53.3,
-      "mobs": 10.8,
+      "colour": 24.7,
+      "ground": 28.0,
+      "mobs": 5.5,
       "shown": 0.91,
-      "step": 42.5
+      "step": 22.5
     },
     "p07_dune_hollow": {
-      "colour": 47.0,
-      "ground": 54.6,
-      "mobs": 10.4,
-      "shown": 0.99,
-      "step": 44.3
+      "colour": 25.6,
+      "ground": 29.0,
+      "mobs": 5.0,
+      "shown": 0.97,
+      "step": 24.0
     },
     "p08_hulk_track": {
-      "colour": 46.8,
-      "ground": 54.0,
-      "mobs": 10.0,
+      "colour": 24.8,
+      "ground": 26.1,
+      "mobs": 2.7,
       "shown": 0.99,
-      "step": 44.0
+      "step": 23.4
     },
     "p09_hulk_lee": {
-      "colour": 42.6,
-      "ground": 50.3,
-      "mobs": 10.2,
+      "colour": 23.9,
+      "ground": 27.0,
+      "mobs": 4.7,
       "shown": 0.98,
-      "step": 40.1
+      "step": 22.3
     },
     "p10_barnacle_hulk": {
-      "colour": 43.6,
-      "ground": 50.8,
-      "mobs": 10.0,
-      "shown": 0.99,
-      "step": 40.8
+      "colour": 24.3,
+      "ground": 25.4,
+      "mobs": 2.5,
+      "shown": 0.98,
+      "step": 22.9
     },
     "p11_hulk_octopus": {
-      "colour": 43.2,
-      "ground": 50.9,
-      "mobs": 10.5,
-      "shown": 0.98,
-      "step": 40.4
+      "colour": 21.4,
+      "ground": 22.3,
+      "mobs": 2.3,
+      "shown": 0.91,
+      "step": 20.0
     },
     "p12_wreck_way_crabs": {
-      "colour": 40.5,
-      "ground": 47.3,
-      "mobs": 9.8,
+      "colour": 26.0,
+      "ground": 27.8,
+      "mobs": 3.0,
       "shown": 1.0,
-      "step": 37.5
+      "step": 24.8
     },
     "p13_dune_crest": {
-      "colour": 38.4,
-      "ground": 45.7,
-      "mobs": 10.7,
+      "colour": 23.5,
+      "ground": 26.6,
+      "mobs": 5.1,
       "shown": 0.99,
-      "step": 35.0
+      "step": 21.4
     },
     "p14_tower_gulls": {
-      "colour": 36.6,
-      "ground": 40.2,
-      "mobs": 10.8,
-      "shown": 0.98,
-      "step": 29.4
+      "colour": 26.8,
+      "ground": 26.3,
+      "mobs": 6.0,
+      "shown": 0.96,
+      "step": 20.3
     },
     "p15_mast_seal": {
-      "colour": 34.7,
-      "ground": 42.7,
-      "mobs": 11.2,
-      "shown": 0.94,
-      "step": 31.5
+      "colour": 14.5,
+      "ground": 14.4,
+      "mobs": 1.9,
+      "shown": 0.83,
+      "step": 12.6
     },
     "p16_machair_west": {
-      "colour": 38.0,
-      "ground": 45.9,
-      "mobs": 11.3,
-      "shown": 0.94,
-      "step": 34.6
+      "colour": 25.9,
+      "ground": 28.2,
+      "mobs": 5.5,
+      "shown": 0.87,
+      "step": 22.7
     },
     "p17_merrow_sandbar": {
-      "colour": 37.0,
-      "ground": 43.4,
-      "mobs": 11.2,
-      "shown": 0.99,
-      "step": 32.2
+      "colour": 21.2,
+      "ground": 23.4,
+      "mobs": 4.5,
+      "shown": 0.77,
+      "step": 18.8
     },
     "p18_booley_lane": {
-      "colour": 35.0,
-      "ground": 43.4,
-      "mobs": 12.4,
-      "shown": 0.99,
-      "step": 30.9
+      "colour": 16.4,
+      "ground": 17.9,
+      "mobs": 2.7,
+      "shown": 0.87,
+      "step": 15.1
     },
     "p19_machair_east": {
-      "colour": 35.4,
-      "ground": 43.6,
-      "mobs": 12.5,
-      "shown": 0.99,
-      "step": 31.2
+      "colour": 21.3,
+      "ground": 24.4,
+      "mobs": 5.5,
+      "shown": 0.92,
+      "step": 18.9
     },
     "p20_wrack_herald": {
-      "colour": 36.6,
-      "ground": 44.7,
-      "mobs": 13.1,
-      "shown": 0.98,
-      "step": 31.6
+      "colour": 26.6,
+      "ground": 29.2,
+      "mobs": 7.3,
+      "shown": 0.97,
+      "step": 22.0
     },
     "p21_storm_wall": {
-      "colour": 38.8,
-      "ground": 47.6,
-      "mobs": 11.5,
-      "shown": 1.0,
-      "step": 36.0
+      "colour": 28.2,
+      "ground": 32.1,
+      "mobs": 6.5,
+      "shown": 0.99,
+      "step": 25.6
     },
     "p22_cliff_foot": {
-      "colour": 28.4,
-      "ground": 34.8,
-      "mobs": 9.8,
-      "shown": 0.99,
-      "step": 25.0
+      "colour": 19.7,
+      "ground": 22.5,
+      "mobs": 5.5,
+      "shown": 0.97,
+      "step": 17.0
     },
     "p23_cliff_bend": {
-      "colour": 41.0,
-      "ground": 48.9,
-      "mobs": 10.0,
+      "colour": 30.1,
+      "ground": 33.5,
+      "mobs": 5.7,
       "shown": 1.0,
-      "step": 38.9
+      "step": 27.8
     },
     "p24_cliff_ledge": {
-      "colour": 39.5,
-      "ground": 46.8,
-      "mobs": 9.7,
-      "shown": 0.99,
-      "step": 37.1
+      "colour": 28.2,
+      "ground": 31.4,
+      "mobs": 5.5,
+      "shown": 0.97,
+      "step": 25.9
     },
     "p25_cliff_turn": {
-      "colour": 33.5,
-      "ground": 41.2,
-      "mobs": 9.8,
-      "shown": 1.0,
-      "step": 31.4
+      "colour": 22.3,
+      "ground": 25.7,
+      "mobs": 5.0,
+      "shown": 0.98,
+      "step": 20.7
     },
     "p26_clifftop": {
-      "colour": 34.7,
-      "ground": 41.7,
-      "mobs": 10.8,
-      "shown": 0.98,
-      "step": 30.9
+      "colour": 24.8,
+      "ground": 27.3,
+      "mobs": 5.9,
+      "shown": 0.97,
+      "step": 21.4
     }
   },
+  "picture_sha256": "285f79df9c1a9274f7c93116c34959b9b2105960107244fb2a339d707785ab45",
   "zone": "res://scenes/zones/act1/drowned_strand.tscn"
 }

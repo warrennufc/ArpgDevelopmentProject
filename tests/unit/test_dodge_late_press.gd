@@ -3,6 +3,7 @@ extends "res://tests/test_case.gd"
 ## out?" of specs 0006 and 0007, for every mob, way and dodge at 60 and 120 ticks
 ## a second.
 
+const FREE_CLOCK := true
 const DODGES := {
 	&"leap": preload("res://data/dodges/warrior_leap.tres"),
 	&"dash": preload("res://data/dodges/ranger_dash.tres"),

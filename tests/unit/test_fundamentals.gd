@@ -338,6 +338,20 @@ func test_moving_hero_avoids_blows_and_attacks_less() -> void:
 	assert_almost_eq(Sim.pack_fight(t, mover, 8, "1", 1, true)["life_left_pct"], 100.0)
 
 
+## A pack fight is worked out once for each question (#310): the kept answer must be the
+## worked-out one, and a changed number in the data must be a new question.
+func test_a_kept_pack_fight_is_never_an_old_answer() -> void:
+	var hero := Sim.build_hero(t, "warrior", 8)
+	var kept := Sim.pack_fight(t, hero, 8, "1", 1, true)
+	assert_eq(Sim.pack_fight(t, hero, 8, "1", 1, true), kept)
+	assert_eq(Sim._pack_fight(t, hero, 8, "1", 1, true), kept, "worked out again")
+	var weak := hero.duplicate()
+	weak["life"] = hero["life"] * 0.5
+	assert_true(Sim.pack_fight(t, weak, 8, "1", 1, true) != kept, "another hero")
+	t["mobs"]["roles"]["chaser"]["attack_interval"] *= 2.0
+	assert_true(Sim.pack_fight(t, hero, 8, "1", 1, true) != kept, "other data")
+
+
 ## Life on hit heals once per attack that hits, however many enemies it hits (#335).
 func test_life_on_hit_heals_once_per_attack() -> void:
 	var rng := RandomNumberGenerator.new()

@@ -2,6 +2,7 @@ extends "res://tests/test_case.gd"
 ## The melee chaser's numbers and rules 2, 3, 4 and 8 of spec 0007 (#12): the
 ## real player and the real chaser at 60 and 120 ticks a second.
 
+const FREE_CLOCK := true
 const Formulas := preload("res://scripts/combat/combat_math.gd")
 const DATA := preload("res://data/enemies/chaser.tres")
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
