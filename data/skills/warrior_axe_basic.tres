@@ -5,8 +5,8 @@
 [resource]
 script = ExtResource("1")
 id = &"warrior_axe_basic"
-windup = 0.4
-recovery = 0.45
+windup = 0.25
+recovery = 0.6
 damage = 18.0
 shape = 0
 attack_range = 2.5
