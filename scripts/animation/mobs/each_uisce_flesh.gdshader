@@ -10,7 +10,7 @@ uniform sampler2D mr_tex : filter_linear_mipmap;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap;
 uniform float normal_strength = 0.9;
 uniform float normal_far = 0.5;
-uniform float value_lift = 0.9;
+uniform float value_lift = 0.78;
 uniform float saturation = 1.1;
 uniform float wet_gloss = 0.42;
 
@@ -26,8 +26,8 @@ uniform float brush_scale = 9.0;
 uniform float brush_strength = 0.18;
 uniform vec3 sky_fill : source_color = vec3(0.42, 0.5, 0.72);
 uniform vec3 ground_fill : source_color = vec3(0.36, 0.28, 0.22);
-uniform float fill_strength = 0.32;
-uniform float top_light = 0.12;
+uniform float fill_strength = 0.45;
+uniform float top_light = 0.2;
 uniform vec3 rim_color : source_color = vec3(0.62, 0.78, 1.0);
 uniform float rim_strength = 0.6;
 

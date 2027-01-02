@@ -9,9 +9,9 @@ extends RefCounted
 
 ## Bones carry the mesh well outside its rest box.
 const CULL_MARGIN := 2.0
-
-## Painted materials by imported material, so every crab shares one.
-static var _paints := {}
+## Where an imported material keeps its painted version, so every crab shares one
+## and it goes when the model does.
+const PAINTED := &"painted"
 
 
 ## Hangs every mesh of model on skeleton, which must stand at rest. Returns the
@@ -70,13 +70,13 @@ static func paint(source: Material, tune := {}) -> Material:
 	var src := source as BaseMaterial3D
 	if src == null or not PainterlyLook.should_restyle(src):
 		return source
-	if not _paints.has(src):
+	if not src.has_meta(PAINTED):
 		var look := PainterlyLook.restyle(src)
 		var own: Dictionary = tune.get(src.resource_name, {})
 		for key: String in own:
 			look.set_shader_parameter(key, own[key])
-		_paints[src] = look
-	return _paints[src]
+		src.set_meta(PAINTED, look)
+	return src.get_meta(PAINTED)
 
 
 ## Triangles in a set of parts from dress().

@@ -1,7 +1,7 @@
 class_name EachUisce
 extends ProceduralCreature
 ## Each-uisce, Act 1 elite chaser: the water-horse, bridled with a ship's
-## anchor chain. The body is a PLACEHOLDER blockout; the motion is the point.
+## anchor chain. EachUisceBody hangs the modelled body on the bones made here.
 
 const CHAIN_LINKS := 9
 const LINK := 0.13
@@ -77,18 +77,6 @@ func _revive() -> void:
 	eyes.visible = true
 	_flesh.set_shader_parameter(&"fade", 0.0)
 	_water.clear()
-
-
-## The bones that belong to a leg, for the body builder.
-func leg_bone(leg: int) -> int:
-	return _first_bones[leg]
-
-
-func dress(mesh: ArrayMesh, extra := false) -> MeshInstance3D:
-	if extra:
-		return _dress_extra(mesh)
-	_dress(mesh)
-	return body_mesh
 
 
 func _pose_parts(delta: float) -> void:

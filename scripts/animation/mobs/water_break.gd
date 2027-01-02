@@ -1,20 +1,28 @@
 class_name WaterBreak
 extends Node3D
-## PLACEHOLDER effect: a folklore body bursting into seawater and kelp.
+## A folklore body bursting into seawater: a torn sheet of water leaps up round
+## it and falls, drops and kelp fly out, and a dark pool with a rim of foam stays.
 ##
 ## Everything is a plain function of time since the burst, so it looks the
-## same at any frame rate and comes to a dead stop. Art and VFX replace it.
+## same at any frame rate and comes to a dead stop.
 
 const DROPS := 260
 const KELP := 26
-const DROP_COLOR := Color(0.14, 0.27, 0.29)
-const KELP_COLOR := Color(0.2, 0.23, 0.09)
-const POOL_COLOR := Color(0.1, 0.2, 0.21, 0.8)
+const DROP_COLOR := Color(0.10, 0.19, 0.20)
+const FOAM_COLOR := Color(0.62, 0.71, 0.69)
+const KELP_COLORS: Array[Color] = [
+	Color(0.17, 0.18, 0.08), Color(0.12, 0.15, 0.07), Color(0.21, 0.18, 0.10)
+]
+## Half length and half width of the pool, before its edge wanders.
+const POOL_SIZE := Vector2(1.55, 1.2)
+## Seconds the leaping sheet lasts.
+const SHEET_TIME := 0.62
 const STILL_AFTER := 1.6
 
 var _drops: MultiMeshInstance3D
 var _kelp: MultiMeshInstance3D
 var _pool: MeshInstance3D
+var _sheet: MeshInstance3D
 var _starts := PackedVector3Array()
 var _throws := PackedVector3Array()
 var _time: float = -1.0
@@ -29,16 +37,17 @@ func _ready() -> void:
 	drop.height = 0.06
 	drop.radial_segments = 6
 	drop.rings = 3
-	_drops = _make_many(drop, DROPS, DROP_COLOR, 0.15)
-	_kelp = _make_many(_kelp_mesh(), KELP, KELP_COLOR, 0.4)
-	_pool = MeshInstance3D.new()
-	_pool.mesh = _pool_mesh()
-	var wet := StandardMaterial3D.new()
-	wet.albedo_color = POOL_COLOR
-	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wet.roughness = 0.08
-	_pool.material_override = wet
-	add_child(_pool)
+	_drops = _make_many(drop, DROPS, 0.15)
+	_kelp = _make_many(_kelp_mesh(), KELP, 0.4)
+	for i in DROPS:
+		_drops.multimesh.set_instance_color(i, FOAM_COLOR if i % 3 == 0 else DROP_COLOR)
+	for i in KELP:
+		_kelp.multimesh.set_instance_color(i, KELP_COLORS[i % KELP_COLORS.size()])
+	var flat := PlaneMesh.new()
+	flat.size = POOL_SIZE * 2.5
+	_pool = _make_part(flat, preload("res://scripts/animation/mobs/water_pool.gdshader"))
+	_pool.position.y = 0.012
+	_sheet = _make_part(_sheet_mesh(), preload("res://scripts/animation/mobs/water_sheet.gdshader"))
 
 
 ## Bursts out of a body lying along two ends.
@@ -47,6 +56,10 @@ func burst(from: Vector3, to: Vector3, ground_height: float) -> void:
 	global_position = Vector3((from.x + to.x) * 0.5, ground_height, (from.z + to.z) * 0.5)
 	var along := (to - from) * 0.5
 	along.y = 0.0
+	# The pool and the sheet lie along the body.
+	var turn := atan2(-along.z, along.x)
+	_pool.rotation.y = turn
+	_sheet.rotation.y = turn
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 7
 	_starts.clear()
@@ -82,8 +95,10 @@ func advance(delta: float) -> void:
 		_drops.multimesh.set_instance_transform(i, _drop_place(i))
 	for i in KELP:
 		_kelp.multimesh.set_instance_transform(i, _kelp_place(i))
-	var spread := 1.0 - exp(-_time * 4.0)
-	_pool.scale = Vector3(0.35 + spread * 0.95, 1.0, 0.35 + spread * 0.95)
+	_pool.set_instance_shader_parameter(&"spread", 1.0 - exp(-_time * 4.0))
+	_pool.set_instance_shader_parameter(&"calm", _time / STILL_AFTER)
+	_sheet.visible = _time < SHEET_TIME
+	_sheet.set_instance_shader_parameter(&"age", _time / SHEET_TIME)
 
 
 func _drop_place(i: int) -> Transform3D:
@@ -93,8 +108,10 @@ func _drop_place(i: int) -> Transform3D:
 		return Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.ZERO)
 	var run := _throws[i] + Vector3.DOWN * (11.0 * _time)
 	var size := 0.5 + 1.3 * pow(fposmod(i * 0.618, 1.0), 2.0)
+	if i % 3 == 0:
+		size *= 0.55
 	var look := ProceduralCreature.aim(Vector3.ZERO, run, Vector3(0.31, 0.2, 0.9)).basis
-	return Transform3D(look * Basis.from_scale(Vector3(size, size * 1.5, size)), at)
+	return Transform3D(look * Basis.from_scale(Vector3(size * 0.8, size * 1.8, size * 0.8)), at)
 
 
 func _kelp_place(i: int) -> Transform3D:
@@ -110,14 +127,16 @@ func _kelp_place(i: int) -> Transform3D:
 	return Transform3D(turn.scaled_local(Vector3.ONE * (0.8 + 0.09 * (i % 7))), at)
 
 
-func _make_many(mesh: Mesh, count: int, color: Color, rough: float) -> MultiMeshInstance3D:
+func _make_many(mesh: Mesh, count: int, rough: float) -> MultiMeshInstance3D:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
 	many.mesh = mesh
 	many.instance_count = count
 	many.custom_aabb = AABB(Vector3(-5, -1, -5), Vector3(10, 5, 10))
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = color
+	skin.vertex_color_use_as_albedo = true
+	skin.vertex_color_is_srgb = true
 	skin.roughness = rough
 	skin.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var node := MultiMeshInstance3D.new()
@@ -141,17 +160,33 @@ static func _kelp_mesh() -> ArrayMesh:
 	return tool.commit()
 
 
-## A lobed puddle rather than a perfect disc.
-static func _pool_mesh() -> ArrayMesh:
+func _make_part(mesh: Mesh, shader: Shader) -> MeshInstance3D:
+	var skin := ShaderMaterial.new()
+	skin.shader = shader
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = skin
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.extra_cull_margin = 1.0
+	add_child(node)
+	return node
+
+
+## A ring standing round the body: u runs round it, v from the ground to the lip.
+static func _sheet_mesh() -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	for i in 48:
-		for k: int in [-1, i, i + 1]:
-			if k < 0:
-				tool.add_vertex(Vector3(0.0, 0.012, 0.0))
-				continue
-			var a := TAU * k / 48.0
-			var r := 1.35 + 0.16 * sin(a * 3.0 + 0.6) + 0.1 * sin(a * 5.0) + 0.05 * sin(a * 11.0)
-			tool.add_vertex(Vector3(cos(a) * r, 0.012, sin(a) * r * 0.85))
+	var around := 64
+	var up := 4
+	for i in around + 1:
+		for k in up + 1:
+			var a := TAU * i / around
+			tool.set_uv(Vector2(float(i) / around, float(k) / up))
+			tool.set_normal(Vector3(cos(a), 0.3, sin(a)).normalized())
+			tool.add_vertex(Vector3(cos(a), float(k) / up, sin(a)))
+	for i in around:
+		for k in up:
+			var at := i * (up + 1) + k
+			for corner: int in [0, up + 1, 1, 1, up + 1, up + 2]:
+				tool.add_index(at + corner)
 	return tool.commit()

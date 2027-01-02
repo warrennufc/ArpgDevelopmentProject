@@ -13,7 +13,7 @@ def rgb(text):
 
 
 DEEP, HIDE, SHEEN = rgb("0d1212"), rgb("1b2321"), rgb("46514a")
-SALT, CRUST, BONE, STAIN = rgb("69726a"), rgb("a0a394"), rgb("a9a894"), rgb("252b1c")
+SALT, CRUST, BONE, STAIN = rgb("69726a"), rgb("a0a394"), rgb("918f7c"), rgb("252b1c")
 HORN, MOUTH, GUM = rgb("24241f"), rgb("120a0d"), rgb("3c2226")
 KELP = [rgb("3d3f22"), rgb("2f3620"), rgb("4a452a"), rgb("2a331e")]
 IRON, RUST, WORN = rgb("23262a"), rgb("43342b"), rgb("6a6e70")
@@ -81,8 +81,6 @@ def relief(p, noise):
     crust = salt(p, noise)
     up = 0.0012 * noise(p, 45) * crust + 0.0022 * step(0.2, 0.7, noise(p, 52)) * crust
     up = up + 0.0016 * crust
-    folds = np.abs(noise(p, 16, (1, 0.45, 1)))
-    up = up - 0.0012 * step(0.16, 0.0, folds) * (1 - crust) * (p[:, 1] > 0.5)
     hoof = step(0.085, 0.075, p[:, 1])
     return up * (1 - hoof) + hoof * 0.0007 * np.sin(p[:, 1] * 620 + 2 * noise(p, 20))
 
@@ -128,6 +126,7 @@ def hide(field, p, n):
     color = mix(color, pale, crust * 0.88)
     bone = bare_bone(p, noise)
     color = mix(color, mix(np.tile(SALT, (len(p), 1)), BONE, step(-0.4, 0.5, bulge + 0.5 * brush)) * shade[:, None], bone * 0.92)
+    color = mix(color, STAIN * 1.3, bone * step(0.1, 0.75, noise(p, 12, (1, 2.2, 1)) + 0.5 * (1 - ao)) * 0.55)
     rough = 0.34 + 0.1 * brush + 0.5 * np.maximum(crust, bone)
 
     s, h = face_coords(p)

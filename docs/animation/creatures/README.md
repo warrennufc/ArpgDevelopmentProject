@@ -5,7 +5,7 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 | Sheet | Role | Legs | Status |
 | --- | --- | --- | --- |
 | [Shellback Crab](shellback-crab.md) | Bruiser | 8 + 2 claws | Motion first pass, body PLACEHOLDER |
-| [Each-uisce](each-uisce.md) | Elite chaser | 4 | Motion first pass, body PLACEHOLDER |
+| [Each-uisce](each-uisce.md) | Elite chaser | 4 | Motion first pass, modelled body |
 
 ## How it works
 
