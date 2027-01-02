@@ -5,6 +5,7 @@ extends "res://tools/world/levels/coast_light.gd"
 ## burns in the abbey. Every lamp stands at something the player can see. Original
 ## work.
 
+const PYRE_FIRE := preload("res://tools/world/levels/kilfarrow_fire.gd")
 const HORN := Color(1.0, 0.57, 0.24)
 const THORN := Color(0.52, 0.3, 1.0)
 
@@ -79,7 +80,7 @@ func _source(kind: String, at: Vector3, i: int) -> void:
 	var id := "%s_%02d" % [kind, i]
 	match kind:
 		"pyre":
-			_big_fire(id, at, Vector2(2.6, 3.0), 4.2, 17.0, "the dead burning on the pyre")
+			PYRE_FIRE.burn(self, id, at)
 		"cook_fire":
 			_big_fire(id, at, Vector2(1.0, 1.15), 2.8, 9.5, "the refugees' cooking fire")
 		"gate_cresset":

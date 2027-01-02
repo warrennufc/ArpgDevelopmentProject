@@ -5,6 +5,8 @@ extends "res://tools/world/levels/kilfarrow_buildings.gd"
 ## "kilfarrow" object is one [kind, x, y, yaw, size] entry. Original work.
 
 const HOSPICE_YARD := preload("res://tools/world/levels/hospice_yard.gd")
+const KENNEL := preload("res://tools/world/levels/kilfarrow_kennel.gd")
+const PYRE := preload("res://tools/world/levels/kilfarrow_fire.gd")
 const LINEN := Color(0.46, 0.43, 0.36, 0.0)
 const DYES := [
 	Color(0.115, 0.17, 0.3, 0.0),
@@ -116,25 +118,7 @@ func _p_chevaux(long: float) -> void:
 
 func _p_pyre() -> void:
 	## The dead are burnt outside the wall each dusk; this one is well alight.
-	for k in range(26):
-		var ang := TAU * k / 26.0 * 3.0 + rng.randf() * 0.3
-		var r := rng.randf_range(0.9, 1.7)
-		var p := on_ground(cos(ang) * r, sin(ang) * r, 0.05)
-		var q := on_ground(-cos(ang) * 0.25, -sin(ang) * 0.25, rng.randf_range(0.8, 1.7))
-		KIT.beam(st, p, q, rng.randf_range(0.1, 0.2), CHAR if k % 3 else OAK)
-	for k in range(5):
-		var z := -0.7 + k * 0.35
-		KIT.beam(st, on_ground(-1.6, z, 0.32), on_ground(1.6, z, 0.36), 0.2, CHAR * 1.4)
-	for k in range(42):
-		var p := on_ground(
-			rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(0.1, 0.5)
-		)
-		KIT.rock(glow(), p, Vector3(0.16, 0.09, 0.13), COAL * rng.randf_range(0.5, 1.1), rng)
-	for k in range(20):
-		var ang := rng.randf() * TAU
-		var p := on_ground(cos(ang) * 2.0, sin(ang) * 2.0, 0.04)
-		KIT.rock(st, p, Vector3(0.16, 0.08, 0.13), CHAR, rng)
-	source("pyre", on_ground(0, 0, 0.35))
+	PYRE.stack(self)
 
 
 func _p_gibbet() -> void:
@@ -651,52 +635,7 @@ func _p_cold_brazier() -> void:
 
 
 func _p_gutter() -> void:
-	## The street's kennel: two loose rows of setts, tipped inward, winding down to a
-	## barred drain in the town wall. The rain between them is the ground's own
-	## (dress_kilfarrow._gathers), so it mirrors the lamps like any puddle.
-	var here := Vector2(xf.origin.x, -xf.origin.z)
-	var line := Curve2D.new()
-	for p in b.z["kilfarrow"]["gutter"]:
-		line.add_point(Vector2(p[0] - here.x, here.y - p[1]))
-	for i in range(1, line.point_count - 1):
-		var lean := (line.get_point_position(i + 1) - line.get_point_position(i - 1)) * 0.17
-		line.set_point_in(i, -lean)
-		line.set_point_out(i, lean)
-	var long := line.get_baked_length()
-	for side: float in [-1.0, 1.0]:
-		var at := 0.0
-		while at < long - 0.3:
-			var size := Vector3(rng.randf_range(0.2, 0.52), 0.12, rng.randf_range(0.17, 0.29))
-			var mid := at + size.x * 0.5
-			at += size.x + 0.012
-			if rng.randf() < 0.07:
-				continue
-			var c := line.sample_baked(mid)
-			var along := (
-				(line.sample_baked(mid + 0.15) - line.sample_baked(mid - 0.15)).normalized()
-			)
-			var out := Vector2(-along.y, along.x) * side
-			c += out * (0.36 + rng.randf_range(-0.035, 0.035))
-			var ahead := c + along * 0.3
-			var fall := ground(ahead.x, ahead.y) - ground(c.x, c.y)
-			var t := Transform3D(
-				(
-					Basis(Vector3.UP, -along.angle() + rng.randf_range(-0.07, 0.07))
-					* Basis(Vector3.BACK, atan2(fall, 0.3))
-					* Basis(Vector3.RIGHT, side * -0.17 + rng.randf_range(-0.05, 0.05))
-				),
-				on_ground(c.x, c.y, -0.024 + rng.randf_range(-0.022, 0.018))
-			)
-			_sett(t, size, vary(dim(DRESSED, 0.56), 0.34))
-	# Where it leaves: a barred mouth under two stones in the foot of the wall.
-	var mouth := line.sample_baked(long)
-	var t := Transform3D(Basis(), on_ground(mouth.x, mouth.y, 0.0))
-	box(t, Vector3(0, 0.18, -0.12), Vector3(0.62, 0.42, 0.1), NIGHT)
-	for x: float in [-0.44, 0.44]:
-		box(t, Vector3(x, 0.2, 0), Vector3(0.3, 0.5, 0.34), vary(DRESSED, 0.15))
-	box(t, Vector3(0, 0.5, 0), Vector3(1.3, 0.24, 0.36), vary(DRESSED, 0.1))
-	for k in range(4):
-		box(t, Vector3(-0.21 + k * 0.14, 0.2, 0.05), Vector3(0.035, 0.42, 0.035), IRON)
+	KENNEL.new(self).build(b.z["kilfarrow"])
 
 
 func _p_flags(long: float) -> void:

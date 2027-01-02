@@ -13,6 +13,8 @@ const YARD := preload("res://tools/world/levels/kilfarrow_yard.gd")
 const LIGHT := preload("res://tools/world/levels/kilfarrow_light.gd")
 const WEATHER := preload("res://tools/world/levels/coast_weather.gd")
 const MIRROR := preload("res://assets/shaders/world/town_mirror.gdshader")
+const WAYSTONE := preload("res://tools/world/levels/kilfarrow_waystone.gd")
+const KENNEL_RUN := preload("res://tools/world/levels/kilfarrow_kennel.gd")
 const FOLK := preload("res://tools/world/levels/kilfarrow_folk.gd")
 
 ## How far the worn way sheds the rain: the ground and its mirror must agree.
@@ -97,11 +99,17 @@ func _gathers(at: Vector2) -> float:
 		# Longer down the screen than across it: a lamp's image is a tall one.
 		var along := Vector2((off.x + off.y) * 1.2, (off.x - off.y) * 0.85) * 0.7071
 		out = maxf(out, 1.0 - smoothstep(0.45, 1.0, along.length() / float(q[2])))
+	# The kennel's water comes and goes along its run (kilfarrow_kennel.gd).
 	var run: Array = b.z["kilfarrow"].get("gutter", [])
+	var past := 0.0
 	for i in range(run.size() - 1):
 		var from := Vector2(run[i][0], run[i][1])
-		var near: Vector2 = b.seg_closest(at, from, Vector2(run[i + 1][0], run[i + 1][1]))
-		out = maxf(out, 0.85 * (1.0 - smoothstep(0.3, 0.8, near.x)))
+		var to := Vector2(run[i + 1][0], run[i + 1][1])
+		var near: Vector2 = b.seg_closest(at, from, to)
+		var long := from.distance_to(to)
+		var stands := KENNEL_RUN.within(past + near.y * long, b.z["kilfarrow"]["gutter_water"])
+		out = maxf(out, 0.85 * stands * (1.0 - smoothstep(0.3, 0.8, near.x)))
+		past += long
 	return out
 
 
@@ -264,6 +272,21 @@ func build(builder: Object) -> void:
 	_plant_ivy(foliage)
 	FOLK.new(b).build(b.add(b.zroot, Node3D.new(), "Folk"))
 	b.call("_build_waypoint_stone", props)
+
+
+func waypoint_mesh() -> Mesh:
+	## The town's own stone. The abbey keeps the holed pillar of the wood.
+	if not b.z.has("kilfarrow"):
+		return super()
+	return b.save_res(
+		WAYSTONE.new().mesh(stone_mat(false), glass_mat(false)), "mesh_waypoint_stone"
+	)
+
+
+func _seat_waypoint_ember() -> void:
+	super()
+	if b.z.has("kilfarrow"):
+		b.zroot.get_node("Props/WaypointStone/Ember").position = WAYSTONE.EMBER_AT
 
 
 func build_atmosphere(builder: Object, holder: Node) -> void:

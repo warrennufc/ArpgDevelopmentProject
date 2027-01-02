@@ -84,7 +84,7 @@ FOLK = [
     # another "mantle", or a bench they sit on ("on_settle", its top "seat_top").
     ("f01_kern", 4.2, -14.4, 0, -24, "stand", "gate_watch", "road_kern"),
     ("f02_gate_watch", -3.4, 6.0, 2, 3, "stand", "gate_watch", "gate_guard"),
-    ("f03_pyre_keeper", 8.1, -23.6, 10.8, -23.2, "stand", "pyre_keeper", "pyre_keeper"),
+    ("f03_pyre_keeper", 7.9, -24.7, 10.8, -23.2, "stand", "pyre_keeper", "pyre_keeper"),
     ("f04_carter", 3.4, 9.4, 1, 4, "stand", "carter", "turf_carrier"),
     ("f05_wife", -4.4, 17.6, 1, 15, "stand", "townsfolk", "sweeper"),
     ("f06_mourner", 6.8, 15.0, 7.6, 13.2, "kneel", "mourner", "widow"),
@@ -261,6 +261,12 @@ WORN = [
 
 # The street's gutter, from the market down to the drain in the town wall.
 GUTTER = [[3.3, 25.4], [2.3, 20.4], [2.95, 15.4], [2.3, 10.4], [3.0, 6.0], [4.95, 1.25]]
+# Along it, in metres from the market end: where carts have crossed till nothing of it is
+# left, where water stands in it, and what bridges it (before the physic bench and the
+# burnt house).
+GUTTER_GONE = [[-1.0, 1.2], [5.3, 7.3], [18.6, 19.9]]
+GUTTER_WATER = [[2.4, 4.0], [9.6, 12.2], [14.9, 16.6], [21.2, 24.6]]
+GUTTER_BRIDGES = [[8.6, "planks"], [13.6, "slab"]]
 
 # Where rain stands: [x, y, reach]. Each lies where it has something to show, down the
 # screen (+x, -y) from a lamp, a lit window or the abbess's gate, by 1.41 m of ground for
@@ -363,6 +369,9 @@ z = {
         "walls": [at(a, b) + at(c, d) + [h] for a, b, c, d, h in YARD_WALLS],
         "props": [[k] + at(x, y) + [yaw, size] for k, x, y, yaw, size, _ in PROPS],
         "gutter": [at(*q) for q in GUTTER],
+        "gutter_gone": GUTTER_GONE,
+        "gutter_water": GUTTER_WATER,
+        "gutter_bridges": GUTTER_BRIDGES,
         "puddles": [at(q[0], q[1]) + q[2:] for q in PUDDLES],
         "dry": [at(q[0], q[1]) + q[2:] for q in DRY],
         "worn": [[at(q[0], q[1]) + q[2:] for q in chain] for chain in WORN],
