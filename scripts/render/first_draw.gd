@@ -11,7 +11,7 @@ extends CanvasLayer
 ##
 ## Input goes on working under the cover. Without a screen it does nothing at all.
 
-## Everything was drawn and the cover is off.
+## Everything was drawn and the cover is off, or there is no screen to draw on.
 signal finished
 
 ## Over the whole game, and under the test menu (100).
@@ -79,6 +79,7 @@ static func mobs_named(roster: String) -> Array[PackedScene]:
 	for mob in roster.split("+", false):
 		for path in MOB_PATHS:
 			if ResourceLoader.exists(path % mob):
+				# security-ok: gd-dynamic-load fixed res:// folders, names from our own zone scenes
 				scenes.append(load(path % mob))
 				break
 	return scenes
@@ -90,8 +91,18 @@ func _ready() -> void:
 	set_process(false)
 	if can_draw():
 		begin()
-	elif _in_play:
-		queue_free()
+	else:
+		_skip.call_deferred()
+
+
+## Whoever frees it in the middle of its work gets rid of the stage and the cover too.
+## The scene may be closing, when nothing can be taken out of it at once.
+func _exit_tree() -> void:
+	set_process(false)
+	if is_instance_valid(_stage):
+		_stage.queue_free()
+	if is_instance_valid(_cover):
+		_cover.queue_free()
 
 
 ## Lays the cover and draws everything once. Happens by itself where there is a screen.
@@ -105,6 +116,16 @@ func begin() -> void:
 		_cover.set_anchors_preset(Control.PRESET_FULL_RECT)
 		add_child(_cover)
 	set_process(true)
+
+
+## Nothing to draw: says so once whoever made it had the time to listen.
+func _skip() -> void:
+	# A test may have begun it by hand meanwhile.
+	if is_processing():
+		return
+	finished.emit()
+	if _in_play:
+		queue_free()
 
 
 ## By the first call the whole scene stands; each look is drawn before the next call.

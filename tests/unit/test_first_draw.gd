@@ -163,6 +163,94 @@ func test_without_a_screen_it_does_nothing() -> void:
 	assert_false(is_instance_valid(once), "nor for armour")
 
 
+func test_without_a_screen_nobody_waits_for_it_forever() -> void:
+	stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 60)
+	var told := [0, 0]
+	var first := FirstDraw.new()
+	stage.add_child(first)
+	first.finished.connect(func() -> void: told[0] += 1)
+	var once := FirstDraw.warm_gear(load(HAUBERK), stage.player)
+	once.finished.connect(func() -> void: told[1] += 1)
+	for i in 4:
+		await tree.process_frame
+	assert_eq(told, [1, 1], "the scene's own and the one for armour both say so, once")
+
+
+func test_a_stage_goes_with_the_one_who_set_it() -> void:
+	stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 60)
+	await stage.settle()
+	var nodes := stage.find_children("*", "", true, false).size()
+	var first := FirstDraw.new()
+	first.also = [load(CRAB)]
+	stage.add_child(first)
+	first.begin()
+	first._process(0.0)
+	assert_eq(stage.find_children("*", "FirstDrawStage", true, false).size(), 1, "it stands")
+	first.free()
+	for i in 2:
+		await tree.process_frame
+	assert_eq(stage.find_children("*", "FirstDrawStage", true, false).size(), 0, "no frozen crab")
+	assert_eq(stage.find_children("*", "", true, false).size(), nodes, "everything is gone")
+
+
+func test_a_ring_on_the_hero_is_drawn_as_it_will_be_laid() -> void:
+	stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 60)
+	await stage.settle()
+	# As the ring of a Leap's landing: a warning ring with a paint of its own.
+	var ring := AttackRing.new()
+	var paint := ShaderMaterial.new()
+	paint.shader = Shader.new()
+	paint.shader.code = "shader_type spatial;"
+	ring.material_override = paint
+	stage.player.add_child(ring)
+	var drawn := FirstDrawStage.new()
+	stage.add_child(drawn)
+	drawn.add_effects(stage.player)
+	drawn.fight()
+	var pictures := drawn.find_children("*", "MeshInstance3D", true, false).filter(
+		func(part: MeshInstance3D) -> bool: return part.material_override == paint
+	)
+	assert_eq(pictures.size(), 1, "with the very paint he will see")
+	assert_false(ring.visible, "his own stays hidden")
+	assert_eq(ring.mesh.get_surface_count(), 0, "and empty")
+	assert_true(paint in drawn.paints(), "the paint is held on to")
+	ring.warn(stage.player.global_position, stage.player.global_position, 1.8, 1.0)
+	if not pictures.is_empty():
+		assert_true(pictures[0].is_visible_in_tree(), "it shows")
+		assert_eq(_build(pictures[0].mesh), _build(ring.mesh), "the same kind of mesh")
+
+
+## What of a mesh decides the pipeline: how its corners are joined and what each holds.
+static func _build(mesh: Mesh) -> Array:
+	if not mesh is ArrayMesh:
+		return [mesh.get_class()]
+	var parts := mesh.surface_get_arrays(0)
+	var held := range(Mesh.ARRAY_MAX).filter(func(i: int) -> bool: return parts[i] != null)
+	return [mesh.surface_get_primitive_type(0), held]
+
+
+func test_a_voice_may_have_parts_of_its_own() -> void:
+	var body := Node3D.new()
+	var voice := MobSounds.new()
+	var inner := MobSounds.new()
+	body.add_child(voice)
+	voice.add_child(Node3D.new())
+	voice.add_child(inner)
+	inner.add_child(Node3D.new())
+	for part: Node in body.find_children("*", "", true, false):
+		part.owner = body
+	var scene := PackedScene.new()
+	assert_eq(scene.pack(body), OK)
+	body.free()
+	var drawn := FirstDrawStage.new()
+	tree.root.add_child(drawn)
+	var mob := drawn.add_mob(scene)
+	assert_not_null(mob, "it came on the stage")
+	if mob != null:
+		assert_eq(mob.get_child_count(), 0, "without its voices")
+	drawn.free()
+
+
 func test_it_shows_nobody_and_leaves_nothing() -> void:
 	stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 60)
 	await stage.settle()

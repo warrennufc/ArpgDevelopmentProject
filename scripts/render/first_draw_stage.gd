@@ -23,10 +23,12 @@ func _init() -> void:
 ## Puts an enemy on the stage that only looks like one.
 func add_mob(scene: PackedScene) -> Node3D:
 	var mob := scene.instantiate() as Node3D
+	var voices := mob.find_children("*", "MobSounds", true, false)
+	# From the inmost out: one goes with all it holds.
+	voices.reverse()
+	for voice: Node in voices:
+		voice.free()
 	for part: Node in [mob] + mob.find_children("*", "", true, false):
-		if part is MobSounds:
-			part.free()
-			continue
 		part.process_mode = Node.PROCESS_MODE_INHERIT
 		for group in part.get_groups():
 			part.remove_from_group(group)
@@ -60,7 +62,7 @@ func let_die() -> void:
 
 
 ## Puts a copy of every effect that hangs on the hero on the stage: sprays, numbers,
-## breath. The hero's own stay as they are.
+## breath. The hero's own stay as they are. Rings on the ground are laid by [method fight].
 func add_effects(hero: Node3D) -> void:
 	var done := {}
 	for part: GeometryInstance3D in hero.find_children("*", "GeometryInstance3D", true, false):
@@ -161,6 +163,9 @@ static func _picture_of(part: GeometryInstance3D) -> GeometryInstance3D:
 	elif part is MultiMeshInstance3D and (part as MultiMeshInstance3D).multimesh != null:
 		var many := (part as MultiMeshInstance3D).multimesh
 		picture = _many(many.mesh, many.use_colors, many.use_custom_data)
+	elif part is AttackRing:
+		# It has no mesh until it warns, and then another kind than a streak.
+		picture = AttackRing.new()
 	else:
 		picture = MeshInstance3D.new()
 		var mesh := _mesh_of(part)
