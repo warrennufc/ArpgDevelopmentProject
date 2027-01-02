@@ -1,4 +1,4 @@
-"""The one definition of each hand, wrist and bone-roll measure (issue #130). No Blender.
+"""The one definition of each limb joint, hand and bone-roll measure (issue #130). No Blender.
 
 Every tool that measures a wrist, a bone's roll or a palm calls this file, so two tools can never give
 two verdicts on one clip. Places are three numbers and turns are 3x3 matrices, in any one right-handed
@@ -22,6 +22,24 @@ middle of the four knuckles, PALM_BACK toward the wrist and PALM_DEPTH out along
 Palm gap (surface_gap): from there to the nearest point of an item's surface, never to a vertex.
 Palm centre (palm_centre): the middle of the line from the wrist to the middle knuckle, inside the
 flesh. It says where a hand is (the boxes in hold_spec.json, centimetres along a haft), not how well it grips.
+
+Knee and elbow (hinge_angles), in degrees. The upper bone carries the hinge, as the rest pose shows it:
+  bend       0 is a straight limb: hip, knee and ankle (shoulder, elbow and wrist) on one line. + is the
+             way the joint folds, - is backward. It is not counted from the rest pose, which is bent
+             already: the knees 6 to 7 degrees, the elbows 39 to 46;
+  sideways   how far the lower bone leaves the plane that the joint folds in, + toward the body's middle
+             (shin toward the other leg, forearm across the body), - away from it.
+  The knee folds straight away from where the foot points at rest. The elbow folds in the plane its arm is
+  bent in at rest. So an upper bone rolled the wrong way reads as a sideways bend, and the skin shows it as one:
+  the kneecap or the crook of the elbow points somewhere else than the limb bends.
+
+Ankle (ankle_angles), in degrees from the rest pose, where he stands flat on the floor, shins upright within 3:
+  flexion    the change of the angle between the shin and the line from the ankle to the ball of the foot,
+             + toward the shin, - pointing the toes. The same number as ankle_fold in check_locomotion.py;
+  side tilt  how far the top of the foot leans along the shin's hinge, + when the sole turns to face the
+             other foot (inversion), - when it turns away (eversion). With the toes pointed, a foot that
+             turns about the shin also rolls its sole, and that part counts.
+Both sides of the body read the same signs in all of these.
 """
 import json
 import math
@@ -128,6 +146,78 @@ def wrist_angles(rest, elbow, forearm_turn, wrist, hand_turn):
     share = bend / off if off > 1e-12 else 0.0
     local = rest.turn.T @ np.asarray(forearm_turn, float).T @ hand
     return flat * share, across * share, bone_roll(*quaternion(local))
+
+
+@dataclass(frozen=True)
+class RestHinge:
+    """A knee or an elbow in the rest pose: three directions square to each other, in the upper bone's own axes."""
+    line: np.ndarray  # along the upper bone, toward the joint
+    fold: np.ndarray  # where the lower bone goes as the joint folds
+    inward: np.ndarray  # along the hinge, toward the middle of the body
+
+
+def _rest_hinge(side, upper_turn, top, joint, fold):
+    line = unit(np.asarray(joint, float) - np.asarray(top, float))
+    fold = np.asarray(fold, float)
+    square = fold - line * float(fold @ line)
+    if np.linalg.norm(square) < 0.1 * np.linalg.norm(fold):  # within 6 degrees of straight
+        raise ValueError(f"the {side.lower()} limb is too straight at rest to show which way it folds")
+    square = unit(square)
+    inward = np.cross(line, square) * (1.0 if side == "Right" else -1.0)
+    upper = np.asarray(upper_turn, float)
+    return RestHinge(*(upper.T @ v for v in (line, square, inward)))
+
+
+def rest_knee(side, thigh_turn, hip, knee, ankle, ball):
+    """Read a knee off the rest pose. It folds away from where the foot points."""
+    return _rest_hinge(side, thigh_turn, hip, knee, np.asarray(ankle, float) - np.asarray(ball, float))
+
+
+def rest_elbow(side, upper_arm_turn, shoulder, elbow, wrist):
+    """Read an elbow off the rest pose. It folds the way it is bent there."""
+    hinge = _rest_hinge(side, upper_arm_turn, shoulder, elbow, np.asarray(wrist, float) - np.asarray(elbow, float))
+    # an arm folds forward: cross(down, forward) points to his right, as cross(down, back) does to his left
+    return RestHinge(hinge.line, hinge.fold, -hinge.inward)
+
+
+def hinge_angles(rest, upper_turn, joint, end):
+    """(bend, sideways) in degrees of a knee or an elbow; see the top of this file."""
+    lower = np.asarray(upper_turn, float).T @ unit(np.asarray(end, float) - np.asarray(joint, float))
+    bend = math.degrees(math.atan2(float(lower @ rest.fold), float(lower @ rest.line)))
+    return bend, math.degrees(math.asin(max(-1.0, min(1.0, float(lower @ rest.inward)))))
+
+
+@dataclass(frozen=True)
+class RestAnkle:
+    """What the measures need of one ankle in the rest pose."""
+    fold: float  # degrees between the shin and the foot
+    front: np.ndarray  # square to the shin, toward the toes, in the shin bone's axes
+    inward: np.ndarray  # along the hinge, toward the other foot, in the shin bone's axes
+    top: np.ndarray  # out of the top of the foot, square to its length and the hinge, in the foot bone's axes
+
+
+def rest_ankle(side, knee, shin_turn, ankle, foot_turn, ball):
+    """Read a RestAnkle off the rest pose."""
+    knee, ankle, ball = (np.asarray(p, float) for p in (knee, ankle, ball))
+    shin, foot = unit(ankle - knee), unit(ball - ankle)
+    front = unit(foot - shin * float(foot @ shin))
+    hinge = np.cross(shin, front)  # to his right
+    top = np.cross(hinge, foot)
+    top = top if top @ shin < 0 else -top
+    lower = np.asarray(shin_turn, float)
+    return RestAnkle(_angle(shin, foot), lower.T @ front, lower.T @ (hinge if side == "Left" else -hinge),
+                     np.asarray(foot_turn, float).T @ top)
+
+
+def ankle_angles(rest, knee, shin_turn, ankle, foot_turn, ball):
+    """(flexion, side tilt) in degrees from rest; see the top of this file."""
+    knee, ankle, ball = (np.asarray(p, float) for p in (knee, ankle, ball))
+    lower, foot = np.asarray(shin_turn, float), ball - ankle
+    fold = _angle(ankle - knee, foot)
+    if foot @ (lower @ rest.front) < -abs(foot @ (lower @ rest.inward)):
+        fold = -fold  # the toes point past the line of the shin, backward and not just aside
+    lean = float((np.asarray(foot_turn, float) @ rest.top) @ (lower @ rest.inward))
+    return fold - rest.fold, -math.degrees(math.asin(max(-1.0, min(1.0, lean))))
 
 
 def palm_point(rest, wrist, hand_turn):

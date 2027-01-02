@@ -1,9 +1,21 @@
 {
- "_doc": "Limits on hands, wrists and collarbones, read by tools/animation/joint_metrics.py and tests/unit/test_weapon_grips.gd (issues #89 and #130). Spec 0004 section 5b sets them; joint_metrics.py says how each is measured.",
+ "_doc": "Limits on hands, wrists, collarbones, elbows, knees and ankles, read by tools/animation/joint_metrics.py, dodge_math.py and tests/unit/test_weapon_grips.gd (issues #89 and #130). Spec 0004 section 5b sets those of the hands and collarbones; docs/animation/joint-limits.md gives the sources of the others. joint_metrics.py says how each is measured.",
  "hold_wrist_deg": 10.0,
  "strike_wrist_deg": 70.0,
  "grip_gap_cm": 2.0,
  "raised_hand_collarbone_deg": 5.0,
+ "knee_back_deg": 0.0,
+ "knee_fold_deg": 150.0,
+ "knee_side_deg": 15.0,
+ "ankle_up_deg": 39.0,
+ "ankle_up_falling_deg": 44.0,
+ "ankle_down_deg": 60.0,
+ "ankle_in_deg": 35.0,
+ "ankle_out_deg": 25.0,
+ "elbow_back_deg": 5.0,
+ "elbow_fold_deg": 150.0,
+ "elbow_side_deg": 20.0,
+ "forearm_roll_deg": 90.0,
  "palm_depth_m": 0.024,
  "palm_back_m": 0.022
 }

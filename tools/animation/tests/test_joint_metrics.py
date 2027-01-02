@@ -164,7 +164,12 @@ def test_the_gap_past_the_end_of_a_haft_and_over_a_long_triangle():
 
 
 def test_the_limits_are_design_s():
-    """Spec 0004 section 5b. They are raised or lowered there first."""
+    """Spec 0004 section 5b for hands and collarbones, docs/animation/joint-limits.md for the rest. They are
+    raised or lowered there first."""
     assert {k: v for k, v in jm.LIMITS.items() if k != "_doc"} == {
         "hold_wrist_deg": 10.0, "strike_wrist_deg": 70.0, "grip_gap_cm": 2.0, "raised_hand_collarbone_deg": 5.0,
-        "palm_depth_m": 0.024, "palm_back_m": 0.022}
+        "palm_depth_m": 0.024, "palm_back_m": 0.022,
+        "knee_back_deg": 0.0, "knee_fold_deg": 150.0, "knee_side_deg": 15.0,
+        "ankle_up_deg": 39.0, "ankle_up_falling_deg": 44.0, "ankle_down_deg": 60.0,
+        "ankle_in_deg": 35.0, "ankle_out_deg": 25.0,
+        "elbow_back_deg": 5.0, "elbow_fold_deg": 150.0, "elbow_side_deg": 20.0, "forearm_roll_deg": 90.0}

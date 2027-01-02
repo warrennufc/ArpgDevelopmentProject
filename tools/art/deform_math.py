@@ -12,7 +12,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "animation"))
-from joint_metrics import bone_roll  # noqa: E402,F401 - deform_check.py reads each bone's roll with it
+from joint_metrics import LIMITS, bone_roll  # noqa: E402,F401 - deform_check.py reads each bone's roll with it
 
 
 def seg_dist(p, a, b):
@@ -75,7 +75,7 @@ def flag(p10, p90, collapse=0.7, bulge=1.45):
 # forearm pronation lives in LowerArm; the hand itself barely rolls.
 TWIST_BUDGET = {
     "UpperArm": 90.0,
-    "LowerArm": 90.0,
+    "LowerArm": LIMITS["forearm_roll_deg"],
     "Hand": 60.0,
     "UpperLeg": 45.0,
     "LowerLeg": 45.0,
