@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="KeyedMove" format=3]
+
+[ext_resource type="Script" path="res://scripts/animation/keyed_move.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/animation/move_track.gd" id="2"]
+
+[sub_resource type="Resource" id="body_rot"]
+script = ExtResource("2")
+channel = 1
+times = PackedFloat32Array(0, 0.2, 1, 1.9, 2.7, 4, 5)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, -2.6, 1.2, 1, -2.2, 1, 1, 1.4, -0.6, -0.6, 1, -0.4, -0.4, 0, 0, 0)
+
+[sub_resource type="Resource" id="arm_l_pos"]
+script = ExtResource("2")
+channel = 5
+times = PackedFloat32Array(0, 0.2, 0.95, 1.2, 1.5, 1.75, 2.05, 2.85, 3.1, 3.35, 3.6, 4, 4.9)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, -0.2, -0.3, -0.2, -0.2, -0.3, -0.16, -0.12, -0.16, -0.1, -0.05, -0.3, -0.18, -0.05, -0.3, -0.14, 0.24, 0.1, 0.35, 0.25, 0.05, 0.37, 0.24, 0.11, 0.35, 0.25, 0.05, 0.37, 0.2, 0.07, 0.3, 0, 0, 0)
+
+[sub_resource type="Resource" id="arm_l_rot"]
+script = ExtResource("2")
+channel = 7
+times = PackedFloat32Array(0, 0.2, 0.95, 2.05, 2.85, 4, 4.9)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, -32, 8, 0, -30, -4, 0, -4, -62, 0, -4, -56, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="grip"]
+script = ExtResource("2")
+channel = 9
+times = PackedFloat32Array(0, 0.2, 0.9, 1.2, 1.5, 1.75, 2.05, 2.5, 2.85, 3.1, 3.35, 3.6, 3.9, 4.5, 5)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, 0.75, 0.5, 0, -0.1, 0.75, 0, 0.55, 0.9, 0, 0.6, 0.95, 0, -0.1, 0.95, 0, -0.1, 0.9, 0, -0.1, -0.1, 0, 0.35, -0.1, 0, -0.1, -0.1, 0, 0.35, 0.3, 0, -0.1, 0.4, 0, 0.2, -0.1, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="arm_r_pos"]
+script = ExtResource("2")
+channel = 6
+times = PackedFloat32Array(0, 0.4, 1.3, 2.1, 2.6, 3, 3.9, 4.4, 5.1)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, 0.26, 0.2, 0.02, 0.3, -0.1, -0.06, 0.24, -0.28, -0.1, 0.18, -0.28, -0.05, -0.16, 0.12, 0.24, -0.15, 0.07, 0.22, 0, 0, 0)
+
+[sub_resource type="Resource" id="arm_r_rot"]
+script = ExtResource("2")
+channel = 8
+times = PackedFloat32Array(0, 0.4, 1.3, 2.6, 3, 3.9, 4.4, 5.1)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0, 16, -22, 0, -28, -14, 0, -26, -8, 0, 4, 38, 0, 2, 34, 0, 0, 0, 0)
+
+[resource]
+script = ExtResource("1")
+name = &"feed"
+duration = 5.2
+contact_time = -1
+pivot = Vector3(0, 0.45, 0.2)
+tracks = Array[ExtResource("2")]([SubResource("body_rot"), SubResource("arm_l_pos"), SubResource("arm_l_rot"), SubResource("grip"), SubResource("arm_r_pos"), SubResource("arm_r_rot")])
