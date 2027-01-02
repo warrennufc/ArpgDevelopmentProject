@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SolidRoundData" format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mobs/solid_round_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+feel_ahead = 1.0
+feel_lift = 0.3
+keep_side_time = 0.5
+held_speed = 0.5
+held_time = 1.0
+low_after = 0.2
+ask_every = 0.25
+corner_near = 0.4

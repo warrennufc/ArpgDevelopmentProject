@@ -53,6 +53,7 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 
 var _ring := AttackRing.new()
 var _strike_at := Vector3.ZERO
 var _weight := MobWeight.new()
+var _solid := SolidRound.new()
 ## Its usual speed; move_speed may change in play.
 var _usual_speed := 0.0
 
@@ -96,6 +97,7 @@ func _physics_process(delta: float) -> void:
 	brain.glide = 0.0
 	if target and brain.state == ChaserBrain.State.CHASE:
 		brain.glide = _weight.closes_in(delta, global_position, target.global_position)
+		distance = SolidRound.distance_in_sight(self, target, distance, attack_range + brain.glide)
 	var near := distance - brain.glide <= attack_range
 	# It has to face the target before it may strike.
 	var ready := not near or _faces_target()
@@ -105,7 +107,11 @@ func _physics_process(delta: float) -> void:
 	if brain.state == ChaserBrain.State.CHASE and distance != INF:
 		var way := Player.direction_to_target(global_position, target.global_position, 0.0)
 		if not near and brain.wants_to_move():
-			wanted = way * minf(move_speed, _weight.approach_speed(distance - attack_range, delta))
+			var past := _solid.way(self, target.global_position, _weight.moved.length(), delta)
+			wanted = past * minf(move_speed, _weight.approach_speed(distance - attack_range, delta))
+			if creature.data.travel_side_deg == 0.0:
+				# What has a front turns to where it goes. A crab can watch him meanwhile.
+				way = past
 		var facing := Player.facing_yaw(way)
 		if distance > attack_range * 1.6 and wanted != Vector3.ZERO:
 			# A crab hurries sideways, whichever side is nearer, so it can turn back
@@ -166,10 +172,13 @@ func _faces_target() -> bool:
 
 
 func _on_brain_changed(state: ChaserBrain.State) -> void:
+	if state == ChaserBrain.State.IDLE:
+		_solid.forget()
 	if state == ChaserBrain.State.FLINCH:
 		_weight.halt()
 	if state != ChaserBrain.State.WINDUP:
 		return
+	_solid.forget()
 	_weight.take_real_speed()
 	creature.attack()
 	var blow := creature.data.find_move(&"attack")
