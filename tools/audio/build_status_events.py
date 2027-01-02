@@ -101,7 +101,7 @@ def rain(rng, files, length, count, start, bunch, low, speeds, decays, drop=14.0
 
 
 def dust(rng, length, low, decay):
-    """Fine ice in the air, so the gaps between the pieces are never a hole."""
+    """Fine ice or ash in the air, so the gaps between the pieces are never a hole."""
     return unit(fades(band(rng.standard_normal(ms(length)), low, 9000) * np.exp(-since(length) / decay), 20, 60))
 
 
@@ -132,6 +132,7 @@ def burst_fire(take, rng):
         (0, 0, flame(rng, length - 60, 0.34 * s, attack + 20, pick((190, 130, 230, 150), take), low=60, high=800)),
         (20, -8, flame(rng, 520, 0.8 * s, 45, 110, low=600, high=4200)),
         (0, -7, grain(CRUNCH % pick((4, 5, 5, 4), take), 220, speed=0.8 * s, low=120, high=2500, decay=55)),
+        (40, -19, dust(rng, length - 50, 900, length * 0.45)),
         (60, -2, crackle(rng, length - 70, pick((46, 34, 58, 40), take), bunch=pick((1.3, 1.9, 1.0, 1.5), take))),
     )
 
@@ -143,9 +144,9 @@ def burst_frost(take, rng):
     return mix(
         length,
         (0, 0, click(rng, 1800, 9000, 1.5)),
-        (0, 2, grain(BREAK % pick(("rock_hit_01", "hit_04", "rock_breaking_03", "wood_breaking_03"), take), 130, speed=0.8 * s, low=500, decay=26)),
-        (0, 0, grain(ICE % pick(("33", "4", "", "5"), take), 420, speed=pick((0.78, 0.7, 0.85, 0.74), take), low=900, decay=95)),
-        (0, -2, thump(rng, 150 * s, 24)),
+        (0, 2, grain(BREAK % pick(("rock_hit_01", "hit_04", "rock_breaking_03", "wood_breaking_03"), take), 130, speed=0.7 * s, low=300, decay=32)),
+        (0, -1, grain(ICE % pick(("33", "4", "", "5"), take), 420, speed=pick((0.78, 0.7, 0.85, 0.74), take), low=900, decay=95)),
+        (0, 2, thump(rng, 150 * s, 30)),
         (10, -17, dust(rng, length - 20, 2500, length * 0.4)),
         (4, -4, grain(BREAK % pick(("rock_breaking_01", "misc_07", "rock_breaking_01", "misc_06"), take), 240, speed=0.85 * s, low=350, decay=60)),
         (pick((70, 105, 55, 88), take), -3, grain(ICE % pick(("4", "33", "2", ""), take), 260, speed=0.9 * s, low=1500, decay=70)),
@@ -194,8 +195,8 @@ def flies(rng, length, count, peak):
         grit = grain(LEAVES % int(rng.choice((13, 15, 17, 18))), length, speed=0.5, low=300, high=5000, sharp=False)
         grit = np.pad(grit, (0, max(0, ms(length) - len(grit))))[: ms(length)]
         body = band(0.5 * wing * rng.uniform(0.6, 1.2) + 1.6 * np.abs(wing) * grit, 350, rng.uniform(3000, 7000))
-        near, width = peak + (length - peak) * rng.random() ** 1.6 * 0.8, rng.uniform(35, 95)
-        out += unit(body) * np.exp(-(((t - near) / width) ** 2)) * 10 ** ((rng.uniform(-8, 0) - 9 * near / length) / 20)
+        near, width = peak + (length - peak) * rng.random() ** 1.3 * 0.85, rng.uniform(60, 150)
+        out += unit(body) * np.exp(-(((t - near) / width) ** 2)) * 10 ** ((rng.uniform(-8, 0) - 11 * near / length) / 20)
     return unit(fades(out, 20, 70))
 
 
@@ -209,7 +210,7 @@ def indraw(take, rng, length, speed):
 def burst_chaos(take, rng):
     """He comes apart into flies: a wet gulp, the air pulled in where he stood, the swarm let go."""
     s = rng.uniform(0.95, 1.05)
-    length = pick((1080, 940, 1200, 1000), take)
+    length = pick((1080, 920, 1200, 1000), take)
     drawn = pick((210, 160, 260, 185), take)
     return mix(
         length,
@@ -219,7 +220,7 @@ def burst_chaos(take, rng):
         (10, 2, indraw(take, rng, drawn, pick((0.45, 0.55, 0.38, 0.5), take))),
         (10 + drawn, 1, thump(rng, 62 * s, pick((60, 48, 75, 54), take))),
         (10 + drawn, -4, splat(take + 1, 240, speed=0.5 * s, low=90, high=1500, decay=70)),
-        (drawn * 0.5, -2, flies(rng, length - drawn * 0.5 - 10, pick((26, 20, 34, 23), take), drawn * 0.6)),
+        (drawn * 0.5, -5, flies(rng, length - drawn * 0.5 - 10, pick((34, 28, 44, 24), take), drawn * pick((0.6, 0.9, 0.5, 1.5), take))),
     )
 
 
@@ -229,7 +230,7 @@ def burst_chaos(take, rng):
 def status_stagger(take, rng):
     """His weight goes the wrong way: a dull blow through the body and everything strapped to it."""
     s = rng.uniform(0.95, 1.05)
-    shake = pick((64, 98, 44, 80), take)
+    shake = pick((60, 98, 42, 128), take)
     harness = ("metal_sheet_05", "metal_sheet_03", "metal_slam_01", "metal_sheet_06")
     return mix(
         pick((400, 470, 340, 435), take),
@@ -242,7 +243,7 @@ def status_stagger(take, rng):
         (shake, pick((1, 2, -1, 0), take), grain(WOOD % pick(harness, take), 260, speed=0.75 * s, low=300, high=2600, decay=pick((70, 90, 50, 62), take))),
         (shake, -2, grain(PUNCH % pick((7, 25, 20, 28), take), 200, speed=0.85 * s, low=180, high=1200, decay=50)),
         (shake + 8, -9, grain(APPAREL % f"belt-buckle-{pick((5, 3, 5, 1), take):02d}", 160, speed=0.45 * s, low=900, high=4000, decay=40)),
-        (shake * pick((2.3, 2.0, 2.6, 1.7), take), pick((-7, -9, -10, -3), take), grain(WOOD % pick(harness, take + 1), 200, speed=0.9 * s, low=350, high=2800, decay=45)),
+        (shake * pick((2.3, 2.0, 2.6, 1.5), take), pick((-7, -9, -10, -2), take), grain(WOOD % pick(harness, take + 1), 200, speed=0.9 * s, low=350, high=2800, decay=45)),
     )
 
 
@@ -274,12 +275,12 @@ def status_shatter(take, rng):
     """The loudest blow in the game: a slab gives way, a sheet of ice bursts outwards and comes down."""
     s = rng.uniform(0.96, 1.05)
     length = pick((1300, 1150, 1450, 1220), take)
-    second = pick((58, 42, 76, 50), take)
+    second = pick((58, 36, 84, 110), take)
     return mix(
         length,
-        (0, 0, click(rng, 1200, 9000, 2.5)),
-        (0, 5, thump(rng, 58 * s, pick((95, 75, 115, 84), take))),
-        (0, 5, blast(take, ("cannon_04", "cannon_01", "cannon_02", "cannon_03"), 480, 0.62 * s, 2600, 105)),
+        (0, -4, click(rng, 1200, 9000, 3)),
+        (0, 3, thump(rng, 58 * s, pick((95, 75, 115, 84), take))),
+        (0, 5, blast(take, ("cannon_04", "cannon_01", "cannon_02", "bang_06"), 480, 0.62 * s, 2600, 105)),
         (0, 3, grain(BREAK % pick(("rock_breaking_01", "misc_07", "hit_01", "rock_breaking_01"), take), 340, speed=0.55 * s, low=180, decay=95)),
         (0, 1, grain(ICE % pick(("33", "4", "33", ""), take), 560, speed=pick((0.68, 0.62, 0.58, 0.72), take), low=700, decay=150)),
         (second, 0, grain(pick(PANES, take), 460, speed=0.62 * s, low=900, high=9000, decay=110)),
@@ -300,14 +301,14 @@ def status_overload(take, rng):
     return mix(
         length,
         # The first clap is short, so the second is heard as another and not as its echo.
-        (0, -2, click(rng, 1200, 9000, 2.5)),
+        (0, -6, click(rng, 1200, 9000, 3)),
         (0, -2, grain(SPARK, 120, speed=0.6 * s, low=600, decay=22)),
-        (0, 4, grain(BANG % pick(("shot_01", "shot_03", "shot_02", "cannon_05"), take), 120, speed=0.8 * s, low=150, high=6000, decay=24)),
-        (0, 2, thump(rng, 120 * s, 16)),
+        (0, 2, grain(BANG % pick(("shot_01", "shot_03", "shot_02", "cannon_05"), take), 120, speed=0.8 * s, low=150, high=6000, decay=32)),
+        (0, 0, thump(rng, 120 * s, 20)),
         (6, -9, blast(heavier + 1, ("bang_06", "bang_02", "cannon_04", "cannon_01"), 260, 0.45 * s, 900, 60)),
-        (again, -4, click(rng, 900, 7000, 3)),
+        (again, -9, click(rng, 900, 7000, 3)),
         (again, 5, blast(heavier, ("bang_06", "bang_02", "cannon_04", "cannon_01"), 700, 0.66 * s, 5000, pick((120, 80, 170, 100), take))),
-        (again, 3, thump(rng, 64 * s, pick((85, 60, 120, 72), take))),
+        (again, 0, thump(rng, 64 * s, pick((85, 60, 120, 72), take))),
         (again, -5, grain(SPARK, 160, speed=0.5 * s, low=500, decay=35)),
         (again + 30, pick((-2, -6, 0, -3), take), flame(rng, length - again - 40, 0.36 * s, pick((40, 20, 90, 60), take), pick((170, 110, 240, 145), take), low=60, high=1400)),
         (again + 20, pick((-7, -5, -9, -4), take), buzz(rng, 260, 80, pick((80, 60, 110, 95), take))),
@@ -318,13 +319,14 @@ def status_ignite(take, rng):
     """It catches: a soft puff, the flame climbs, the first crackles."""
     s = rng.uniform(0.95, 1.06)
     length = pick((560, 470, 640, 515), take)
-    attack = pick((48, 22, 84, 34), take)
+    attack = pick((48, 20, 84, 30), take)
     return mix(
         length,
         (0, -1, grain(FLARE, 60, at=0.3, speed=1.3 * s, low=500, high=6000, decay=12)),
         (0, -5, click(rng, 700, 5000, 2)),
-        (0, 1, flame(rng, length - 10, 0.72 * s, attack, pick((110, 75, 130, 150), take), low=550, high=7000)),
+        (0, 1, flame(rng, length - 10, 0.72 * s, attack, pick((110, 75, 130, 60), take), low=550, high=7000)),
         (0, -6, flame(rng, 380, 0.45 * s, attack * 0.7, 80, low=110, high=900)),
+        (pick((210, 150, 260, 120), take), pick((-9, -12, -6, 0), take), flame(rng, 300, 0.9 * s, 40, 90, low=700, high=7000)),
         (30, 1, crackle(rng, length - 40, pick((18, 12, 24, 15), take), bunch=pick((1.2, 1.7, 0.95, 1.4), take))),
     )
 
@@ -335,9 +337,9 @@ def status_ignite(take, rng):
 def hero_barrier(take, rng):
     """The ward takes it: thick glass hit through cloth, heard from behind it. It holds."""
     s = rng.uniform(0.96, 1.04)
-    ring = pick((58, 82, 42, 70), take)
-    second = pick((46, 78, 32, 60), take)
-    return mix(
+    ring = pick((66, 100, 50, 58), take)
+    second = pick((46, 72, 34, 118), take)
+    x = mix(
         pick((360, 430, 300, 390), take),
         (0, -3, click(rng, 900, 4000, 2)),
         (0, 1, grain(OBJECT % pick(("glass_02", "dishes_02", "glass_03", "dishes_03"), take), 300, speed=pick((0.55, 0.5, 0.42, 0.6), take) * s, low=500, high=3200, decay=ring)),
@@ -345,9 +347,10 @@ def hero_barrier(take, rng):
         (0, 0, thump(rng, 260 * s, 24)),
         (0, 0, grain(TOWEL % pick((12, 29, 25, 37), take), 160, speed=0.75 * s, low=180, high=1400, decay=36)),
         # The ward gives and comes back: a softer answer from inside the glass.
-        (second, pick((-6, -4, -8, -5), take), grain(OBJECT % pick(("dishes_03", "glass_02", "glass_04", "dishes_02"), take), 260, speed=0.44 * s, low=500, high=2200, decay=ring * 1.1)),
+        (second, pick((-5, -3, -7, -2), take), grain(OBJECT % pick(("dishes_03", "glass_02", "glass_04", "dishes_02"), take), 260, speed=0.44 * s, low=500, high=2200, decay=ring * 1.1)),
         (second * 0.8, -11, grain(ICE % pick(("", "4", "2", "33"), take), 160, speed=0.6 * s, low=900, high=3800, decay=30)),
     )
+    return band(x, high=3000)  # the cloth: no edge reaches him
 
 
 BUILDERS = {
