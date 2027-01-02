@@ -29,7 +29,7 @@ The first build (PR 142) had one main road and four dead ends, the deepest 103 m
 
 | # | Space | Size | Height | What happens |
 | --- | --- | --- | --- | --- |
-| 1 | Entrance and road foot | 30 x 24 m | 0 m | Hero arrives on the drove road from the lowlands; the first road cairn and a boulder; the first wolf pack waits up the road. |
+| 1 | Entrance and road foot | 30 x 24 m | 0 m | Hero arrives on the drove road from the lowlands; two carved march stones with the court's toll pole thrown across them (PROPOSED for Story), the first road cairn and a boulder; the first wolf pack waits up the road. |
 | 2 | Turf cutting | 34 x 24 m | 0.4 m | The road runs through the cutting: the black cut bank on the north rim with the sléan left in it, footed sods, the turf clamp, a peat pool, the slide-car. A Barrow Péist erupts by the pool; the pack leader wolf (rare) stands at the way out. |
 | 3 | Booley green, waypoint and save | 40 x 30 m | 1.5 m | The booley hut with peat fire light in its door, the gallowglass grave cairn (sparth, madder strip, bascinet, ravens), the standing stone. Packs only at the green's north edge and far end. |
 | 4 | Erratic field | 44 x 30 m | 2.2 m | Granite erratics as cover, goats (neutral), wolves, then the Púca (elite) with a clear 20 m lane for its charge along the hero's way on. |
@@ -176,6 +176,31 @@ The hero's weakest spot in the zone was the fight in the turf cutting: dark peat
 
 Measured again: in that fight the hero went from 8.6 to 21.6 against the ground (limit 8) and from 61% to 91% of his outline showing (limit 60%). The zone's weakest spot is now the kerns on the road at 11.3, with 69% showing. The weakest pack is 25.0, and triangles are the same.
 
+## The landmarks, rebuilt for the picture a player sees (2027-01-02)
+
+The zone's landmarks were the oldest pieces in it: small, grey, and made before the painted picture. Each is now a shape you can name from the game camera, standing where it stood, so the road, the packs and the walk mask are unchanged. The pieces are in `slieve_arrival.gd`, `slieve_beacon.gd`, `slieve_beacon_laid.gd`, `slieve_camps.gd` and `slieve_camps_cold.gd`.
+
+| Landmark | From the references | Now | Triangles |
+| --- | --- | --- | --- |
+| March stones (new, first screen) | West Highland grave slabs of gallowglass and galleys; march stones on drove roads | Two carved granite slabs bedded in a trodden bank, one cut with a gallowglass, one with his galley, madder rags and small cairns. The court's black toll pole lies thrown across them. The road also runs on out of the picture behind the hero; it used to stop at his heels | 11,823 |
+| Gallowglass's grave | The concept's cairn with his sparth and ravens | A leaning sparth with a madder cloth, his bascinet and targe on the stones, two ravens | 7,032 |
+| Beacon tower | Moyry Castle: squat, battered, drystone | Laid stone by stone, a dark door under one pale lintel, torn black cloth, the cold cresset | 19,435 |
+| Fuel crib | Fuel stacks for hill beacons | A roped stack of split logs, cut ends to the camera, snow on its boards | 2,682 |
+| Watch hut | Roofless mountain shielings | Walls of uneven height, fallen roof timbers, the green eyes level in the dark | 8,862 |
+| Toll wall and gate | Mournes drystone walls | Courses that follow the slope, two hewn piers, the gate leaf broken off against the eastern one, the toll chain hanging by the western one | 23,082 |
+| Frozen stone | Wind-laid rime on summit stones | A menhir burst from inside by ice, and a wave of ice dragged down the wind to the bank; a sparth and a spear are held in it | 10,646 |
+| Dead pony | Shaggy Connemara and Highland ponies | One body on its side with its legs folded, creels flung, crows | 5,082 |
+| Kern camps | Hide shelters and turf windbreaks | Two different camps: laced hides under the birches, a grown-over turf bank on the windy shoulder; a pot, spears and throwing stones at both | 10,454 and 9,754 |
+| Slide-car and turf clamp | Irish slide-cars; thatched turf clamps | The car down on its runners at the end of its ruts, one creel fallen; the clamp under a roped hump of rushes | 1,864 and 3,689 |
+
+A separate review found eight flaws, among them: the march stones stood on the grass like cards, the grave read as a church cross, the ice stood apart from its stone, the tower's door was three shapes, and the gate leaf lay in the road where he walks. All were worked on before the final build.
+
+![Before and after: first screen, grave, frozen stone, dead pony](landmarks_before_after.jpg)
+
+![Before and after: beacon knoll, watch hut, toll gate, turf cutting](beacon_before_after.jpg)
+
+Measured again: the hero passes at all 80 spots in the worst of four facings, his own light held out. In a fight the weakest is 11.4, at the moraine neck (limit 8); on the way it is 7.1, at 410 m, which passes on colour. In the painted picture the kerns on the road had left him at 8.1; the ground there is trodden pale now (24.1). The weakest pack is 16.9 (limit 5). The heaviest view at rest is the moraine neck at 1.18 million triangles and 254 draw calls (limits 1.4 and 1,100), the heaviest fight the booley green at 2.15 million (limit 2.5). These are the first numbers read from the painted picture (#465), so they are not to be compared with the older ones.
+
 ## Shared systems still missing (PLACEHOLDER)
 
 - Waypoint travel and saving, pack spawner, zone loading: issue #125 (World & Levels), same as every zone.
@@ -186,6 +211,13 @@ Measured again: in that fight the hero went from 8.6 to 21.6 against the ground 
 - Mobs are capsule stand-ins and the hero is the placeholder capsule; the waypoint stone is the shared PLACEHOLDER (#125).
 - Tall grass does not slow anyone yet (#141, Gameplay).
 - 60 fps at 1080p on the minimum-spec PC is not measured (#141). The grass is the part to watch: about 40,000 tufts in the zone, culled per 40 m chunk.
-- Ravens do not move.
+- Ravens and crows do not move.
+- PROPOSED for Story, not yet agreed: the march stones and the thrown toll pole, the toll chain, the black cloth on the tower, the arms held in the ice.
+- The march stones face away from the low sun, so their carving reads by paint more than by light.
+- The toll wall is the dearest new piece (23,082 triangles against the 12,000 planned for it).
+- The goat path camp's shelter stands half in the crag, and its turf bank is only about a metre from the fire.
+- The dead pony is still a little hard to read against the heather, and its snow drift is faint.
+- The footed sods in the cutting are all one shape.
+- Beside a peat hag at 410 m the hero stands before its black face for a step or two: he passes there on colour, not on lightness.
 - There is no far view: the fixed camera never shows the valley, the Gap or the sky that the concept packs are built on.
 - Trees do not fade when the hero walks behind them: the camera-side cutaway from PR 144 is not in this branch.

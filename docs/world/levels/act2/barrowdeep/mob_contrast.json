@@ -1,189 +1,190 @@
 {
-	"_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
-	"built_sha256": "a04aab22524763d8f12bd002e56f0002ac42e2aa02477578ca814470e01d6d13",
-	"packs": {
-		"p01_spur_wolves": {
-			"colour": 39.1,
-			"ground": 49.0,
-			"mobs": 10.7,
-			"shown": 0.99,
-			"step": 38.3
-		},
-		"p02_pavement_kerns": {
-			"colour": 31.5,
-			"ground": 41.7,
-			"mobs": 10.4,
-			"shown": 0.99,
-			"step": 31.3
-		},
-		"p03_pavement_peist": {
-			"colour": 32.1,
-			"ground": 42.0,
-			"mobs": 10.0,
-			"shown": 0.99,
-			"step": 31.9
-		},
-		"p04_lamp_road": {
-			"colour": 42.9,
-			"ground": 52.8,
-			"mobs": 10.7,
-			"shown": 0.99,
-			"step": 42.1
-		},
-		"p05_forecourt": {
-			"colour": 31.4,
-			"ground": 40.1,
-			"mobs": 10.5,
-			"shown": 0.99,
-			"step": 29.6
-		},
-		"p06_passage_eyes": {
-			"colour": 49.1,
-			"ground": 62.8,
-			"mobs": 14.1,
-			"shown": 0.99,
-			"step": 48.7
-		},
-		"p07_chamber": {
-			"colour": 49.3,
-			"ground": 61.6,
-			"mobs": 12.6,
-			"shown": 0.99,
-			"step": 49.0
-		},
-		"p08_souterrain_bats": {
-			"colour": 32.3,
-			"ground": 42.1,
-			"mobs": 10.1,
-			"shown": 0.99,
-			"step": 31.9
-		},
-		"p09_hall_south": {
-			"colour": 31.6,
-			"ground": 41.6,
-			"mobs": 10.2,
-			"shown": 0.99,
-			"step": 31.4
-		},
-		"p10_constables_guard": {
-			"colour": 30.8,
-			"ground": 41.6,
-			"mobs": 11.1,
-			"shown": 0.99,
-			"step": 30.5
-		},
-		"p11_gallery_dead": {
-			"colour": 31.3,
-			"ground": 42.0,
-			"mobs": 11.1,
-			"shown": 0.99,
-			"step": 30.9
-		},
-		"p12_gallery_lamps": {
-			"colour": 31.6,
-			"ground": 42.3,
-			"mobs": 10.9,
-			"shown": 0.99,
-			"step": 31.4
-		},
-		"p13_squeeze_bats": {
-			"colour": 38.0,
-			"ground": 46.6,
-			"mobs": 9.8,
-			"shown": 0.98,
-			"step": 36.8
-		},
-		"p14_sinkhole_wolves": {
-			"colour": 21.1,
-			"ground": 42.8,
-			"mobs": 22.2,
-			"shown": 0.99,
-			"step": 20.5
-		},
-		"p15_bat_gallery": {
-			"colour": 30.8,
-			"ground": 42.0,
-			"mobs": 11.3,
-			"shown": 0.93,
-			"step": 30.7
-		},
-		"p16_south_shore": {
-			"colour": 33.8,
-			"ground": 43.3,
-			"mobs": 9.7,
-			"shown": 0.99,
-			"step": 33.6
-		},
-		"p17_north_shore": {
-			"colour": 28.6,
-			"ground": 37.9,
-			"mobs": 9.6,
-			"shown": 0.99,
-			"step": 28.4
-		},
-		"p18_shore_peist": {
-			"colour": 37.4,
-			"ground": 47.4,
-			"mobs": 10.2,
-			"shown": 0.99,
-			"step": 37.2
-		},
-		"p19_stair_bats": {
-			"colour": 27.8,
-			"ground": 38.5,
-			"mobs": 11.1,
-			"shown": 0.88,
-			"step": 27.4
-		},
-		"p20_store_door": {
-			"colour": 33.7,
-			"ground": 42.5,
-			"mobs": 9.7,
-			"shown": 0.99,
-			"step": 32.8
-		},
-		"p21_store_keepers": {
-			"colour": 34.1,
-			"ground": 43.3,
-			"mobs": 10.2,
-			"shown": 1.0,
-			"step": 33.0
-		},
-		"p22_gate_road": {
-			"colour": 31.2,
-			"ground": 40.0,
-			"mobs": 9.1,
-			"shown": 0.98,
-			"step": 30.9
-		},
-		"p23_ward_guard": {
-			"colour": 30.8,
-			"ground": 40.5,
-			"mobs": 10.1,
-			"shown": 0.99,
-			"step": 30.4
-		},
-		"p24_dunkeel_warden": {
-			"colour": 30.5,
-			"ground": 40.9,
-			"mobs": 10.7,
-			"shown": 1.0,
-			"step": 30.2
-		},
-		"p25_gate_far_side": {
-			"colour": 34.4,
-			"ground": 44.6,
-			"mobs": 11.1,
-			"shown": 0.99,
-			"step": 33.4
-		},
-		"p26_valley_wolves": {
-			"colour": 34.7,
-			"ground": 44.2,
-			"mobs": 10.5,
-			"shown": 0.99,
-			"step": 33.7
-		}
-	},
-	"zone": "res://scenes/zones/act2/barrowdeep.tscn"
+  "_doc": "Lightness of mobs against the ground: see tools/world/levels/mob_contrast.gd",
+  "built_sha256": "93713110eaf417913aff971ac625d40d28c289e9f450865d7c1f246a876cc62f",
+  "packs": {
+    "p01_spur_wolves": {
+      "colour": 48.2,
+      "ground": 53.8,
+      "mobs": 6.6,
+      "shown": 0.99,
+      "step": 47.3
+    },
+    "p02_pavement_kerns": {
+      "colour": 34.9,
+      "ground": 40.2,
+      "mobs": 5.9,
+      "shown": 1.0,
+      "step": 34.3
+    },
+    "p03_pavement_peist": {
+      "colour": 32.8,
+      "ground": 36.5,
+      "mobs": 4.5,
+      "shown": 0.98,
+      "step": 32.0
+    },
+    "p04_lamp_road": {
+      "colour": 53.9,
+      "ground": 59.4,
+      "mobs": 6.6,
+      "shown": 1.0,
+      "step": 52.8
+    },
+    "p05_forecourt": {
+      "colour": 32.3,
+      "ground": 36.7,
+      "mobs": 6.4,
+      "shown": 0.99,
+      "step": 30.3
+    },
+    "p06_passage_eyes": {
+      "colour": 57.1,
+      "ground": 65.2,
+      "mobs": 8.8,
+      "shown": 1.0,
+      "step": 56.3
+    },
+    "p07_chamber": {
+      "colour": 59.8,
+      "ground": 67.5,
+      "mobs": 8.3,
+      "shown": 0.99,
+      "step": 59.1
+    },
+    "p08_souterrain_bats": {
+      "colour": 38.9,
+      "ground": 43.8,
+      "mobs": 5.7,
+      "shown": 0.99,
+      "step": 38.1
+    },
+    "p09_hall_south": {
+      "colour": 37.0,
+      "ground": 42.2,
+      "mobs": 6.0,
+      "shown": 1.0,
+      "step": 36.2
+    },
+    "p10_constables_guard": {
+      "colour": 35.9,
+      "ground": 41.1,
+      "mobs": 6.1,
+      "shown": 0.99,
+      "step": 35.0
+    },
+    "p11_gallery_dead": {
+      "colour": 27.5,
+      "ground": 30.7,
+      "mobs": 3.9,
+      "shown": 0.94,
+      "step": 26.8
+    },
+    "p12_gallery_lamps": {
+      "colour": 35.2,
+      "ground": 40.6,
+      "mobs": 5.6,
+      "shown": 0.99,
+      "step": 34.9
+    },
+    "p13_squeeze_bats": {
+      "colour": 43.2,
+      "ground": 48.6,
+      "mobs": 5.7,
+      "shown": 0.97,
+      "step": 42.9
+    },
+    "p14_sinkhole_wolves": {
+      "colour": 27.3,
+      "ground": 46.0,
+      "mobs": 19.3,
+      "shown": 1.0,
+      "step": 26.6
+    },
+    "p15_bat_gallery": {
+      "colour": 37.7,
+      "ground": 44.2,
+      "mobs": 6.9,
+      "shown": 0.93,
+      "step": 37.3
+    },
+    "p16_south_shore": {
+      "colour": 41.3,
+      "ground": 46.2,
+      "mobs": 5.7,
+      "shown": 1.0,
+      "step": 40.5
+    },
+    "p17_north_shore": {
+      "colour": 34.6,
+      "ground": 39.0,
+      "mobs": 5.6,
+      "shown": 0.99,
+      "step": 33.4
+    },
+    "p18_shore_peist": {
+      "colour": 46.4,
+      "ground": 51.9,
+      "mobs": 6.1,
+      "shown": 0.99,
+      "step": 45.8
+    },
+    "p19_stair_bats": {
+      "colour": 31.2,
+      "ground": 37.8,
+      "mobs": 6.7,
+      "shown": 0.87,
+      "step": 31.1
+    },
+    "p20_store_door": {
+      "colour": 30.2,
+      "ground": 33.5,
+      "mobs": 3.8,
+      "shown": 0.96,
+      "step": 29.7
+    },
+    "p21_store_keepers": {
+      "colour": 32.5,
+      "ground": 37.3,
+      "mobs": 4.9,
+      "shown": 0.99,
+      "step": 32.4
+    },
+    "p22_gate_road": {
+      "colour": 36.5,
+      "ground": 40.9,
+      "mobs": 5.2,
+      "shown": 0.94,
+      "step": 35.6
+    },
+    "p23_ward_guard": {
+      "colour": 32.0,
+      "ground": 36.2,
+      "mobs": 4.9,
+      "shown": 0.92,
+      "step": 31.4
+    },
+    "p24_dunkeel_warden": {
+      "colour": 26.2,
+      "ground": 29.1,
+      "mobs": 3.8,
+      "shown": 1.0,
+      "step": 25.3
+    },
+    "p25_gate_far_side": {
+      "colour": 39.2,
+      "ground": 44.8,
+      "mobs": 6.4,
+      "shown": 0.99,
+      "step": 38.4
+    },
+    "p26_valley_wolves": {
+      "colour": 41.3,
+      "ground": 46.2,
+      "mobs": 6.0,
+      "shown": 0.99,
+      "step": 40.2
+    }
+  },
+  "picture_sha256": "6e245414f0ea5858e1669b8d8ccb8e64a631d7703dfffe4a69ae1bc8beb41161",
+  "zone": "res://scenes/zones/act2/barrowdeep.tscn"
 }
