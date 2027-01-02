@@ -16,11 +16,14 @@ const SLIP_DECK := -0.42
 const SLIP_RIB := Color(0.35, 0.285, 0.2, 0.0)
 const SLIP_BOARD := Color(0.37, 0.3, 0.205, 0.0)
 
+## The rollers left by the slip: [x, z, turn, half length], from the drag's own place.
+const SLIP_ROLLERS := [[2.35, -6.05, 0.5, 0.95], [2.1, -6.7, 0.9, 0.8], [5.1, -7.0, -0.35, 0.75]]
+
 const WHALE_LONG := 10.6
 const MINKE_BACK := Color(0.085, 0.094, 0.105, 0.0)
 const WHALE_BELLY := Color(0.42, 0.405, 0.36, 0.0)
-const WHALE_MEAT := Color(0.085, 0.048, 0.04, 0.0)
-const WHALE_FAT := Color(0.43, 0.37, 0.28, 0.0)
+const WHALE_MEAT := Color(0.075, 0.045, 0.038, 0.0)
+const WHALE_FAT := Color(0.33, 0.285, 0.215, 0.0)
 ## How thick she is from snout to tail stock: [share of her length, radius].
 const WHALE_GIRTH := [
 	[0.0, 0.12],
@@ -30,10 +33,10 @@ const WHALE_GIRTH := [
 	[0.32, 1.08],
 	[0.44, 1.14],
 	[0.57, 1.02],
-	[0.7, 0.74],
-	[0.82, 0.45],
-	[0.92, 0.28],
-	[1.0, 0.21]
+	[0.7, 0.82],
+	[0.82, 0.6],
+	[0.92, 0.43],
+	[1.0, 0.33]
 ]
 
 # --- the slip -----------------------------------------------------------------
@@ -380,7 +383,7 @@ func _minke_girth(t: float) -> float:
 func _whale_axis(t: float) -> Vector3:
 	var x := (t - 0.5) * WHALE_LONG
 	var z := 0.55 * sin(t * PI) - 0.15 + 1.1 * pow(maxf(t - 0.6, 0.0) / 0.4, 2.0)
-	return on_ground(x, z, _minke_girth(t) * 0.74)
+	return on_ground(x, z, _minke_girth(t) * 0.6)
 
 
 ## A point of her, `a` round from the middle of her belly (which she shows to the way),
@@ -406,9 +409,14 @@ func _whale_pleat(t: float, a: float) -> float:
 
 ## Where something with jaws has been at her: below 0 inside the wound.
 func _whale_bite(t: float, a: float) -> float:
-	var rag: float = b.noise2.get_noise_2d(t * 210.0, a * 26.0)
-	var off := Vector2((t - 0.655) / 0.125, (a - 0.85) / 1.0)
-	return off.length() + rag * 0.3 - 1.0
+	var noise: FastNoiseLite = b.noise2
+	var rag := 0.55 * noise.get_noise_2d(t * 105.0 + 9.0, a * 13.0)
+	rag += 0.13 * noise.get_noise_2d(t * 210.0, a * 24.0)
+	var hole := Vector2((t - 0.66) / 0.115, (a - 0.9 + 1.5 * (t - 0.66)) / 0.95).length() + rag
+	# Where it ripped on: forward along her flank, and down toward the ground.
+	var flank := Vector2((t - 0.53) / 0.085, (a - 1.12 - 1.2 * (t - 0.53)) / 0.17).length()
+	var down := Vector2((t - 0.715 - 0.03 * a) / 0.021, (a + 0.05) / 0.55).length()
+	return minf(hole, minf(flank, down) + 0.6 * rag) - 1.0
 
 
 func _whale_tone(t: float, a: float) -> Color:
@@ -429,74 +437,82 @@ func _whale_tone(t: float, a: float) -> Color:
 
 
 func _l_shelf_whale(_size: float) -> void:
-	var rows := 78
+	var rows := 96
 	var round_her := 108
-	var grid := _whale_grid(rows, round_her)
 	var skin := []
 	for i in range(rows + 1):
+		# Cut finer where the wound is than along the rest of her.
+		var u := float(i) / rows
+		var t := u * 1.1
+		if u > 0.85:
+			t = lerpf(0.79, 1.0, (u - 0.85) / 0.15)
+		elif u > 0.4:
+			t = lerpf(0.44, 0.79, (u - 0.4) / 0.45)
 		var ring := []
 		for k in range(round_her + 1):
-			var t: float = grid[i][k].x
-			var a: float = grid[i][k].y
-			var p := _whale_pt(t, a, 1.0 - 0.07 * _whale_pleat(t, a))
-			var du := _whale_pt(minf(t + 0.008, 1.0), a) - _whale_pt(maxf(t - 0.008, 0.0), a)
-			var dv := _whale_pt(t, a + 0.04) - _whale_pt(t, a - 0.04)
-			var out := du.cross(dv).normalized()
-			if out.dot(p - _whale_axis(t)) < 0.0:
-				out = -out
-			ring.append([p, out, _whale_tone(t, a)])
+			var at := Vector2(t, lerpf(-PI, PI, float(k) / round_her))
+			ring.append([at, _whale_bite(at.x, at.y), _whale_knot(at)])
 		skin.append(ring)
-	var bitten := func(i: int, k: int) -> bool:
-		var mid: Vector2 = (grid[i][k] + grid[i + 1][k] + grid[i][k + 1] + grid[i + 1][k + 1]) / 4
-		return _whale_bite(mid.x, mid.y) < 0.0
 	for i in range(rows):
 		for k in range(round_her):
 			if absf(k + 0.5 - round_her * 0.5) > round_her * 0.4:
 				continue  # she lies on that
-			if not bitten.call(i, k):
-				SHORE.face(st, [skin[i][k], skin[i][k + 1], skin[i + 1][k + 1], skin[i + 1][k]])
-				continue
-			# The hollow, and the cut edge of her fat round it.
-			var spots := [grid[i][k], grid[i][k + 1], grid[i + 1][k + 1], grid[i + 1][k]]
-			var tone := WHALE_MEAT * (0.8 + 0.4 * dice(i, k))
-			var out: Vector3 = skin[i][k][1]
-			var deep := []
-			for q: Vector2 in spots:
-				deep.append([_whale_pt(q.x, q.y, 0.6), out, tone])
-			SHORE.face(st, deep)
-			var heart := _whale_axis(spots[0].x) + Vector3(0, 0.4, 0.4)
-			for q: Array in [
-				[i - 1, k, 0, 1], [i, k + 1, 1, 2], [i + 1, k, 2, 3], [i, k - 1, 3, 0]
-			]:
-				if not bitten.call(q[0], q[1]):
-					_whale_lip(spots[q[2]], spots[q[3]], heart)
+			_whale_patch([skin[i][k], skin[i][k + 1], skin[i + 1][k + 1], skin[i + 1][k]])
 	_whale_ribs()
+	_whale_flaps()
+	_whale_bed()
 	_whale_limbs()
 	_whale_moored()
 
 
-## The net her skin is drawn on, [share of length, way round] a knot, with the knots next
-## to the wound pulled onto its edge, or the edge would run in steps.
-func _whale_grid(rows: int, round_her: int) -> Array:
-	var even := func(i: int, k: int) -> Vector2:
-		return Vector2(float(i) / rows, lerpf(-PI, PI, float(k) / round_her))
-	var grid := []
-	for i in range(rows + 1):
-		var row := []
-		for k in range(round_her + 1):
-			var at: Vector2 = even.call(i, k)
-			var here := _whale_bite(at.x, at.y)
-			var near := 0.5
-			var moved := at
-			for q: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var to: Vector2 = even.call(i + q.x, k + q.y)
-				var there := _whale_bite(to.x, to.y)
-				if here * there < 0.0 and here / (here - there) < near:
-					near = here / (here - there)
-					moved = at.lerp(to, near)
-			row.append(moved)
-		grid.append(row)
-	return grid
+## A corner of her skin: point, normal, colour.
+func _whale_knot(at: Vector2) -> Array:
+	var p := _whale_pt(at.x, at.y, 1.0 - 0.07 * _whale_pleat(at.x, at.y))
+	var du := _whale_pt(minf(at.x + 0.008, 1.0), at.y) - _whale_pt(maxf(at.x - 0.008, 0.0), at.y)
+	var dv := _whale_pt(at.x, at.y + 0.04) - _whale_pt(at.x, at.y - 0.04)
+	var out := du.cross(dv).normalized()
+	if out.dot(p - _whale_axis(at.x)) < 0.0:
+		out = -out
+	return [p, out, _whale_tone(at.x, at.y)]
+
+
+## One small square of her: skin where she is whole, the hollow where she is bitten, and
+## where the wound's edge crosses it, both, cut along that edge with the fat showing.
+func _whale_patch(q: Array) -> void:
+	var whole := []
+	var hollow := []
+	var edge := []
+	for c in range(4):
+		var here: Array = q[c]
+		var next: Array = q[(c + 1) % 4]
+		if here[1] >= 0.0:
+			whole.append(here[2])
+		else:
+			hollow.append(here[0])
+		if (here[1] >= 0.0) != (next[1] >= 0.0):
+			var at: Vector2 = here[0].lerp(next[0], here[1] / (here[1] - next[1]))
+			whole.append(_whale_knot(at))
+			hollow.append(at)
+			edge.append(at)
+	_whale_fan(whole)
+	if hollow.is_empty():
+		return
+	var tone := WHALE_MEAT * (0.8 + 0.4 * dice(q[0][0].x * 90.0, q[0][0].y * 17.0))
+	_whale_fan(
+		hollow.map(
+			func(at: Vector2) -> Array: return [_whale_pt(at.x, at.y, 0.6), q[0][2][1], tone]
+		)
+	)
+	if edge.size() == 2:
+		_whale_lip(edge[0], edge[1], _whale_axis(q[0][0].x) + Vector3(0, 0.4, 0.4))
+
+
+func _whale_fan(ring: Array) -> void:
+	if ring.size() == 4:
+		SHORE.face(st, ring)
+		return
+	for k in range(1, ring.size() - 1):
+		SHORE.face(st, [ring[0], ring[k], ring[k + 1], ring[k + 1]])
 
 
 ## One stretch of the wound's edge: fat, then meat, going in.
@@ -513,20 +529,140 @@ func _whale_lip(a: Vector2, c: Vector2, heart: Vector3) -> void:
 		)
 
 
+## [place along her, where it starts and ends round her, lean, how deep it lies, paleness]
+## The third and the fifth are snapped.
 func _whale_ribs() -> void:
-	for k in range(6):
-		var t := 0.567 + 0.034 * k
-		var from := -0.7
-		var to := 2.0 if k not in [2, 4] else 0.75 + 0.08 * k
+	for q: Array in [
+		[0.578, -0.5, 2.0, 0.012, 0.86, 0.62],
+		[0.604, -0.6, 2.0, 0.026, 0.9, 0.85],
+		[0.645, -0.6, 1.05, 0.03, 0.87, 0.75],
+		[0.675, -0.6, 2.0, 0.008, 0.84, 0.55],
+		[0.7, -0.6, 0.8, -0.012, 0.92, 0.8],
+		[0.728, -0.5, 1.9, 0.022, 0.84, 0.6],
+		[0.642, 1.5, 2.0, -0.01, 0.86, 0.6]
+	]:
 		var pts := []
 		var thick := []
-		for j in range(12):
-			var u := j / 11.0
-			pts.append(_whale_pt(t + 0.02 * sin(u * PI), lerpf(from, to, u), 0.9))
-			thick.append(lerpf(0.075, 0.055, u))
-		var tone := BONE * lerpf(0.8, 1.05, dice(k, 31.0))
+		for j in range(10):
+			var u := j / 9.0
+			pts.append(_whale_pt(q[0] + q[3] * sin(u * PI), lerpf(q[1], q[2], u), q[4]))
+			thick.append(lerpf(0.085, 0.06, u) * (1.0 + 0.12 * sin(j * 2.3 + q[0] * 90.0)))
+		var tone: Color = BONE.lerp(Color(0.22, 0.15, 0.1, 0.0), 0.5) * q[5]
 		tone.a = SHORE.WORN
 		SHORE.tube(st, pts, thick, tone, 7)
+		if q[2] < 1.0:
+			# The broken end: two long splinters and a dark heart.
+			var way: Vector3 = (pts[9] - pts[8]).normalized()
+			for s: float in [-1.0, 1.0]:
+				var tip: Vector3 = pts[9] + way * (0.24 + 0.1 * s) + Vector3(0.05 * s, 0, 0)
+				SHORE.tube(st, [pts[9], tip], [0.045, 0.008], tone * 1.15, 5)
+	# One broken length has dropped out on the shingle.
+	var lost := [_whale_bank(1.15, 0.35), _whale_bank(1.5, 0.5), _whale_bank(1.95, 0.45)]
+	lost = lost.map(func(p: Vector3) -> Vector3: return p + Vector3(0, 0.06, 0))
+	SHORE.tube(st, lost, [0.07, 0.065, 0.03], BONE * 0.6, 7)
+
+
+## Hide and fat hanging off the edge of the wound, each strip its own width and length:
+## from the upper edge in across the hole, from the lower one out and down.
+func _whale_flaps() -> void:
+	for q: Array in [
+		[0.588, 1.0, 0.3, 0.55],
+		[0.625, 1.0, 0.5, 0.95],
+		[0.69, 1.0, 0.36, 0.6],
+		[0.735, 1.0, 0.22, 0.42],
+		[0.6, -1.0, 0.34, 0.5],
+		[0.66, -1.0, 0.5, 0.62],
+		[0.7, -1.0, 0.26, 0.4]
+	]:
+		var t: float = q[0]
+		var a := 0.9
+		while _whale_bite(t, a) < 0.02 and absf(a) < 2.2:
+			a += 0.03 * float(q[1])
+		var root := _whale_pt(t, a + 0.05 * float(q[1]), 1.01)
+		var rows := []
+		for j in range(6):
+			var u := j / 5.0
+			var drop := float(q[3]) * u
+			var p := root + Vector3(0.14 * u * sin(t * 97.0), -drop, 0.0)
+			# It hangs clear of her, and curls at the end.
+			p.z += (0.16 if q[1] > 0.0 else 0.22) * sin(u * 2.4) + 0.05 * u
+			p.y = maxf(p.y, _whale_bank(p.x, 0.5).y + 0.03)
+			var wide := float(q[2]) * (1.0 - 0.75 * u * u) * (0.85 + 0.3 * dice(j, t))
+			var half := Vector3(wide * 0.5, 0.05 * sin(j * 1.7 + t * 40.0), 0.0)
+			var tone := WHALE_FAT * (0.8 if q[1] > 0.0 else 1.05)
+			tone = tone.lerp(WHALE_MEAT, 0.1 + 0.45 * u)
+			tone.a = SHORE.WORN
+			rows.append([p - half, p + half, tone])
+		for j in range(5):
+			var r: Array = rows[j]
+			var n: Array = rows[j + 1]
+			var out := Vector3(0, 0.45, 0.9)
+			for turn: float in [1.0, -1.0]:
+				SHORE.face(
+					st,
+					[
+						[r[0], (out - Vector3(0.4, 0, 0)).normalized() * turn, r[2]],
+						[r[1], (out + Vector3(0.4, 0, 0)).normalized() * turn, r[2]],
+						[n[1], (out + Vector3(0.4, 0, 0)).normalized() * turn, n[2]],
+						[n[0], (out - Vector3(0.4, 0, 0)).normalized() * turn, n[2]]
+					]
+				)
+
+
+## The bank the tides have thrown up against her belly: `v` 0 under her, 1 out on the rock.
+func _whale_bank(x: float, v: float) -> Vector3:
+	var noise: FastNoiseLite = b.noise2
+	var t := clampf(x / WHALE_LONG + 0.5, 0.02, 1.0)
+	var girth := _minke_girth(t)
+	var wide := 1.0 + 0.45 * noise.get_noise_2d(x * 15.0, 71.0)
+	var z := _whale_axis(t).z + girth * 0.66 + v * (girth * 0.5 + 0.55) * wide
+	var ends := smoothstep(5.9, 4.6, absf(x))
+	var high := (0.3 + 0.28 * girth) * (1.0 + 0.7 * noise.get_noise_2d(x * 19.0, 30.0)) * ends
+	var fall := 1.0 - smoothstep(0.25, 1.0, v)
+	return on_ground(x, z, high * fall - 0.05 * v + 0.05 * noise.get_noise_2d(x * 60.0, v * 50.0))
+
+
+func _whale_bed() -> void:
+	var cols := 56
+	var tones := [Color(0.25, 0.235, 0.205, 0.0), Color(0.17, 0.165, 0.15, 0.0)]
+	var knot := func(i: int, j: int) -> Array:
+		var x := lerpf(-5.8, 5.6, float(i) / cols)
+		var v := j / 6.0
+		var along := _whale_bank(x + 0.1, v) - _whale_bank(x - 0.1, v)
+		var off := _whale_bank(x, v + 0.08) - _whale_bank(x, v - 0.08)
+		var tone: Color = tones[0].lerp(tones[1], clampf(dice(i, j) * 0.5 + 0.5 * v, 0.0, 1.0))
+		tone.a = SHORE.WORN
+		return [_whale_bank(x, v), off.cross(along).normalized(), tone]
+	for i in range(cols):
+		for j in range(6):
+			SHORE.face(
+				st,
+				[knot.call(i, j), knot.call(i + 1, j), knot.call(i + 1, j + 1), knot.call(i, j + 1)]
+			)
+	for k in range(170):
+		var x := rng.randf_range(-5.5, 5.2)
+		var at := _whale_bank(x, rng.randf_range(0.08, 1.15))
+		var big := 0.06 + 0.17 * pow(rng.randf(), 2.5)
+		var tone := BOULDER.lerp(Color(0.34, 0.31, 0.26, 0.0), rng.randf() * 0.8)
+		SHORE.stone(st, at, Vector3(big * 1.3, big * 0.75, big), tone, rng, 2)
+	# Wrack in the line where the last tide stopped, thick in some places, none in others.
+	for k in range(130):
+		var x := rng.randf_range(-5.2, 4.9)
+		if b.noise2.get_noise_2d(x * 17.0, 12.0) < -0.12:
+			continue
+		var at := _whale_bank(x, clampf(rng.randfn(0.3, 0.16), 0.02, 0.9))
+		var pts := []
+		var way := rng.randfn(0.2, 0.5)
+		for j in range(6):
+			pts.append(at + Vector3(0, 0.05 + 0.03 * sin(j * 1.9 + k), 0))
+			way += rng.randf_range(-0.35, 0.35)
+			var next := at + Vector3(cos(way), 0, sin(way)) * 0.17
+			var mid := _whale_axis(clampf(next.x / WHALE_LONG + 0.5, 0.02, 1.0)).z
+			var girth := _minke_girth(clampf(next.x / WHALE_LONG + 0.5, 0.02, 1.0))
+			next.y = _whale_bank(next.x, (next.z - mid - girth * 0.66) / (girth * 0.5 + 0.55)).y
+			at = next
+		var tone := KELP_DARK.lerp(KELP * 0.8, rng.randf())
+		SHORE.strap(st, pts, rng.randf_range(0.12, 0.2), tone * 0.8, tone)
 
 
 ## Her upper flipper fallen across her throat with its white band, and her flukes, one
@@ -551,7 +687,7 @@ func _whale_limbs() -> void:
 	var tail := _whale_axis(0.985)
 	for s: float in [-1.0, 1.0]:
 		var lobe := [
-			Vector3(-0.2, 0.0, 0.0),
+			Vector3(-0.35, 0.0, 0.0),
 			Vector3(0.3, 0.42, -0.3),
 			Vector3(0.62, 0.92, -0.72),
 			Vector3(1.0, 1.12, -1.25),
@@ -559,7 +695,7 @@ func _whale_limbs() -> void:
 		]
 		if s < 0.0:
 			lobe = [
-				Vector3(-0.2, 0.0, 0.0),
+				Vector3(-0.35, 0.0, 0.0),
 				Vector3(0.3, -0.05, 0.35),
 				Vector3(0.62, -0.12, 0.85),
 				Vector3(1.0, -0.14, 1.3),
@@ -572,8 +708,8 @@ func _whale_limbs() -> void:
 				return p
 		)
 		var broad := [
-			Vector2(0.2, 0.2),
-			Vector2(0.5, 0.12),
+			Vector2(0.33, 0.3),
+			Vector2(0.56, 0.17),
 			Vector2(0.46, 0.07),
 			Vector2(0.26, 0.05),
 			Vector2(0.03, 0.02)
@@ -590,7 +726,7 @@ func _whale_moored() -> void:
 		var thick := []
 		for j in range(13):
 			var a := TAU * j / 12.0
-			loop.append(stock + Vector3(0.07 * k - 0.1, cos(a) * 0.3, sin(a) * 0.3))
+			loop.append(stock + Vector3(0.07 * k - 0.1, cos(a) * 0.45, sin(a) * 0.45))
 			thick.append(0.035)
 		SHORE.tube(st, loop, thick, ROPE, 5)
 	var stake := on_ground(stock.x - 1.6, stock.z + 1.7)
@@ -600,22 +736,17 @@ func _whale_moored() -> void:
 		GREY_OAK * 1.1,
 		8
 	)
-	_line(stock + Vector3(0, 0.1, 0.28), stake + Vector3(-0.1, 0.45, 0.05), 0.16, 0.06)
+	_line(stock + Vector3(0, 0.15, 0.42), stake + Vector3(-0.1, 0.45, 0.05), 0.16, 0.06)
 	for q: Array in [[0.5, 0.25, 0.35], [0.54, -0.35, -0.25]]:
 		var bite := _whale_pt(q[0], q[1], 0.97)
 		var top := bite + Vector3(q[2], 1.35, 0.75)
 		round_wood([bite, top], [0.035, 0.04], DRIFTWOOD * 1.1, 7)
 		var neck := bite.lerp(top, 0.16)
 		sweep([bite, neck], Vector3.RIGHT, Vector2(0.2, 0.03), Vector2(0.09, 0.05), IRON * 3.5)
-	# She came in with the wrack, and the rock she broke lies round her.
-	for k in range(30):
-		var x := rng.randf_range(-5.0, 4.4)
-		var z := 1.35 + rng.randf_range(0.0, 0.75) - 0.5 * absf(x) / 5.0
-		_strap(on_ground(x, z, 0.05), rng.randf_range(0.6, 1.2))
-	for k in range(12):
-		var x := rng.randf_range(-5.2, 4.6)
-		var big := rng.randf_range(0.18, 0.42)
-		var at := on_ground(x, 1.5 - 0.5 * absf(x) / 5.0 + rng.randf_range(0.0, 0.5), big * 0.3)
+	# The rock she broke lies round her.
+	for k in range(9):
+		var big := rng.randf_range(0.18, 0.4)
+		var at := _whale_bank(rng.randf_range(-5.2, 4.6), rng.randf_range(0.7, 1.1))
 		SHORE.stone(st, at, Vector3(big * 1.2, big * 0.75, big), BOULDER * 1.1, rng, 3)
 
 
@@ -623,3 +754,86 @@ func _solids_shelf_whale(node: Node3D) -> void:
 	var bulk := BoxShape3D.new()
 	bulk.size = Vector3(8.6, 2.0, 2.1)
 	_solid(node, bulk, Transform3D(Basis(), on_ground(-0.6, 0.35, 0.8)))
+
+
+# --- the drag from the sea ----------------------------------------------------
+
+
+## Where the hulls come up: two runs of bruised, scraped rock from the sea's edge to the foot
+## of the slip, west of the fight, and the rollers left behind the saw horse. Local x is
+## east, -z north.
+func _l_slip_drag(_size: float) -> void:
+	# Two rollers, and a third split, where the men kicked them out of the way.
+	for q: Array in SLIP_ROLLERS:
+		var mid := on_ground(q[0], q[1], 0.15)
+		var half := Vector3(cos(q[2]), 0, -sin(q[2])) * float(q[3])
+		var girth := [0.13, 0.165, 0.15, 0.16, 0.12]
+		var pts := range(5).map(
+			func(k: int) -> Vector3: return mid + half * (k / 2.0 - 1.0) * Vector3(1, 1, 1)
+		)
+		round_wood(pts, girth, DRIFTWOOD * lerpf(0.55, 0.8, dice(q[0], q[1])), 10)
+	# Offcuts and chips trodden out from the saw.
+	for k in range(60):
+		var at := on_ground(rng.randfn(3.6, 1.0), rng.randfn(-6.5, 0.55), 0.03)
+		var chip := Vector3(0.1, 0.02, 0.06) * rng.randf_range(0.6, 1.8)
+		SHORE.stone(st, at, chip, TORN * rng.randf_range(0.55, 0.9), rng, 1)
+
+
+## The scraped runs are a mesh of their own, with no shadow: as part of the prop they would
+## get its contact shade, and turn a pale scar into a dark road.
+func _slip_scars(node: Node3D) -> void:
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_uv(Vector2.ZERO)
+	var way := Curve3D.new()
+	for q: Array in [
+		[Vector3(-3.4, 0, 8.6), Vector3(0.3, 0, -2.2)],
+		[Vector3(-2.0, 0, 1.6), Vector3(0.7, 0, -2.2)],
+		[Vector3(0.9, 0, -4.2), Vector3(1.0, 0, -1.4)],
+		[Vector3(3.0, 0, -7.2), Vector3(0.9, 0, -0.8)]
+	]:
+		way.add_point(q[0], -q[1], q[1])
+	var long := way.get_baked_length()
+	var noise: FastNoiseLite = b.noise2
+	for run: Array in [[-0.95, 0.34, 0.0], [0.0, 0.16, 40.0], [0.9, 0.3, 80.0]]:
+		for groove in range(4):
+			var steps := int(long / 0.3)
+			var last := []
+			for k in range(steps + 1):
+				var at := way.sample_baked(long * k / steps)
+				var ahead := way.sample_baked(minf(long * k / steps + 0.1, long))
+				var back := way.sample_baked(maxf(long * k / steps - 0.1, 0.0))
+				var side := (ahead - back).normalized().cross(Vector3.UP)
+				var sway := 0.12 * noise.get_noise_2d(k * 4.0, run[2])
+				var off: float = run[0] + run[1] * (groove - 1.5) * 0.7 + sway
+				var bite := noise.get_noise_2d(k * 2.6 + run[2], groove * 31.0)
+				var wide := 0.07 * smoothstep(-0.02, 0.3, bite) * (0.8 + 0.4 * dice(groove, run[2]))
+				var p := at + side * off
+				var edge := [
+					on_ground(p.x - side.x * wide, p.z - side.z * wide, 0.045),
+					on_ground(p.x + side.x * wide, p.z + side.z * wide, 0.045),
+					wide
+				]
+				if not last.is_empty() and maxf(wide, last[2]) > 0.02:
+					var tone := (
+						Color(0.43, 0.42, 0.385, 0.0)
+						* lerpf(0.82, 1.08, dice(groove, run[2] + 3.0))
+					)
+					tone.a = SHORE.WORN
+					KIT.quad(st, last[0], last[1], edge[1], edge[0], tone, Vector3.UP)
+				last = edge
+	st.index()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, d.call("clachan_mat"))
+	var scars := MeshInstance3D.new()
+	scars.mesh = b.save_res(mesh, "mesh_slip_scars")
+	scars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.call("add", node, scars, "Scars")
+
+
+func _solids_slip_drag(node: Node3D) -> void:
+	_slip_scars(node)
+	for q: Array in SLIP_ROLLERS:
+		var log := BoxShape3D.new()
+		log.size = Vector3(float(q[3]) * 2.0, 0.6, 0.36)
+		_solid(node, log, Transform3D(Basis(Vector3.UP, q[2]), on_ground(q[0], q[1], 0.2)))

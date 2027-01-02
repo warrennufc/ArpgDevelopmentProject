@@ -22,9 +22,69 @@ const WHALE_BACK := [
 ]
 ## Nothing over the lane hangs lower than this.
 const HEADROOM := 2.45
+const MINE: Array[String] = ["whale", "whale_skull", "rib_stubs", "wreck_door", "wreck_door_low"]
+## From the ground to the game camera, and to the dusk light.
+const EYE := Vector3(0.579, 0.574, 0.579)
+const DUSK := Vector3(-0.684, 0.719, -0.121)
+## Timber the weather has had for a winter: the palest wood here, to stand off the rock.
+const PALE_TIMBER := Color(0.47, 0.43, 0.365, 0.0)
 
 ## The tops of the basalt round the gully, [a, b, c] by square metre of the plan.
 var _gully_rock := {}
+## True while one of this file's pieces is being made.
+var _gully_mine := false
+
+# --- only the sides that show -------------------------------------------------
+
+
+func prop(holder: Node, p: Array, i: int) -> void:
+	_gully_mine = p[0] in MINE
+	super(holder, p, i)
+	_gully_mine = false
+
+
+## The camera never turns, so bone that faces away from it is drawn for nothing. What he
+## sees and what casts the dusk's shadow go to two meshes, each only the sides it needs.
+func finish(holder: Node, id: String, shape: Shape3D = null, shape_xf := Transform3D()) -> Node3D:
+	if not _gully_mine:
+		return super(holder, id, shape, shape_xf)
+	var all := st.commit().surface_get_arrays(0)
+	st = _gully_side(all, DUSK, false)
+	st.index()
+	var shade := st.commit()
+	shade.surface_set_material(0, d.call("clachan_mat"))
+	b.save_res(shade, "mesh_%s_shade" % id.to_lower())
+	st = _gully_side(all, EYE, true)
+	var node := super(holder, id, shape, shape_xf)
+	(node.get_node("Mesh") as MeshInstance3D).cast_shadow = (
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	)
+	var caster := MeshInstance3D.new()
+	caster.mesh = shade
+	caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	b.add(node, caster, "Shade")
+	return node
+
+
+## The triangles of a piece whose front looks toward `to`.
+func _gully_side(all: Array, to: Vector3, painted: bool) -> SurfaceTool:
+	var out := SurfaceTool.new()
+	out.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var way := xf.basis.inverse() * to
+	var at: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
+	for k in range(0, at.size(), 3):
+		# Front faces wind clockwise.
+		var front := (at[k + 2] - at[k]).cross(at[k + 1] - at[k])
+		if front.dot(way) <= -0.03 * front.length() or front.is_zero_approx():
+			continue
+		for q in range(k, k + 3):
+			out.set_normal(all[Mesh.ARRAY_NORMAL][q])
+			if painted:
+				out.set_color(all[Mesh.ARRAY_COLOR][q])
+				out.set_uv(all[Mesh.ARRAY_TEX_UV][q])
+			out.add_vertex(at[q])
+	return out
+
 
 # --- finding one's feet on the rock -------------------------------------------
 
@@ -475,17 +535,32 @@ func _whale_jaws(lie: Transform3D, wet: float) -> void:
 		at = lie * Vector3(lerpf(0.3, 4.3, u), 0.0, -1.5 - 0.95 * sin(u * 2.7))
 		far.append(_gully_plan(at))
 	thick[0] *= 0.6  # the knuckle
-	# It is too stiff to follow the steps: it rides on the highest and rises to its tip.
-	var ends := [_gully_lie(far[0], 0.5), _gully_lie(far[14], 0.5) + 0.9]
-	var lift := 0.1
+	# The heel third is sunk between the columns; from there it lies up the slope.
+	var heel := _gully_lie(far[0], 0.5) - 0.35
+	var climb := 0.3
+	for k in range(5, 15):
+		var top := maxf(_gully_top(far[k]), _gully_top(far[k] + Vector2(0.6, -0.6)) - 0.5)
+		climb = maxf(climb, minf((top + 0.06 - heel) / (k / 14.0), 2.6))
+	var out_at := 3  # where it comes up out of the rock
+	for k in range(3, 9):
+		if heel + climb * k / 14.0 < _gully_top(far[k]) + 0.05:
+			out_at = k
+	var held := rng.state
+	for k in range(out_at - 1, out_at + 3):
+		for side: float in [-1.0, 1.0]:
+			var p: Vector2 = far[k] + Vector2(side, -side) * rng.randf_range(0.3, 0.55)
+			var big := rng.randf_range(0.2, 0.4)
+			var top := _gully_top(p)
+			if absf(top - heel - climb * k / 14.0) > 0.45:
+				continue  # on another ledge: it would hold nothing
+			var at := _gully_at(p, top + big * 0.1)
+			SHORE.stone(st, at, Vector3(big * 1.2, big * 0.7, big), BOULDER * 0.95, rng, 3)
+	rng.state = held  # or the weed on the rest of her moves
 	for k in range(15):
-		# Clear of the column in front of it too, or the camera loses its foot.
-		var top := maxf(_gully_top(far[k]), _gully_top(far[k] + Vector2(0.6, -0.6)) - 0.4)
-		lift = maxf(lift, minf(top + 0.12 - lerpf(ends[0], ends[1], k / 14.0), 0.9))
-	for k in range(15):
-		far[k] = _gully_at(far[k], lerpf(ends[0], ends[1], k / 14.0) + lift)
+		far[k] = _gully_at(far[k], heel + climb * k / 14.0)
 	_gully_bone(near, thick, wet, 0.98, 10)
-	_gully_bone(far, thick, wet + 0.6, 0.96, 10)
+	var bare := out_at - 1
+	_gully_bone(far.slice(bare), thick.slice(bare), wet + 0.6, 0.96, 10)
 	_gully_weed(far[11], 1.5, 4)
 
 
@@ -543,32 +618,27 @@ func _l_rib_stubs(_size: float) -> void:
 # --- the door -----------------------------------------------------------------
 
 
-## She has hauled a ship's two bows up the banks and leaned them in over the way out.
+## She has hauled ships' timbers up the banks for a door: two great posts leaned in over
+## the way out, each with a stump of the lintel that broke, and wreck stacked behind them.
 func _l_wreck_door(_size: float) -> void:
 	# From the lane outward: [metres out, height, lean, section, foot along the lane]
 	_wreck_wing(
 		Vector2(-0.7071, -0.7071),
 		[
-			[0.0, 6.0, 1.95, 0.78, 0.0],
-			[1.15, 3.5, 0.5, 0.36, 0.1],
-			[2.2, 4.1, 0.75, 0.34, -0.1],
-			[3.25, 2.7, 0.1, 0.34, 0.1],
-			[4.2, 3.0, -0.5, 0.3, 0.0]
+			[0.0, 8.3, 2.3, 0.86, 0.0],
+			[1.3, 4.6, 0.9, 0.4, 0.15],
+			[2.4, 3.1, 0.1, 0.36, -0.1],
+			[3.5, 3.7, 0.5, 0.34, 0.1]
 		],
-		7
+		4
 	)
 
 
 func _l_wreck_door_low(_size: float) -> void:
 	_wreck_wing(
 		Vector2(0.7071, 0.7071),
-		[
-			[0.0, 5.2, 1.9, 0.72, 0.0],
-			[1.2, 2.4, 0.1, 0.36, 0.1],
-			[2.3, 3.2, 0.6, 0.32, -0.1],
-			[3.4, 2.0, -0.4, 0.32, 0.0]
-		],
-		5
+		[[0.0, 6.9, 2.3, 0.8, 0.0], [1.3, 3.0, 0.2, 0.36, 0.1], [2.5, 3.9, 0.9, 0.34, -0.1]],
+		3
 	)
 
 
@@ -592,8 +662,7 @@ func _wreck_wing(out: Vector2, frames: Array, strakes: int) -> void:
 			pts.append(foot + side * x + Vector3(0, float(q[1]) * u - 0.35, 0) + ahead * 0.25 * u)
 		standing.append(pts)
 		var size := Vector2(q[3], float(q[3]) * 0.85)
-		var tone := WET_OAK.lerp(GREY_OAK, 0.6 + 0.4 * dice(q[0], q[1])) * 1.28
-		sweep(pts, side, size, size * 0.72, tone)
+		sweep(pts, side, size, size * 0.72, PALE_TIMBER * lerpf(0.84, 1.04, dice(q[0], q[1])))
 		_snapped(pts[8], (pts[8] - pts[7]).normalized(), float(q[3]) * 0.34, 0.5)
 		for k in range(5):
 			var at := p + Vector2(rng.randfn(0.0, 0.35), rng.randfn(0.0, 0.35))
@@ -601,9 +670,57 @@ func _wreck_wing(out: Vector2, frames: Array, strakes: int) -> void:
 				var big := rng.randf_range(0.22, 0.42)
 				var stone := Vector3(big, big * 0.7, big * 0.85)
 				SHORE.stone(st, _gully_at(at, _gully_top(at)), stone, BOULDER, rng, 3)
+	_wreck_stack(standing, out, ahead)
 	for row in range(strakes):
 		_wreck_strake(standing, row, strakes, ahead)
-	_wreck_trophies(standing, strakes, ahead)
+	_wreck_lintel(standing[0], side, ahead)
+	_wreck_trophies(standing, out, ahead)
+
+
+## Balks, a yard and deck planks thrown against the back of the post to hold it up.
+func _wreck_stack(standing: Array, out: Vector2, ahead: Vector3) -> void:
+	var here := _gully_plan(Vector3.ZERO)
+	# [metres out, height it leans at, thickness, how far it runs on past, along the lane]
+	for q: Array in [
+		[4.3, 5.1, 0.34, 0.9, 0.9],
+		[3.4, 5.9, 0.26, 0.5, 1.3],
+		[2.6, 4.1, 0.38, 0.7, 0.7],
+		[3.9, 3.3, 0.3, 1.3, 1.1],
+		[1.7, 4.9, 0.24, 0.4, 1.5]
+	]:
+		var p := here + out * float(q[0]) + Vector2(-0.7071, 0.7071) * float(q[4])
+		var foot := _gully_at(p, _gully_top(p) - 0.2)
+		var on := _wreck_on(standing[0], q[1]) - ahead * 0.55
+		var way := (on - foot).normalized()
+		var tip := on + way * float(q[3])
+		var tone := PALE_TIMBER * lerpf(0.62, 0.92, dice(q[0], q[2]))
+		var size := Vector2(q[2], float(q[2]) * 0.8)
+		sweep([foot, foot.lerp(tip, 0.5) - Vector3(0, 0.08, 0), tip], ahead, size, size * 0.9, tone)
+		_snapped(tip, way, float(q[2]) * 0.4, 0.35)
+
+
+## What is left of the beam that lay across: a stump lashed under the post's head, broken
+## off over the lane high above him, its ropes swinging.
+func _wreck_lintel(post: Array, side: Vector3, ahead: Vector3) -> void:
+	var high: float = (post[8].y - post[0].y) * 0.89
+	var seat := _wreck_on(post, high) + ahead * 0.55
+	var inner := seat - side * 1.9 - Vector3(0, 0.42, 0)
+	var outer := seat + side * 0.34 + Vector3(0, 0.07, 0)
+	var size := Vector2(0.5, 0.44)
+	sweep([outer, seat, inner], ahead, size, size, PALE_TIMBER * 0.97)
+	_snapped(inner, (inner - seat).normalized(), 0.2, 0.75)
+	for k in range(4):
+		_loop_round(seat + Vector3(0, 0.1 * k - 0.16, 0) - ahead * 0.25, Vector2(0.4, 0.5), 0.05)
+	# Two ropes' ends, one with a pair threaded on it, both clear of his head.
+	for q: Array in [[0.42, 2.7], [0.85, 1.3]]:
+		var from := seat.lerp(inner, q[0]) + Vector3(0, 0.2, 0) + ahead * 0.27
+		var floor_y := (_gully_at(_gully_plan(from), b.h_at(210.0, 162.0))).y + HEADROOM + 0.15
+		var low := maxf(from.y - float(q[1]), floor_y)
+		var end := Vector3(from.x, low, from.z) + side * 0.12
+		SHORE.tube(st, [from, from.lerp(end, 0.5), end], [0.05, 0.05, 0.065], ROPE * 1.25, 6)
+		if q[0] < 0.5:
+			_gully_skull(from.lerp(end, 0.55), 1.9, 0.25, 0.3, true)
+			_gully_skull(from.lerp(end, 0.93), 1.45, -0.5, -0.45, false)
 
 
 ## Where a frame is at a height over its foot.
@@ -632,8 +749,8 @@ func _wreck_strake(standing: Array, row: int, strakes: int, ahead: Vector3) -> v
 		var i := mini(int(f), run.size() - 2)
 		line.append((run[i] as Vector3).lerp(run[i + 1], f - i))
 	line[0] += (line[0] - line[1]) * 0.35 * luck
-	var tone := WET_OAK.lerp(GREY_OAK, 0.45 + 0.5 * dice(row, 3.0)) * 1.2
-	if row in [3, 4]:
+	var tone := WET_OAK.lerp(PALE_TIMBER, 0.6 + 0.4 * dice(row, 3.0))
+	if row == 2:
 		tone = _painted(tone, MADDER * 1.3, 0.13 * row, 1.0, row * 0.09)
 	var size := Vector2(0.325, 0.06)
 	sweep(line, Vector3.UP, size, size, tone)
@@ -643,40 +760,40 @@ func _wreck_strake(standing: Array, row: int, strakes: int, ahead: Vector3) -> v
 		_tear(q[0] - half, q[0] + half, way, ahead, 0.55, tone)
 
 
-## What she has hung there: skulls along the top of it and on cords, carapaces, weed.
-func _wreck_trophies(standing: Array, strakes: int, ahead: Vector3) -> void:
-	var rail := 0.2 + 0.3 * strakes
-	# [place along it, size, turned, tipped]: some have slipped, one looks away.
+## What she has set there: the drowned on pegs driven into the post, on the heads of the
+## frames and dropped at the foot, a crab's shell and weed.
+func _wreck_trophies(standing: Array, out: Vector2, ahead: Vector3) -> void:
+	var side := Vector3(out.x, 0, -out.y)
+	# [height up the post, out from it, peg, size, turned, tipped, jaw on]
 	for q: Array in [
-		[0.42, 1.75, 0.1, 0.0],
-		[0.78, 1.5, -0.3, 0.25],
-		[1.3, 1.9, 0.25, -0.1],
-		[1.62, 1.55, 0.9, 0.5],
-		[2.15, 1.7, -0.1, 0.1]
+		[2.35, 0.3, 0.5, 2.0, 0.15, -0.2, true],
+		[2.95, 0.75, 0.75, 1.5, 0.5, 0.35, false],
+		[3.3, -0.1, 0.45, 1.7, -0.35, 0.15, false]
 	]:
-		var i := mini(int(q[0]), standing.size() - 2)
-		var a := _wreck_on(standing[i], rail).lerp(_wreck_on(standing[i + 1], rail), q[0] - i)
-		_gully_skull(a + ahead * 0.22, q[1], q[2], q[3])
-	# A string of them from the great timber's head, on the side away from the way.
-	var head := _wreck_on(standing[0], standing[0][8].y - standing[0][0].y - 1.0)
-	var other := _wreck_on(standing[2], standing[2][8].y - standing[2][0].y - 0.7)
-	_line(head, other, 0.45, 0.06)
-	for j in range(3):
-		var t := 0.42 + 0.2 * j
-		var knot := head.lerp(other, t) - Vector3(0, 0.45 * 4.0 * t * (1.0 - t), 0)
-		var end := knot - Vector3(0, 0.25 + 0.35 * dice(j, strakes), 0) + ahead * 0.1
-		SHORE.tube(st, [knot, end], [0.025, 0.025], ROPE * 0.8, 4)
-		_gully_skull(end - Vector3(0, 0.27, 0), 1.45 + 0.4 * dice(j, 2.0), 0.5 - 0.5 * j, 0.1)
-	for k: int in [2, 3]:
-		_gully_weed(_wreck_on(standing[k], rail + 0.3) + ahead * 0.25, 1.7, 6)
-	var at := _wreck_on(standing[1], rail * 0.5).lerp(_wreck_on(standing[2], rail * 0.5), 0.5)
-	var turn := Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.RIGHT, 1.3)
-	_gully_shell(Transform3D(turn, at + ahead * 0.35), 0.72)
+		var root := _wreck_on(standing[0], q[0]) + ahead * 0.3 + side * 0.15
+		var end := root + ahead * float(q[2]) + side * float(q[1]) + Vector3(0, 0.34, 0)
+		round_wood([root, root.lerp(end, 0.6), end], [0.1, 0.08, 0.06], PALE_TIMBER * 0.8, 6)
+		var at := end + Vector3(0, 0.06 * float(q[3]), 0)
+		_gully_skull(at, q[3], q[4], q[5], q[6])
+	# Jammed down on a broken frame.
+	_gully_skull(standing[2][8] + Vector3(0, 0.26, 0) + ahead * 0.08, 1.85, 0.3, 0.22, true)
+	# Fallen: these lie where they rolled.
+	var here := _gully_plan(Vector3.ZERO) + Vector2(0.7071, -0.7071) * 1.0
+	for q: Array in [[0.5, 0.2, 1.6, 0.9], [0.95, 0.35, 1.3, -0.6], [2.5, 0.1, 1.75, 1.2]]:
+		var p := here + out * float(q[0]) + Vector2(0.7071, -0.7071) * float(q[1])
+		var at := _gully_at(p, _gully_top(p) + 0.09 * float(q[2]))
+		_gully_skull(at, q[2], 0.4 - float(q[0]) * 0.5, q[3], false)
+	_gully_weed(_wreck_on(standing[1], 2.6) + ahead * 0.3, 1.7, 6)
+	if standing.size() > 3:
+		var hung := _wreck_on(standing[1], 1.35).lerp(_wreck_on(standing[2], 1.35), 0.45)
+		var turn := Basis(Vector3.UP, PI * 0.25) * Basis(Vector3.BACK, 0.18)
+		turn = turn * Basis(Vector3.RIGHT, 1.1)
+		_gully_shell(Transform3D(turn, hung + ahead * 0.34), 0.9)
 
 
 ## One of the drowned, his face tipped up to the camera: a brow over two black sockets,
-## the nose gone, the jaw still on. `at` is the middle of it, `size` 1 a man's own.
-func _gully_skull(at: Vector3, size: float, turned: float, tipped: float) -> void:
+## the nose gone, and the jaw too unless `jaw`. `at` is the middle of it, `size` 1 a man's own.
+func _gully_skull(at: Vector3, size: float, turned: float, tipped: float, jaw: bool) -> void:
 	var turn := Basis(Vector3.UP, PI * 0.25 + turned) * Basis(Vector3.BACK, tipped)
 	turn = turn * Basis(Vector3.RIGHT, -0.35)
 	var round_it := [-3.14, -2.2, -1.55, -1.15, -0.85, -0.62, -0.4, -0.2, 0.0]
@@ -702,35 +819,70 @@ func _gully_skull(at: Vector3, size: float, turned: float, tipped: float) -> voi
 			var n := (out + Vector3(0, h * 7.0, 0)).normalized()
 			row.append([at + turn * (out * deep + Vector3(0, h, 0)) * size, turn * n, tone])
 		grid.append(row)
-	for i in range(12):
+	for i in range(12 if jaw else 9):
 		for k in range(round_it.size() - 1):
+			if not jaw and i == 8 and k % 3 == 1:
+				continue  # teeth gone
 			SHORE.face(st, [grid[i][k], grid[i][k + 1], grid[i + 1][k + 1], grid[i + 1][k]])
 
 
-## A crab's empty back, `r` across its half, its dome along local y.
+## A crab's empty back, `r` across its half, its dome along local y and its face along
+## -z: a shield broadest in front, notched there, a groove down each side of the back,
+## and the stubs its legs and claws came off.
 func _gully_shell(at: Transform3D, r: float) -> void:
+	var around := 80
 	var skin := func(v: float, a: float) -> Vector3:
-		var edge := 1.0 + 0.1 * pow(v, 6.0) * absf(sin(a * 7.0)) * float(sin(a) < 0.3)
-		var dome := 0.5 * sqrt(maxf(0.0, 1.0 - v * v)) + 0.05 * sin(v * 9.0) * cos(a * 2.0)
-		return at * (Vector3(cos(a) * v * 1.2 * edge, dome, sin(a) * v * 0.85 * edge) * r)
+		var front := maxf(-sin(a), 0.0)
+		var edge := 1.0 + 0.1 * pow(absf(cos(a)), 3.0)
+		if sin(a) < 0.25 and absf(cos(a)) > 0.2:
+			edge += 0.11 * smoothstep(0.93, 1.0, v) * sin(a * 20.0)  # its teeth
+		if front > 0.0 and absf(cos(a)) < 0.2:
+			edge -= 0.1 * pow(v, 6.0)
+		var x := cos(a) * v * 1.25 * edge
+		var z := sin(a) * v * (0.72 if sin(a) < 0.0 else 0.92) * edge
+		var dome := 0.5 * pow(maxf(0.0, 1.0 - pow(v, 2.6)), 0.6)
+		dome -= 0.1 * exp(-pow((absf(x) - 0.36 - 0.18 * z) * 10.0, 2.0)) * (1.0 - v)
+		return at * (Vector3(x, dome, z) * r)
 	var grid := []
 	for i in range(8):
 		var row := []
-		for k in range(29):
-			var v := maxf(i / 7.0, 0.02)
-			var a := TAU * k / 28.0
+		for k in range(around + 1):
+			var v: float = [0.02, 0.2, 0.4, 0.58, 0.74, 0.86, 0.94, 1.0][i]
+			var a := TAU * k / around
 			var du: Vector3 = skin.call(minf(v + 0.03, 1.0), a) - skin.call(v - 0.03, a)
-			var dv: Vector3 = skin.call(v, a + 0.06) - skin.call(v, a - 0.06)
+			var dv: Vector3 = skin.call(v, a + 0.04) - skin.call(v, a - 0.04)
 			var n := du.cross(dv).normalized()
 			if n.dot(at.basis.y) < 0.0:
 				n = -n
-			var tone := Color(0.3, 0.145, 0.095).lerp(SHELL_PALE * 1.45, pow(v, 3.0))
+			var groove := exp(-pow((absf(cos(a) * v * 1.25) - 0.36) * 9.0, 2.0)) * (1.0 - v)
+			var tone := Color(0.27, 0.155, 0.095).lerp(Color(0.46, 0.37, 0.25), pow(v, 7.0))
+			tone = tone.lerp(Color(0.06, 0.03, 0.025), 0.8 * groove)
 			tone.a = SHORE.WORN
 			row.append([skin.call(v, a), n, tone])
 		grid.append(row)
 	for i in range(7):
-		for k in range(28):
+		for k in range(around):
 			SHORE.face(st, [grid[i][k], grid[i][k + 1], grid[i + 1][k + 1], grid[i + 1][k]])
+	for s: float in [-1.0, 1.0]:
+		# [angle round it, length, thickness, droop]: a claw's arm and four legs.
+		for q: Array in [
+			[-0.75, 0.55, 0.17, 0.3],
+			[-0.05, 0.75, 0.11, 0.5],
+			[0.28, 0.62, 0.11, 0.6],
+			[0.6, 0.7, 0.1, 0.7],
+			[0.95, 0.42, 0.09, 0.8]
+		]:
+			var way := Vector3(s * cos(q[0]), 0.0, sin(q[0]))
+			var root := Vector3(way.x * 1.1, -0.04, way.z * 0.8)
+			var knee := root + way * float(q[1]) * 0.6 + Vector3(0, 0.12, 0)
+			var end := knee + way * float(q[1]) * 0.5 + Vector3(0, -0.1, float(q[3]) * 0.3)
+			SHORE.tube(
+				st,
+				[at * (root * r), at * (knee * r), at * (end * r)],
+				[float(q[2]) * r, float(q[2]) * r * 1.1, float(q[2]) * r * 0.5],
+				Color(0.3, 0.2, 0.125, SHORE.WORN),
+				7
+			)
 
 
 func _solids_wreck_door(node: Node3D) -> void:

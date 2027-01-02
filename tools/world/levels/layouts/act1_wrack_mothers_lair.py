@@ -92,7 +92,7 @@ PROPS = [
     ["anchor", 209.8, 173.6, 20, 0],
     ["gun", 200.6, 164.4, 10, 0],
     ["claw", 182.4, 176.4, 40, 1.25],
-    ["beacon_cage", 203.0, 188.8, 20, 1.0],
+    ["beacon_cage", 203.5, 190.0, 20, 1.0],
     ["casks", 212.6, 179.8, 0, 0],
     # What the wreckers left standing when they ran (added last, so no piece is renumbered).
     ["shelter", 74.8, 61.0, 200, 0],
@@ -115,6 +115,8 @@ PROPS = [
     ["nest_legs", 181.0, 172.4, 75, 2],
     ["nest_clutch", 193.6, 190.7, 15, 1.2],
     ["nest_clutch", 182.7, 181.2, 70, 1.15],
+    # Where hulls are dragged up to the slip (lair_landing.gd); last, so nothing is renumbered.
+    ["slip_drag", 62.0, 55.5, 0, 0],
 ]
 # Round the arena: her nest wall (lair_arena.gd)
 # Each wall runs toward the breach, the way she raked it: [x, y, height, half width].
@@ -136,7 +138,7 @@ SOLID = {
     "lantern_post": 0.5, "salvage": 1.5, "timber_stack": 2.0, "casks": 1.0, "creels": 1.0,
     "currach": 0, "anchor": 1.4, "wreck_ribs": 0, "gun": 1.3, "figure_post": 0.6, "bell": 0.9,
     "cross_slab": 0.6, "turf_rick": 1.7, "beacon_cage": 1.6, "saw_horse": 0, "sledge": 0, "shelter": 0,
-    "egg_cases": 0, "slip_hull": 0, "slip_plunder": 0, "shelf_whale": 0,
+    "egg_cases": 0, "slip_hull": 0, "slip_plunder": 0, "shelf_whale": 0, "slip_drag": 0,
 }
 
 # Hulls: [id, x, y, yaw, length, beam, depth, pose]; yaw anticlockwise from east.
