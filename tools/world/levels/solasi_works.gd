@@ -53,119 +53,24 @@ func _obstacles(props: Node) -> void:
 	call("add_lens", props, "great_lens")
 
 
-## An arched fire mouth in a wall facing `face`: hot at the sill, red at the crown.
-func _fire_mouth(face: Transform3D, w: float, h: float) -> void:
-	var fwd := face.basis.z
-	d.call("_opening", st, _fire(), face, Vector3(-w * 0.5, 0, 0.02), w, h, true, fwd, true)
-	KIT.box(st, face, Vector3(0, -0.08, 0.18), Vector3(w + 0.5, 0.16, 0.4), STONE_DARK)
+# gdlint:ignore = class-definitions-order
+const FURNACE := preload("res://tools/world/levels/solasi_furnace.gd")
+# gdlint:ignore = class-definitions-order
+const GLASSWORKS := preload("res://tools/world/levels/solasi_glassworks.gd")
 
 
 func _lm_glass_furnace() -> void:
-	## A beehive of fireclay in a stone drum, three glory holes glowing at the yard.
-	var sides := 18
-	KIT.prism(st, Transform3D(), Vector3(0, -1.0, 0), 3.7, 3.5, 2.1, sides, STONE, STONE_DARK)
-	var rings := [[3.3, 1.1], [3.15, 2.3], [2.7, 3.3], [1.95, 4.1], [1.1, 4.6]]
-	for k in range(4):
-		var r0: Array = rings[k]
-		var r1: Array = rings[k + 1]
-		var tone := FIRECLAY.lerp(CHAR, 0.18 * k)
-		tone.a = 1.0  # rough brickwork, daubed with clay
-		KIT.prism(
-			st, Transform3D(), Vector3(0, r0[1], 0), r0[0], r1[0], r1[1] - r0[1], sides, tone, tone
-		)
-	KIT.prism(st, Transform3D(), Vector3(0, 4.4, 0), 0.95, 0.72, 2.5, 12, STONE, CHAR)
-	KIT.prism(_fire(), Transform3D(), Vector3(0, 6.86, 0), 0.5, 0.4, 0.08, 10, FIRE_IN, FIRE_IN)
-	for h in [1.15, 2.3]:
-		# Iron straps holding the clay in.
-		for k in range(24):
-			var a0 := TAU * k / 24.0
-			var a1 := TAU * (k + 1) / 24.0
-			var r := 3.36 if h < 2.0 else 3.19
-			KIT.beam(
-				st,
-				Vector3(cos(a0) * r, h, sin(a0) * r),
-				Vector3(cos(a1) * r, h, sin(a1) * r),
-				0.1,
-				IRON
-			)
-	for k in range(3):
-		var turn := Basis(Vector3.UP, PI * 0.25 + (k - 1) * 0.62)
-		var mouth := Transform3D(turn, turn * Vector3(0, 1.2, 3.3))
-		_fire_mouth(mouth, 1.05, 1.25)
-		_blowpipe(turn * Vector3(0.75, 0.0, 4.2), turn * Vector3(0.45, 1.5, 3.35))
-	var stoke := Basis(Vector3.UP, PI * 0.25)
-	_fire_mouth(Transform3D(stoke, stoke * Vector3(0, 0.12, 3.62)), 0.8, 0.7)
-	for k in range(26):
-		# Coals raked out, and slag.
-		var p := stoke * Vector3(rng.randf_range(-1.4, 1.4), 0.05, rng.randf_range(3.9, 5.2))
-		var hot := rng.randf() < 0.4
-		KIT.rubble(_fire() if hot else st, p, Vector3(0.16, 0.08, 0.14), COAL if hot else CHAR, rng)
-	# Cullet bins either side, heaped with broken glass.
-	for sx in [-1.0, 1.0]:
-		var bin := Transform3D(stoke, stoke * Vector3(sx * 4.6, 0, 2.6))
-		KIT.box(st, bin, Vector3(0, 0.45, 0), Vector3(1.7, 0.9, 1.2), TIMBER)
-		for k in range(22):
-			var col: Color = (d.get("BLOWN") as Array)[rng.randi() % 4]
-			var at := bin * Vector3(rng.randf_range(-0.7, 0.7), 0.92, rng.randf_range(-0.45, 0.45))
-			KIT.rubble(st, at, Vector3(0.16, 0.12, 0.14), col, rng)
-
-
-func _blowpipe(foot: Vector3, head: Vector3) -> void:
-	KIT.beam(st, foot, head, 0.045, IRON)
-	KIT.rubble(
-		st, foot + Vector3(0, 0.12, 0), Vector3(0.13, 0.16, 0.13), Color(0.3, 0.36, 0.46, 0.0), rng
-	)
+	## A beehive of run fireclay on laid stone, its working mouths glowing at the yard.
+	FURNACE.new(self).furnace()
 
 
 func _marver_bench(xf: Transform3D, i: int) -> void:
-	KIT.box(st, xf, Vector3(0, 0.78, 0), Vector3(2.0, 0.14, 0.95), Color(0.36, 0.36, 0.37, 0.25))
-	for sx in [-0.8, 0.8]:
-		KIT.box(st, xf, Vector3(sx, 0.35, 0), Vector3(0.28, 0.75, 0.8), STONE)
-	for k in range(5):
-		var col: Color = (d.get("BLOWN") as Array)[(k + i) % 4]
-		var c := Vector3(-0.75 + k * 0.36, 0.86, rng.randf_range(-0.25, 0.25))
-		if rng.randf() < 0.25:
-			KIT.rubble(st, xf * c, Vector3(0.12, 0.05, 0.1), col, rng)
-			continue
-		KIT.prism(st, xf, c, 0.06, 0.13, 0.16, 7, col, col)
-		KIT.prism(st, xf, c + Vector3(0, 0.16, 0), 0.13, 0.05, 0.17, 7, col, col)
-	KIT.beam(st, xf * Vector3(-1.2, 0.05, 0.7), xf * Vector3(0.6, 0.95, 0.35), 0.045, IRON)
+	GLASSWORKS.new(self).bench(xf, i)
 
 
 func _lm_lehr() -> void:
-	## A long low vault with its doors open and trays of lamps nobody took out.
-	for k in range(9):
-		var x := -4.5 + k
-		for i in range(6):
-			var a0 := PI * i / 6.0
-			var a1 := PI * (i + 1) / 6.0
-			var p0 := Vector3(x, 0.9 + sin(a0) * 1.1, -1.2 + cos(a0) * 1.25)
-			var p1 := Vector3(x, 0.9 + sin(a1) * 1.1, -1.2 + cos(a1) * 1.25)
-			var out := Vector3(0, sin((a0 + a1) * 0.5), cos((a0 + a1) * 0.5))
-			var on := Vector3(1.0, 0, 0)
-			KIT.quad(st, p0, p0 + on, p1 + on, p1, FIRECLAY * rng.randf_range(0.7, 0.95), out)
-	KIT.column(st, Transform3D(), -4.5, 4.5, -2.4, 0.06, -1.5, 0.95, 0.95, STONE, STONE_DARK)
-	for sx in [-1.0, 1.0]:
-		KIT.box(st, Transform3D(), Vector3(sx * 4.6, 1.0, -1.2), Vector3(0.4, 2.6, 2.7), STONE)
-	for x in [-3.0, 0.0, 3.0]:
-		d.call(
-			"_opening",
-			st,
-			null,
-			Transform3D(),
-			Vector3(x - 0.6, 0.35, 0.1),
-			1.2,
-			1.1,
-			true,
-			Vector3.BACK,
-			false
-		)
-		KIT.box(st, Transform3D(), Vector3(x, 0.55, 0.75), Vector3(1.1, 0.08, 1.2), IRON)
-		for k in range(6):
-			var col: Color = (d.get("BLOWN") as Array)[rng.randi() % 4]
-			var c := Vector3(x - 0.36 + 0.36 * (k % 3), 0.6, 0.55 + 0.4 * (k / 3))
-			KIT.prism(st, Transform3D(), c, 0.05, 0.13, 0.15, 7, col, col)
-			KIT.prism(st, Transform3D(), c + Vector3(0, 0.15, 0), 0.13, 0.05, 0.16, 7, col, col)
+	## A long brick vault, one bay fallen in, with trays of lamps nobody took out.
+	GLASSWORKS.new(self).lehr()
 
 
 ## A copper pot still on a brick hearth: onion head, swan neck, worm tub.
