@@ -205,41 +205,47 @@ func _l_nest_bank(size: float) -> void:
 
 
 func _l_beacon_cage(size: float) -> void:
-	## The tower's own fire basket: an iron cage taller than a man, thrown down on
-	## its side with one flank stove in and the dead coals spilled out of it.
-	var tilt := Basis.from_euler(Vector3(1.12, 0.0, 0.22))
-	var base := on_ground(0, -0.75 * size, 0.85 * size)
-	var iron := func() -> Color: return (IRON * 1.7).lerp(RUST * 1.7, rng.randf())
-	var bars := 12
-	var rings := [[0.0, 0.55], [0.5, 0.95], [1.1, 1.12], [1.75, 1.08], [2.1, 1.16]]
+	## The tower's own fire basket: what is left of it, trodden flat on one side and torn
+	## open on the other, with the dead coals spilled out of it. Half a cage, never a ring.
+	var tilt := Basis.from_euler(Vector3(0.75, 0.35, 0.5))
+	var base := on_ground(0.35 * size, -0.1 * size, 0.72 * size)
+	var brown := Color(0.17, 0.12, 0.08, 0.0)
+	var iron := func() -> Color: return brown.lerp(IRON * 1.5, rng.randf())
+	var bars := 6
 	var hoop := []
-	for ring: Array in rings:
+	for ring: Array in [[0.0, 0.5], [0.5, 0.85], [1.05, 1.0], [1.6, 0.92]]:
 		var pts := []
 		for k in range(bars + 1):
-			var a := TAU * k / bars
-			var r: float = ring[1]
-			if k % bars in [2, 3, 4]:
-				r *= 0.72 + 0.06 * ring[0]  # stove in where it struck
-			pts.append(base + tilt * (Vector3(cos(a) * r, ring[0], sin(a) * r) * size))
+			var a := PI * (0.95 * k / bars + 0.55)
+			var r: float = ring[1] * (1.0 - 0.28 * sin(k * 1.9 + ring[0] * 2.0))
+			var p := Vector3(cos(a) * r, ring[0] - 0.12 * k * ring[0], sin(a) * r * 0.5)
+			p += Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.05
+			pts.append(base + tilt * (p * size))
 		hoop.append(pts)
-	for i in range(rings.size()):
+	for i in range(hoop.size()):
 		for k in range(bars):
-			var wide := 0.2 if i in [0, 2, 4] else 0.11
-			KIT.beam(st, hoop[i][k], hoop[i][k + 1], wide * size, iron.call())
-			if i > 0 and not (k == 3 and i > 1):
-				KIT.beam(st, hoop[i - 1][k], hoop[i][k], 0.12 * size, iron.call())
-	for k in range(8):
-		var a := TAU * k / 8.0
-		var end: Vector3 = hoop[4][k * 12 / 8]
-		KIT.beam(
-			st, end, end + tilt * Vector3(cos(a) * 0.18, 0.42, sin(a) * 0.18) * size, 0.07, IRON
+			# The hoops are broken off at different places.
+			if k < [6, 5, 6, 3][i]:
+				KIT.beam(
+					st, hoop[i][k], hoop[i][k + 1], [0.2, 0.13, 0.2, 0.15][i] * size, iron.call()
+				)
+		for k in range(bars + 1):
+			if i > 0 and not (k == 3 and i > 1) and not (k > 4 and i == 3):
+				KIT.beam(st, hoop[i - 1][k], hoop[i][k], 0.1 * size, iron.call())
+	for q: Array in [[0.5, 0.9, 1.0], [1.0, 0.5, 0.4], [-0.9, 1.0, 2.2]]:
+		# Bars that sprang out, bent, lying in front.
+		var at := on_ground(q[0] * size, q[1] * size, 0.07)
+		var way := Vector3(cos(q[2]), 0.0, sin(q[2])) * 0.45 * size
+		KIT.beam(st, at - way, at + Vector3(0, 0.1, 0), 0.09, iron.call())
+		KIT.beam(st, at + Vector3(0, 0.1, 0), at + way.rotated(Vector3.UP, 0.5), 0.09, iron.call())
+	for k in range(30):
+		var far := sqrt(rng.randf()) * 0.9
+		var a := rng.randf() * TAU
+		var at := on_ground(
+			(cos(a) * far * 1.3 + 0.2) * size, (sin(a) * far * 0.7 + 0.6) * size, 0.04
 		)
-	for k in range(46):
-		var far := sqrt(rng.randf()) * 1.5
-		var a := rng.randf_range(-0.9, 0.9) + PI * 0.5
-		var at := on_ground(cos(a) * far * size, (sin(a) * far + 0.7) * size, 0.05)
-		var r := rng.randf_range(0.07, 0.2)
-		var ash := CHAR.lerp(Color(0.24, 0.23, 0.22, 0.0), pow(rng.randf(), 3.0))
+		var r := rng.randf_range(0.07, 0.18)
+		var ash := CHAR.lerp(Color(0.17, 0.16, 0.15, 0.0), pow(rng.randf(), 3.0))
 		SHORE.stone(st, at, Vector3(r, r * 0.8, r), ash, rng)
 
 

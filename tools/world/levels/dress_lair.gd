@@ -6,7 +6,7 @@ extends "res://tools/world/levels/dress_ballywrack.gd"
 ## storm. Concept packs: 2026-12-20-act1-wrack-mothers-lair and
 ## 2026-12-21-act1-wrack-mothers-lair-the-nest. Original work.
 
-const LAIR_WORKS := preload("res://tools/world/levels/lair_nest.gd")
+const LAIR_WORKS := preload("res://tools/world/levels/lair_arena.gd")
 const CROSSINGS := preload("res://tools/world/levels/strand_crossings.gd")
 const LAIR_LIGHT := preload("res://tools/world/levels/lair_light.gd")
 const LAIR_WATER := preload("res://tools/world/levels/lair_water.gd")
@@ -190,7 +190,7 @@ func _shore_litter(holder: Node) -> void:
 			)
 	# Her trail is trodden clear, so the hero shows on it.
 	var off_trail := func(at: Transform3D) -> bool: return _shell(at.origin.x, -at.origin.z) < 0.5
-	for kind: String in ["Wrack", "Wrack_B", "Kelp", "Kelp_B", "Cobbles"]:
+	for kind: String in ["Wrack", "Wrack_B", "Kelp", "Kelp_B", "Cobbles", "Driftwood"]:
 		lists[kind] = lists[kind].filter(off_trail)
 	b.call("_scatter", holder, "Wrack", wrack[0], lists["Wrack"], false)
 	b.call("_scatter", holder, "WrackB", wrack[1], lists["Wrack_B"], false)

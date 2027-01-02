@@ -3,9 +3,9 @@
 A small fishing town on the clifftop above the Drowned Strand, living off wrecks. The hero climbs out of the storm through a gate in the headland's wall and finds lit doors, a fire of wreck timber and the first friendly faces in the game. It is a hub, not a combat zone (README, "Towns").
 
 - Layout data: [`data/world/levels/act1/ballywrack.json`](../../../../../data/world/levels/act1/ballywrack.json)
-- Scene: `scenes/zones/act1/ballywrack.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_ballywrack.gd` (+ `ballywrack_buildings.gd`, `ballywrack_yard.gd`, `ballywrack_tower.gd`, `ballywrack_goods.gd`, `ballywrack_light.gd`, `ballywrack_rock.gd`, `ballywrack_water.gd`, `ballywrack_folk.gd` and `ballywrack_people.gd`), on top of the Act 1 coast dresser
+- Scene: `scenes/zones/act1/ballywrack.tscn`, built by `tools/world/levels/build_zone.gd` with `dress_ballywrack.gd` (+ `ballywrack_buildings.gd`, `ballywrack_yard.gd`, `ballywrack_tower.gd`, `ballywrack_goods.gd`, `ballywrack_stair.gd`, `beacon_gate.gd`, `ballywrack_light.gd`, `ballywrack_rock.gd`, `ballywrack_water.gd`, `ballywrack_folk.gd` and `ballywrack_people.gd`), on top of the Act 1 coast dresser
 - Shared contract: [../../README.md](../../README.md)
-- Smoke tests: `tests/unit/test_zone_ballywrack.gd`, `test_act1_laid_walls.gd` and `test_act1_tower_house.gd`
+- Smoke tests: `tests/unit/test_zone_ballywrack.gd`, `test_act1_laid_walls.gd`, `test_act1_tower_house.gd` and `test_act1_landmarks.gd`
 - PLACEHOLDER gaps: issue #175 (this town), #125 (shared waypoint and zone loading)
 
 ![Ballywrack level plan](plan_layout.png)
@@ -36,7 +36,7 @@ A small fishing town on the clifftop above the Drowned Strand, living off wrecks
 4. **The beacon yard.** A working yard on the cliff edge: a derrick made from a galley's yard with two men on its rope, sawn wreck ribs, stacked timber. The cold smokehouse, lamp bench and beacon pile wait here for their keepers.
 5. **The tower house.** The sea lord's tower stands on its own rock below the cliff, so the hero looks down on its slates, its stepped battlements and the watch fire in the corner turret. Its bridge is barred.
 6. **The way down.** Stone steps past a burnt cabin and grazing sheep, falling from 12 m to 6 m above the sea.
-7. **The stair gate.** A barricade of ship's timbers with two lanterns: beyond it is the dead lighthouse.
+7. **The stair gate.** The stem and the sternpost of a wrecked galley, reared either side of the way and bound together over it, so one walks out as into a pair of jaws. Her bow planking is the barricade; a bell hangs in the arch, a lantern on each post. The foot of the same stair in the lair has the same gate (`beacon_gate.gd`). Before it, three empty graves with oars stood in them for those who did not come back (the gate's bell and the graves are PROPOSED for Story). Beyond it is the dead lighthouse.
 
 ## Town growth
 

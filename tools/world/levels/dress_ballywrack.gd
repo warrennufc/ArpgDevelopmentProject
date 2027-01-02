@@ -7,7 +7,7 @@ extends "res://tools/world/levels/dress_coast.gd"
 ## (ballywrack_light.gd) and stand-in people (ballywrack_folk.gd). Concept
 ## pack: docs/art/inspiration/2026-12-20-ballywrack. Original work.
 
-const GOODS := preload("res://tools/world/levels/ballywrack_goods.gd")
+const GOODS := preload("res://tools/world/levels/ballywrack_stair.gd")
 const SEA := preload("res://tools/world/levels/ballywrack_water.gd")
 const LIGHT := preload("res://tools/world/levels/ballywrack_light.gd")
 const WAYSTONE := preload("res://tools/world/levels/coast_waystone.gd")
@@ -67,7 +67,8 @@ func terrain_color(builder: Object, x: int, y: int) -> Color:
 	var shelled := 1.0 - smoothstep(-2.4, 0.6, walk + (n1 - 0.5) * 1.6)
 	# The green is too broad to pave: the shell there thins to mud in wide stretches.
 	shelled *= 1.0 - 0.7 * _in_green(x, y) * smoothstep(0.4, 0.62, n2)
-	shelled *= 1.0 - _under_steps(x, y)  # dark earth between the treads
+	# Darker earth between the treads, but pale enough that his own light stays out (#452).
+	shelled *= 1.0 - 0.45 * _under_steps(x, y)
 	c = c.lerp(MUD.lerp(SHELL_GRIT, shelled), worn)
 	var wet := lerpf(0.25, 0.3 + 0.3 * n1, worn)
 	# Bare rock where the headland breaks off, and down its face.
