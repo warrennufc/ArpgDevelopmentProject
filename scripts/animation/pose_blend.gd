@@ -20,6 +20,9 @@ var _speeds := PackedVector3Array()
 var _hips_offset := Vector3.ZERO
 var _hips_speed := Vector3.ZERO
 var _seconds_left := 0.0
+## Seconds between the last two poses. A drawn frame can be far shorter than the one
+## before it, and the old speed over the new time threw the arms about.
+var _last_delta := 0.0
 
 
 func _init(rig: HeroRig) -> void:
@@ -44,6 +47,7 @@ func stop() -> void:
 ## is the new clip one tick later.
 func start(from: HeroRig.Pose, to: HeroRig.Pose, delta: float) -> void:
 	_seconds_left = maxf(halflife, hips_halflife) * 12.0
+	var before := _last_delta if _last_delta > 0.0 else delta
 	for i in _offsets.size():
 		var shown := pose.rotations[i]
 		var clip := from.rotations[i].inverse()
@@ -51,16 +55,16 @@ func start(from: HeroRig.Pose, to: HeroRig.Pose, delta: float) -> void:
 		var old_turn := LocomotionMath.rotation_vector(shown * _last.rotations[i].inverse())
 		var new_turn := LocomotionMath.rotation_vector(to.rotations[i] * clip)
 		_offsets[i] = offset
-		_speeds[i] = (old_turn - new_turn) / delta - offset * kick
+		_speeds[i] = old_turn / before - new_turn / delta - offset * kick
 	_hips_offset = pose.hips - from.hips
-	var drift := (pose.hips - _last.hips) - (to.hips - from.hips)
-	_hips_speed = drift / delta
+	_hips_speed = (pose.hips - _last.hips) / before - (to.hips - from.hips) / delta
 
 
 ## Moves on by one tick to the clip's new pose plus what is left of the offsets.
 func advance(clip: HeroRig.Pose, delta: float) -> void:
 	var swap := _last
 	_last = pose
+	_last_delta = delta
 	pose = swap
 	pose.copy_from(clip)
 	if _seconds_left <= 0.0:
