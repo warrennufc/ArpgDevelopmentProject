@@ -15,6 +15,7 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 | `leg_ik.gd` | Pure maths: solves one leg. Knees, hocks and elbows can only bend their own way |
 | `leg_rig.gd` | Where every foot is. No nodes. Steps start from distance covered, not from time |
 | `body_follow.gd` | Trunk rise, tilt and lean, read from the feet and the speed change |
+| `creature_gaze.gd` | Where it looks, and how much at rest it is (`turn`, `calm`, `alert`, `time`) |
 | `keyed_move.gd`, `move_track.gd`, `move_player.gd` | Hand keys, stored in `data/animation/moves/`, added on top of the walk |
 | `hit_rules.gd` | How each role answers a hit |
 | `procedural_creature.gd` | The node. Poses a skeleton in `_process` |
@@ -34,12 +35,20 @@ Animals and monsters without a licensed animal clip walk by rule. You describe t
 - A new move starts on the frame it is asked for. What it cut off fades underneath in 0.12 s, or up to 0.36 s for a body that was tipped far over, so a rearing horse comes down instead of jumping. Nothing ever pauses on a hit.
 - A hit during an attack moves the trunk by 40% of its keys, and a living body's hips never come below 36% of their standing height. Two moves together can't fold a leg or push the body into the ground.
 
+**At rest and on notice**
+
+- A body that stands is never frozen. It breathes, shifts its weight and looks about, all from `gaze.time` and `gaze.calm`, so every frame rate shows the same and it is gone once the creature moves or is roused. Nothing at rest may slide a planted foot.
+- Set `look_point` (world) to what it is after and its head or eyes go there; `Vector3.INF` lets it look about. `CreatureMob` does this, and gives each mob its own place in time (`gaze.start_at()`), or a pack would breathe in step.
+- `notice()` plays the keyed move `notice` over whatever the legs do. A mob stands 0.3 s before it comes, so the pose has to read by 0.2 s. It is no danger signal: it must not look like the wind-up of an attack. A hit or an attack takes over from it.
+
 ## Using a creature
 
 Put the scene under whatever moves (normally the mob's `CharacterBody3D`). It watches its parent; there is no velocity to feed in.
 
 ```gdscript
 creature.max_life = 1991.0              # an elite needs it: it staggers at a share of its life
+creature.look_point = hero_head          # what it watches; Vector3.INF: nothing
+creature.notice()                       # it has just seen him
 creature.attack()                       # starts on this frame; false while busy, staggered or dead
 creature.contact_time()                 # seconds until the blow lands
 creature.take_hit(damage, heavy, from)  # answers by role, returns the reaction
@@ -81,7 +90,7 @@ The ground comes from one ray per foot on physics layer 1. For a terrain with it
 2. **Describe the legs** in `data/animation/<name>.tres`, front to back, left then right. For each: hip, resting foot, bone lengths and the side the first joint bends to. Make the bones 15 to 25% longer than the resting hip-to-foot distance, or the legs have nothing to push with.
 3. **Set the gait group.** Start from the crab (crawlers) or the each-uisce (hoofed animals). Stride and step height are ratios of leg length, so a creature twice the size needs no new numbers.
 4. **Set the role** and, for elites, `stagger_share` and `poise_regen_share`, both shares of maximum life.
-5. **Key the moves** as `data/animation/moves/<name>_<move>.tres`: `attack`, `death`, and `hit_light` + `hit_heavy` (fodder, bruiser) or `stagger` (elite). Values are offsets from the walking pose. Heavy wind-ups are at least 0.8 s, others 0.5 s. A hit peaks within 3 to 10 frames.
+5. **Key the moves** as `data/animation/moves/<name>_<move>.tres`: `attack`, `death`, and `hit_light` + `hit_heavy` (fodder, bruiser) or `stagger` (elite), and `notice`. Values are offsets from the walking pose. Heavy wind-ups are at least 0.8 s, others 0.5 s. A hit peaks within 3 to 10 frames.
 6. **Add the script** in `mobs/`, extending `ProceduralCreature`, for what is not a leg: neck, tail, claws. When Art's skinned model arrives, only `_make_body` changes.
 7. **Add it to the tests** (`test_leg_rig.gd`, `test_procedural_creature.gd`, `test_creature_interrupts.gd`) and to `SHOTS` in `scripts/dev/mob_motion_stage.gd`.
 8. **Film it and look.** Game camera first, then close and slow:
@@ -92,4 +101,4 @@ GODOT=/path/to/godot tools/animation/capture_mobs.sh /tmp/clips shellback_crab s
 
 ## Cost
 
-`godot --headless --script res://tools/animation/bench_mobs.gd`, on one core of a shared 4-core cloud machine: about 130 µs per frame for the crab and 115 µs for the each-uisce, with a height function. A creature that has finished dying costs nothing. With the default ground ray, each swinging foot adds two ray casts a frame. Not yet measured on the reference PC.
+`godot --headless --script res://tools/animation/bench_mobs.gd`, on one core of a shared 4-core cloud machine: about 165 µs per frame for the crab and 150 to 195 µs for the each-uisce, with a height function (one noisy run, 2 January 2027). A creature that has finished dying costs nothing. With the default ground ray, each swinging foot adds two ray casts a frame. Not yet measured on the reference PC.
