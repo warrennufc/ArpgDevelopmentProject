@@ -11,9 +11,19 @@ extends Node3D
 
 ## Each beat: seconds, speed (m/s), travel course (degrees, 0 = away from the
 ## nose at yaw 0), facing (degrees), action. Actions: attack, light, heavy,
-## break (enough in one blow to stagger an elite), die. bend_left and bend_right
+## break (enough in one blow to stagger an elite), notice (sees the hero), die. bend_left and bend_right
 ## run a curve instead, whatever course and facing say.
 const SHOTS := {
+	"shellback_crab/rest":
+	[
+		[6.0, 0.0, 0, 170, ""],
+		[0.3, 0.0, 0, 170, "notice"],
+		[1.2, 2.4, 80, 170, ""],
+		[0.6, 0.0, 0, 170, ""],
+		[2.4, 0.0, 0, 170, "attack"],
+	],
+	"shellback_crab/slow_notice":
+	[[0.4, 0.0, 0, 170, ""], [0.3, 0.0, 0, 170, "notice"], [1.2, 2.4, 80, 170, ""]],
 	"shellback_crab/move":
 	[
 		[0.7, 0.0, 135, 200, ""],
@@ -59,6 +69,16 @@ const SHOTS := {
 	[[0.2, 0.0, 0, 170, ""], [0.74, 0.0, 0, 170, "attack"], [1.3, 0.0, 0, 170, "behind"]],
 	"shellback_crab/run_death":
 	[[0.2, 0.0, 120, 200, ""], [1.4, 3.2, 120, 200, ""], [3.0, 0.0, 120, 200, "die"]],
+	"each_uisce/rest":
+	[
+		[6.0, 0.0, 0, 170, ""],
+		[0.3, 0.0, 0, 170, "notice"],
+		[1.0, 2.0, 170, 170, ""],
+		[0.6, 0.0, 0, 170, ""],
+		[2.4, 0.0, 0, 170, "attack"],
+	],
+	"each_uisce/slow_notice":
+	[[0.4, 0.0, 0, 170, ""], [0.3, 0.0, 0, 170, "notice"], [1.0, 2.0, 170, 170, ""]],
 	"each_uisce/move":
 	[
 		[0.7, 0.0, 0, -90, ""],
@@ -252,6 +272,10 @@ func _next_beat() -> void:
 	if action == "" or action.begins_with("bend") or creature.rigid and action != "die":
 		return
 	match action:
+		"notice":
+			# The hero stands a few metres ahead of it.
+			creature.look_point = _mover.transform * Vector3(-1.0, 1.4, -4.0)
+			creature.notice()
 		"attack":
 			creature.attack()
 		"die":
