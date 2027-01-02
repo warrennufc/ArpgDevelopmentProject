@@ -419,7 +419,7 @@ def ring_around(x, seam):
 
 def fire_loop(rng):
     """Fire that burns on, in flight and on a body. Everything is laid on a ring, so the end
-    runs into the start: two beds closed by a cross-fade, and embers that wrap around."""
+    runs into the start: three beds closed by a cross-fade, and embers that wrap around."""
     seam = ms(350)
     beds = np.zeros(LOOP_LENGTH)
     for name, speed, low, high, gain in ((HEARTH, 1.0, 450, 9000, 0), (HEARTH, 0.7, 110, 700, -3), (FIRE, 0.8, 350, 8000, -2)):
