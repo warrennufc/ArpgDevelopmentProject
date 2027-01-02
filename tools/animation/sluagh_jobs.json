@@ -7,7 +7,7 @@
   "direction": 0, "speed": 1.1, "stance": {"left": [4, 44], "right": [41, 86]}, "gaze": -52, "calm": 4, "bob": 0.8,
   "sway": 0.035, "width": {"left": -0.03, "right": -0.18}, "clearance": 0.064,
   "roll": {"right": {"strike": 0, "off": -42, "flat": [0.1, 0.3]}}, "hang": {"left": 4, "right": 14},
-  "oar": {"hold": [0.1, 0.28, -0.35], "azimuth": 136, "droop": 18, "turn": 5, "spacing": 0.3, "lag": 3, "as": "sluagh_idle"}},
+  "oar": {"hold": [0.099, 0.304, -0.365], "azimuth": 146.5, "droop": 15.4, "turn": 5.1, "spacing": 0.285, "lag": 3, "as": "sluagh_idle"}},
  {"name": "sluagh_step_left", "like": "sluagh_step_right", "mirror": true, "steps": [35, 13],
   "oar": {"hold": [0.05, 0.221, -0.424], "azimuth": 162.2, "droop": 20.5, "turn": 3.6, "spacing": 0.294, "lag": 0, "heave": 0.4, "swing": 0.2, "as": "sluagh_idle"}},
  {"name": "sluagh_step_right", "style": "sluagh", "map": "100style", "kind": "bvh",

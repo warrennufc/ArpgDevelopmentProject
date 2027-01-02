@@ -8,14 +8,14 @@ const BODY := "res://assets/characters/sluagh.glb"
 
 func test_a_mob_finds_its_loops() -> void:
 	var library := ClipLibrary.open(CLIPS)
-	var names: Array[StringName] = []
+	var names: Array[String] = []
 	for clip in library.loops(&"sluagh"):
 		names.append(clip.name)
-	assert_eq(names[0], &"sluagh_walk", "slowest first")
+	assert_eq(names[0], "sluagh_walk", "slowest first")
 	names.sort()
 	assert_eq(
 		names,
-		[&"sluagh_chase", &"sluagh_step_left", &"sluagh_step_right", &"sluagh_walk"] as Array[StringName],
+		["sluagh_chase", "sluagh_step_left", "sluagh_step_right", "sluagh_walk"] as Array[String],
 		"everything it moves with"
 	)
 	assert_eq(library.loops().size(), 0, "no hero ever blends one in")
@@ -58,9 +58,14 @@ func test_the_clips_fit_the_body() -> void:
 	for bone in source.get_bone_count():
 		var at := wearer.find_bone(source.get_bone_name(bone))
 		assert_true(at >= 0, "the body has %s" % source.get_bone_name(bone))
-		var apart := wearer.get_bone_global_rest(at).affine_inverse() * source.get_bone_global_rest(bone)
+		var apart := (
+			wearer.get_bone_global_rest(at).affine_inverse() * source.get_bone_global_rest(bone)
+		)
 		assert_true(
-			apart.origin.length() < 0.001 and apart.basis.get_rotation_quaternion().get_angle() < 0.01,
+			(
+				apart.origin.length() < 0.001
+				and apart.basis.get_rotation_quaternion().get_angle() < 0.01
+			),
 			"%s rests the same way" % source.get_bone_name(bone)
 		)
 	body.free()

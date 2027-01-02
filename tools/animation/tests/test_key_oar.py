@@ -77,7 +77,7 @@ def test_both_fists_stay_on_a_shaft_that_moves(rest):
 def test_an_arm_that_leads_turns_no_joint_further_than_its_ends(rest):
     n, side = 21, "Right"
     still = np.tile([1.0, 0.0, 0.0, 0.0], (n, 1))
-    far = [oh.about(np.array(axis), np.radians(angle)) for axis, angle in (((1, 0, 0), 80), ((0, 1, 0), 50), ((0, 0, 1), 40))]
+    far = [oh.about(axis, np.radians(angle)) for axis, angle in zip(np.eye(3), (80, 50, 40))]
     arm, turn = {}, still
     for bone, q in zip(("UpperArm", "LowerArm", "Hand"), far):
         turn = oh.qmul(turn, np.tile(q, (n, 1)))

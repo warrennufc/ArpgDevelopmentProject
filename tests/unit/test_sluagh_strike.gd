@@ -1,5 +1,5 @@
 extends "res://tests/test_case.gd"
-## The chaser's blow with the oar, posed on its own body by the game's importer (spec 0007, "How it must read").
+## The chaser's blow with the oar, posed on its own body by the game's importer (spec 0007).
 
 const CLIPS := "res://assets/animation/sluagh_attacks.glb"
 const BODY := "res://assets/characters/sluagh.glb"
@@ -21,7 +21,9 @@ func test_the_blow_lands_when_the_wind_up_ends() -> void:
 	var chaser: ChaserData = load(CHASER)
 	assert_false(strike.loop)
 	assert_eq(strike.events["contact"], chaser.windup_time, "the contact is the rule's own moment")
-	assert_almost_eq(strike.length, chaser.windup_time + chaser.rest_time, 0.001, "over when it may strike again")
+	assert_almost_eq(
+		strike.length, chaser.windup_time + chaser.rest_time, 0.001, "over when it may strike again"
+	)
 
 
 func test_the_feet_stand_from_the_end_of_the_turn() -> void:
@@ -29,7 +31,9 @@ func test_the_feet_stand_from_the_end_of_the_turn() -> void:
 	var chaser: ChaserData = load(CHASER)
 	for foot in 2:
 		for time: float in [chaser.strike_turn_time + 0.001, 0.4, chaser.windup_time, 1.0]:
-			assert_true(strike.is_planted(foot, time / strike.length), "foot %d at %.2f s" % [foot, time])
+			assert_true(
+				strike.is_planted(foot, time / strike.length), "foot %d at %.2f s" % [foot, time]
+			)
 
 
 func test_the_oar_goes_up_and_comes_down_in_the_circle() -> void:
@@ -45,7 +49,9 @@ func test_the_oar_goes_up_and_comes_down_in_the_circle() -> void:
 	assert_true(landed.z >= 2.0 and landed.z <= 2.4, "%.2f m ahead" % landed.z)
 	assert_true(landed.y > -0.02 and landed.y < 0.12, "%.2f m above the floor" % landed.y)
 	var from_middle := Vector2(landed.x, landed.z - chaser.strike_ahead).length()
-	assert_true(from_middle <= chaser.strike_radius, "%.2f m from the circle's middle" % from_middle)
+	assert_true(
+		from_middle <= chaser.strike_radius, "%.2f m from the circle's middle" % from_middle
+	)
 	body.free()
 
 
@@ -71,7 +77,9 @@ func _dress() -> void:
 	library.add_animation("strike", ClipLibrary.open(CLIPS).clip(&"sluagh_strike").animation)
 	player.add_animation_library("oar", library)
 	player.play("oar/strike")
-	var hang: Dictionary = ClipLibrary.read_json(CLIPS.get_basename() + ".clips.json")["sluagh_strike"]["weapon_grip"]
+	var hang: Dictionary = (
+		ClipLibrary.read_json(CLIPS.get_basename() + ".clips.json")["sluagh_strike"]["weapon_grip"]
+	)
 	var p: Array = hang["position"]
 	var q: Array = hang["quaternion"]
 	grip = Transform3D(Basis(Quaternion(q[0], q[1], q[2], q[3])), Vector3(p[0], p[1], p[2]))

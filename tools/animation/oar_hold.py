@@ -21,6 +21,7 @@ BACK = 0.022  # metres from the knuckle line to the hollow of the palm (grip_mat
 STRETCH = 0.985  # of the arm's length: no elbow locks
 PALM_UP = 10.0  # degrees the forearm is turned palm up from the rest pose in the middle of its range
 ROLLS, SWINGS = 20, 15  # steps of the search round the shaft and round the shoulder-to-wrist line
+SETTLE = 12  # frames over which a clip's ends settle onto the pose they are given
 WILD = 0.3  # how much more a joint costs that whips round in one frame
 
 
@@ -183,7 +184,10 @@ def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=
     the three joints' turns under their parents in the pose the game blends to, "most": degrees no joint should
     be away from them}. Returns {bone: turns} and {"bend": degrees...}.
     """
-    want = {"straight": True, "pole": (0.9, -0.5, 0.35), "twist": SIGN[side] * PALM_UP, "turns": 85, "firm": 1, **(taste or {})}  # pole: out, up, back
+    # pole: out, up, back; twist, turns: the middle of the forearm's range and how far either way; firm: how
+    # much it costs to leave that range
+    want = {"straight": True, "pole": (0.9, -0.5, 0.35), "twist": SIGN[side] * PALM_UP, "turns": 85, "firm": 1,
+            **(taste or {})}
     n = len(hold)
     up0, low0, hand0 = (np.array(rest[side + b], float) for b in ("UpperArm", "LowerArm", "Hand"))
     upper, fore = np.linalg.norm(low0 - up0), np.linalg.norm(hand0 - low0)
@@ -232,8 +236,8 @@ def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=
         own = qmul(qinv(chest[k]), q_up)
         spin = np.degrees(2 * np.arctan2(np.sum(own[..., 1:] * upper_dir, -1), own[..., 0]))
         spin = (spin + 180) % 360 - 180
-        return dict(hand=hand, wrist=wrist, elbow=elbow, up=q_up, low=q_low, bend=bent, dev=dev, flex=flex, twist=twist, spin=spin,
-                    short=far - d, swing=swing)
+        return dict(hand=hand, wrist=wrist, elbow=elbow, up=q_up, low=q_low, bend=bent, dev=dev, flex=flex,
+                    twist=twist, spin=spin, short=far - d, swing=swing)
 
     def price(p):
         if want["straight"]:
@@ -301,17 +305,25 @@ def solve_arm(chest, shoulder, hold, shaft, rest, side, grip, loop=False, taste=
         r, s = grid(np.linspace(-width, width, 7), np.linspace(-width, width, 7))
         roll, swing = track(roll[:, None] + r, swing[:, None] + s, 0.15)
     wide = want.get("smooth", 2.5)
-    ends = (roll[0], roll[-1], swing[0], swing[-1])
     roll, swing = smooth(roll, wide, loop), smooth(swing, wide, loop)
-    if not loop and reference is not None:
-        roll[0], roll[-1], swing[0], swing[-1] = ends
+    if not loop and reference is not None:  # the search ends on its grid: take the rest of the way to the ends
+        for _ in range(2):  # the elbow's share moves with the wrist
+            p = {k: v[:, 0] for k, v in pose(roll[:, None], swing[:, None]).items()}
+            for at, f in ((0, 0), (-1, n - 1))[:reference.get("ends", 2)]:
+                near_end = np.clip(1 - np.abs(np.arange(n) - f) / SETTLE, 0, 1)
+                near_end = near_end * near_end * (3 - 2 * near_end)
+                twist = rotation_vector(qmul(reference["hand"][at], qinv(p["hand"][f]))) @ shaft[f]
+                axis = unit(p["wrist"][f] - shoulder[f])
+                a, b = (e - shoulder[f] for e in (p["elbow"][f], reference["elbow"][at]))
+                a, b = (v - axis * (v @ axis) for v in (a, b))
+                roll = roll + near_end * twist
+                swing = swing + near_end * math.atan2(np.cross(a, b) @ axis, a @ b)
     p = pose(roll[:, None], swing[:, None])
     p = {k: v[:, 0] for k, v in p.items()}
     # the forearm carries a steady half of the hand's roll, as straight_wrists.py does
     low = qmul(p["low"], about(fore_dir, np.radians(p["twist"] * 0.5)))
     turns = {side + "UpperArm": p["up"], side + "LowerArm": low, side + "Hand": p["hand"]}
-    return turns, {"bend": p["bend"], "dev": p["dev"], "flex": p["flex"], "twist": p["twist"], "spin": p["spin"], "short": p["short"],
-                   "elbow": p["elbow"], "hand": p["hand"], "wrist": p["wrist"]}
+    return turns, {k: p[k] for k in ("bend", "dev", "flex", "twist", "spin", "short", "elbow", "hand", "wrist")}
 
 
 def collarbone(chest, neck_side, hold, rest, side, most=20.0, share=0.35):
