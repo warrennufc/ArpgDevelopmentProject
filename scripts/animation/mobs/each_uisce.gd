@@ -76,6 +76,7 @@ func _revive() -> void:
 	_fade = 0.0
 	eyes.visible = true
 	_flesh.set_shader_parameter(&"fade", 0.0)
+	_flesh.set_shader_parameter(&"iron_floor", 0.0)
 	_water.clear()
 
 
@@ -158,14 +159,24 @@ func _pose_chain(delta: float) -> void:
 		skeleton.set_bone_pose(chain + i, aim(from, to, hint))
 
 
+## Where the bridle falls to, in the yaw frame.
+func _floor_under_head() -> float:
+	var at := frame * (skeleton.get_bone_pose(head) * POLL)
+	return rig.ground.call(at) - rig.origin.y
+
+
 func _break_up(delta: float) -> void:
 	var fade := clampf(_keys[MoveTrack.Channel.FADE].x, 0.0, 1.0)
 	if fade != _fade:
 		if _fade <= 0.0:
 			var ends := frame * trunk
 			_water.burst(
-				ends * Vector3(0.0, 1.3, -0.6), ends * Vector3(0.0, 1.3, 0.7), rig.origin.y
+				ends * Vector3(0.0, 1.3, -0.6),
+				ends * Vector3(0.0, 1.3, 0.7),
+				rig.origin.y,
+				rig.ground
 			)
+			_flesh.set_shader_parameter(&"iron_floor", _floor_under_head())
 			marker_reached.emit(&"burst")
 		_fade = fade
 		eyes.visible = fade < 0.35
