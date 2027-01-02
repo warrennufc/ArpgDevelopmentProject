@@ -94,3 +94,24 @@ func test_an_enemy_he_can_not_get_to_is_given_up() -> void:
 		assert_eq(life(dummy), full, "%d Hz: no blow through the wall" % hz)
 		assert_almost_eq(player.current_speed(), 0.0, 0.001, "%d Hz: he stands" % hz)
 		assert_true(player.is_idle(), "%d Hz: ready for the next order" % hz)
+
+
+func test_a_tap_on_an_enemy_counts_after_a_walk_he_gave_up() -> void:
+	var lane: Array[PackedVector2Array] = [box(-2, -12, -1.5, 12), box(1.5, -12, 2, 12)]
+	for hz in TICK_RATES:
+		var player: Player = await open_field(hz, lane)
+		var row: Array[Node3D] = []
+		for x: float in [-1.0, 0.0, 1.0]:
+			row.append(stage.spawn(DUMMY, Vector3(x, 0, -3)))
+		await stage.ticks(2)
+		await click(Vector3(0, 0, -9))
+		await stage.seconds(1.6)
+		assert_true(player._path.gave_up, "the test needs a walk given up")
+		assert_true(player.attack.in_reach(row[1]), "and an enemy in reach")
+		var full := life(row[1])
+		stage.aim_at(row[1].position)
+		# Down and up again before the next tick.
+		stage.mouse(true)
+		stage.mouse(false)
+		await stage.seconds(1.0)
+		assert_true(life(row[1]) < full, "%d Hz: the tap brings no blow" % hz)

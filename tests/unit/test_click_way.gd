@@ -176,11 +176,17 @@ func test_a_click_he_can_not_get_to_ends_at_the_nearest_point() -> void:
 		await stage.seconds(1.5)
 		assert_true(gap(end) < 0.25, "%d Hz: he goes there" % hz)
 		var at := player.global_position
-		await click(Vector3(5, 0, 1.5))
+		# Deeper in the yard, with the same nearest point: he only turns to it.
+		var deeper := Vector3(5.3, 0, at.z)
+		player.rotation.y = Player.facing_yaw(Vector3.BACK)
+		await click(deeper)
+		var short_end := player._path.end()
+		assert_true(flat(short_end - deeper).length() > 2.0, "the test needs ground out of reach")
+		assert_true(flat(short_end - at).length() < 0.2, "and its end at his feet: %s" % short_end)
 		await stage.seconds(0.4)
-		var close := gap(at) < 0.01
-		if flat(player.get_move_target() - at).length() < 0.2:
-			assert_true(close, "%d Hz: and stays there" % hz)
+		assert_almost_eq(player.global_position, at, 0.001, "%d Hz: and stays there" % hz)
+		var off := absf(angle_difference(player.rotation.y, Player.facing_yaw(Vector3.RIGHT)))
+		assert_true(off < 0.05, "%d Hz: and faces the click" % hz)
 
 
 func test_a_click_at_his_feet_only_turns_him() -> void:

@@ -104,6 +104,14 @@ func lead(point: Vector3, fresh: bool, to_enemy := false, no_detour := false) ->
 	return not gave_up
 
 
+## Something else than his own steps moved him, such as a dodge: that is neither
+## ground won nor lost, and his next step asks for the way from where he is now.
+func carried() -> void:
+	_left = left()
+	_count_afresh()
+	_since_ask = INF
+
+
 ## One tick of walking: asks the map again when it is time, and sees whether he
 ## gets anywhere. False when he doesn't and should stand.
 func walk(delta: float) -> bool:

@@ -235,6 +235,8 @@ func _dodge_step(aim: Vector3, delta: float) -> void:
 				dodge.halt()
 		# The run builds up again from nothing (spec 0001).
 		velocity = Vector3.ZERO
+	if _has_move_target:
+		_path.carried()
 	model.sound_dodge(dodge.tick * delta)
 	if dodge.lands_now() and dodge.data.landing_radius > 0.0:
 		_push_small_enemies()
@@ -318,7 +320,7 @@ func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
 		attack.target = null
 		clear_move_target()
 		return false
-	if _path.gave_up and not down:
+	if _path.gave_up and not pressed and not down:
 		# He can't get to them: ready for the next order.
 		attack.target = null
 		_click_waits = false
