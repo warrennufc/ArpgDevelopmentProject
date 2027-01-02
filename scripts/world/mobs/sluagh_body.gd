@@ -43,6 +43,8 @@ const LIMP: Dictionary = {
 	"RightFoot": Vector3(-0.4, -0.5, 0.6),
 }
 const LIMP_HEAD := Vector3(0.2, 0.5, 0.25)
+## How far its hands fall open once it is dead.
+const DEAD_HANDS_OPEN := 0.55
 ## Metres its back lies higher than a flattened capsule's.
 const BACK := 0.03
 ## How the bend of a hit is shared out, from the hips up. The head is left behind.
@@ -176,6 +178,7 @@ func _ready() -> void:
 	_phase = fposmod(_count * APART, 1.0)
 	_idle_phase = fposmod(_count * APART * APART, 1.0)
 	_hold_oar()
+	_close_hands(1.0)
 
 
 ## One tick of the chaser it belongs to. share runs from 0 to 1 through a wind-up.
@@ -348,6 +351,7 @@ func _go_limp(delta: float) -> void:
 		)
 	_shown.hips = _clip_pose.hips.lerp(_idle_pose.hips, late_share)
 	_write(_shown)
+	_close_hands(1.0 - DEAD_HANDS_OPEN * share)
 	_oar.global_transform = _oar_from.interpolate_with(_oar_to, share)
 
 
@@ -585,6 +589,14 @@ func _reach(side: int, body: Transform3D) -> void:
 ## when its toes point down.
 func _sole_yaw(body: Basis, foot: HeroRig.FootPose, side: int) -> float:
 	return LocomotionMath.yaw_of((body * (foot.foot * _rig.across[side])).cross(Vector3.UP))
+
+
+## Its fingers round the oar: 1 for its grip, 0 for the flat hand of the bare model.
+func _close_hands(grip: float) -> void:
+	for bone: String in _kit.fists:
+		var i := _skeleton.find_bone(bone)
+		var open := _skeleton.get_bone_rest(i).basis.get_rotation_quaternion()
+		_skeleton.set_bone_pose_rotation(i, open.slerp(_kit.fists[bone], grip))
 
 
 func _hold_oar() -> void:

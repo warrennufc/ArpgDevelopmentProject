@@ -208,6 +208,25 @@ func test_it_shares_its_skin_and_keeps_its_own_eyes_out() -> void:
 	assert_true(eye.material_override == null, "the other one still sees")
 
 
+func test_its_fingers_close_round_the_oar_and_let_go_in_death() -> void:
+	var chaser := await _puppet(60)
+	_show(chaser, Vector3.ZERO)
+	var skeleton := _skeleton(chaser)
+	var oar := chaser.figure.find_child("Oar", true, false) as MeshInstance3D
+	var shaft := (_place_of(chaser, "RightHand") * oar.transform).affine_inverse()
+	for side in ["Left", "Right"]:
+		for finger in ["Index", "Middle", "Ring", "Little"]:
+			var at := shaft * _place_of(chaser, "%s%sDistal" % [side, finger]).origin
+			var gap := Vector2(at.x, at.z).length()
+			assert_true(gap < 0.05, "%s %s: %.3f m off the shaft" % [side, finger, gap])
+	var bone := skeleton.find_bone("RightMiddleProximal")
+	var gripped := skeleton.get_bone_pose_rotation(bone)
+	chaser.figure.darken()
+	for i in 40:
+		chaser.figure.body._go_limp(1.0 / 60.0)
+	assert_true(skeleton.get_bone_pose_rotation(bone).angle_to(gripped) > 0.2, "hands fall open")
+
+
 ## Lit by the zone alone it is as dark or as pale as the ground, and the tell is lost.
 func test_its_oar_gives_light_of_its_own() -> void:
 	var chaser := await _puppet(60)

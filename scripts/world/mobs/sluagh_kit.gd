@@ -23,6 +23,9 @@ var strides := PackedVector2Array()
 var contact := 0.6
 var grip := Transform3D.IDENTITY
 var oar: Mesh
+## How each finger closes round the oar, by bone. The same in every clip, so it is set once
+## and not posed again.
+var fists: Dictionary[String, Quaternion] = {}
 var dark := StandardMaterial3D.new()
 
 
@@ -39,6 +42,7 @@ func _init(skeleton: Skeleton3D) -> void:
 		strides.append(way * loop.native_speed * loop.length)
 	idle.append(library.clip(&"sluagh_idle"))
 	strike.append(library.clip(&"sluagh_strike"))
+	_close_fists(idle[0].animation)
 	contact = strike[0].events["contact"]
 	var info := ClipLibrary.read_json(CLIPS[1].get_basename() + ".clips.json")
 	grip = _grip(info["sluagh_strike"]["weapon_grip"])
@@ -51,6 +55,15 @@ func _init(skeleton: Skeleton3D) -> void:
 	oar = oar.duplicate()
 	oar.surface_set_material(0, wood)
 	scene.free()
+
+
+func _close_fists(from: Animation) -> void:
+	for track in from.get_track_count():
+		var bone := String(from.track_get_path(track).get_concatenated_subnames())
+		if from.track_get_type(track) != Animation.TYPE_ROTATION_3D or not bone in rig.still:
+			continue
+		if not ("Jaw" in bone or "Eye" in bone):
+			fists[bone] = from.rotation_track_interpolate(track, 0.0)
 
 
 static func _grip(held: Dictionary) -> Transform3D:

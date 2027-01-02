@@ -33,7 +33,7 @@ The clip's time **is** the brain's `windup_share()`, so the blow comes down on t
 
 | Time | Pose |
 | --- | --- |
-| 0 to 0.20 s | The oar goes up, over its right shoulder, the tip more than 0.6 m above the head. The left foot steps out |
+| 0 to 0.20 s | The oar goes up past its right shoulder until it stands nearly upright, the tip more than 0.6 m above the head. The left foot steps out |
 | 0.20 to 0.48 s | Held there, both feet planted |
 | **0.60 s** | **Contact.** The tip is 2.0 to 2.4 m from its middle, in the red circle |
 | to 1.60 s | Bent over its oar, then up again. Walking off, or a broken wind-up, melts out of it |
@@ -42,11 +42,15 @@ A hit in the recovery doesn't break the clip off: the oar comes down anyway, and
 
 ## Hits
 
-Hips, spine, chest and upper chest bend away from the blow, more the higher up, and the feet stay: 30° outside a wind-up and 19° inside one. Three quarters of it show in the first drawn frame, all of it after 0.035 s, and it is gone after 0.32 s. Spec 0007 asks for at least 20° and 10°.
+Hips, spine, chest and upper chest bend away from the blow, more the higher up. The feet stay where they stand; a push steps them after the body, one at a time: 30° outside a wind-up and 19° inside one. Three quarters of it show in the first drawn frame, all of it after 0.035 s, and it is gone after 0.32 s. Spec 0007 asks for at least 20° and 10°.
 
 ## Death
 
 It falls from the pose it is in, along the blow. The arms go limp first, its legs and back only as it topples, or it would stand up before it falls. It lets go of the oar, which drops flat on the ground. Its eyes go out on the killing tick. `BodyFall` flattens a capsule so that it looks like a body; this body undoes that until it crumbles.
+
+## Hands
+
+Both fists are closed round the oar in every clip, and always the same way, so the fingers are set once (`SluaghKit.fists`) and not posed again. In death they fall half open.
 
 ## What it costs
 
