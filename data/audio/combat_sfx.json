@@ -729,6 +729,95 @@
    "max_seconds": 0.45,
    "instant": true,
    "volume_spread_db": 1.0
+  },
+  "burst_fire": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 1.2,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "burst_frost": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 1.1,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "burst_lightning": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 0.8,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "burst_chaos": {
+   "variants": 4,
+   "lufs": -14.0,
+   "bus": "Combat",
+   "max_seconds": 1.25,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "status_stagger": {
+   "variants": 4,
+   "lufs": -16.0,
+   "bus": "Combat",
+   "max_seconds": 0.5,
+   "instant": true,
+   "max_voices": 3,
+   "volume_spread_db": 1.0
+  },
+  "status_freeze": {
+   "variants": 4,
+   "lufs": -16.0,
+   "bus": "Combat",
+   "max_seconds": 0.6,
+   "instant": true,
+   "max_voices": 3,
+   "volume_spread_db": 1.0
+  },
+  "status_shatter": {
+   "variants": 4,
+   "lufs": -12.5,
+   "bus": "Combat",
+   "max_seconds": 1.5,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "status_overload": {
+   "variants": 4,
+   "lufs": -13.5,
+   "bus": "Combat",
+   "max_seconds": 1.2,
+   "instant": true,
+   "max_voices": 2,
+   "volume_spread_db": 1.0
+  },
+  "status_ignite": {
+   "variants": 4,
+   "lufs": -17.0,
+   "bus": "Combat",
+   "max_seconds": 0.7,
+   "instant": true,
+   "max_voices": 3,
+   "volume_spread_db": 1.0
+  },
+  "hero_barrier": {
+   "variants": 4,
+   "lufs": -15.5,
+   "bus": "Combat",
+   "max_seconds": 0.45,
+   "instant": true,
+   "volume_spread_db": 1.0
   }
  }
 }
