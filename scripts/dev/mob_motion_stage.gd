@@ -11,7 +11,7 @@ extends Node3D
 
 ## Each beat: seconds, speed (m/s), travel course (degrees, 0 = away from the
 ## nose at yaw 0), facing (degrees), action. Actions: attack, light, heavy,
-## break (enough in one blow to stagger an elite), notice (sees the hero), die. bend_left and bend_right
+## break (enough in one blow to stagger an elite), notice, die. bend_left and bend_right
 ## run a curve instead, whatever course and facing say.
 const SHOTS := {
 	"shellback_crab/rest":
