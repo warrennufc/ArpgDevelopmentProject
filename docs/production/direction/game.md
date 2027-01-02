@@ -1,14 +1,14 @@
 # Game direction
 
-Owner: Game Director ([charter](../../departments/game-director.md)). Updated 2027-01-01. Any idea here that M has not decided is marked PROPOSED. M's direction always wins.
+Owner: Game Director ([charter](../../departments/game-director.md)). Updated 2027-01-02. Any idea here that M has not decided is marked PROPOSED. M's direction always wins.
 
 ## Current priority
 
-**Move the art and the animation towards Diablo 3, and settle one finished swing in that style.** M asked for this on 2027-01-01 (19:18 UTC). It is newer than the style choices of 18 and 19 December. M's order has not changed (2026-12-19): (1) character animation and motion, (2) character modelling that fits it, (3) better gear, (4) game fundamentals. Level work runs beside it and never touches player, combat or animation code. Story content stays on hold.
+**Keep moving the art and the animation towards Diablo 3, and lay the interface out around Diablo 4's.** M asked for the first on 2027-01-01 (19:18 UTC), saw the first step that evening, and answered at 22:24 UTC: keep it going, and design the UI around Diablo 4's. Both are newer than the style choices of 18 and 19 December. M's order has not changed (2026-12-19): (1) character animation and motion, (2) character modelling that fits it, (3) better gear, (4) game fundamentals. Level work runs beside it and never touches player, combat or animation code. Story content stays on hold.
 
 How we read M's words, until M says otherwise:
-- **Diablo 3 is a style reference for original work.** Study its pictures, footage and talks for principles. Never extract, trace or copy its models, textures, animation data, characters or logos.
-- **One thread owns the first step:** "Game Design - Move art and animation towards Diablo 3". It sets the new picture for all 14 zones and rebuilds the two-handed axe's basic attack. Until its PR is settled, nobody else retunes the hero's light (#452), a zone's colours, or that swing.
+- **Diablo 3 and 4 are style references for original work.** Study their pictures, footage and talks for principles. Never extract, trace or copy models, textures, animation data, characters, interface art or logos.
+- **Two threads own the big steps.** "Game Design - Move art and animation towards Diablo 3" owns the painted picture, the two-handed axe's basic attack, and the look of hits, deaths and dodges. "Game Design - Design the UI around Diablo 4" owns the interface. Other departments work round them and do not retune the same things.
 - **Where Diablo 3's style and an older choice of M's disagree, show M both.** Two are known: realistic body proportions (19 December) against Diablo 3's larger hands, heads and weapons, and the grim palette (18 December) against its much stronger colour. Nobody changes the heroes' proportions before M has chosen.
 
 How we got here:
@@ -16,26 +16,26 @@ How we got here:
 2. 2026-12-21: M chose the two-handed axe carried across the chest, rising to the hero's right (10:58 UK card), in proportion to the hero (12:05), with wrists locked straight in line with the forearm and only the fingers angled (15:09).
 3. 2026-12-26: M chose the one-handed axe beside the targe pointing forward with a closed fist (01:41 UK card), approved everything waiting on M including the holds (09:04), and kept the two-handed axe's edge forward (21:09). The holds landed on `main` with PR 54 (source clips and tools) and PR 32 (game kits, grip and timing tests).
 
-Where it stands on 2027-01-01: both heroes have their own run, stop, turn, dodge, hit and death clips on `main`, and stand on their boot soles. The first armour is worn in the game (Riveted Coif, Hauberk and Greaves). Enemies gather speed instead of starting at full pace. **No swing is finished.** PR #312 is a draft that M has not reacted to, and the Diablo 3 thread has rebuilt the same attack.
+Where it stands on 2027-01-02: the painted picture and a new two-handed axe attack are on `main` (#465, merged on M's choice; it replaced #312). Each zone has its own colours, the hero is always lit, and the blow lands at 0.25 s instead of 0.40 s with the whole swing still 0.85 s. Both heroes have their own run, stop, turn, dodge, hit and death clips. Three pieces of the first armour are worn in the game and the fourth is in review (#472). **The axe attack is a draft until M has judged it in play.**
 
 Next, in order:
-1. **One swing for M to judge.** The Diablo 3 thread's PR says whether its axe attack replaces #312 or builds on it, and the other one is closed or folded in. What #312 already solved must survive: both hands on the haft on every frame, legs and hips alive under the carry, and the hero facing his enemy as the blow lands (#294). Its known fault must not: on his right the axe reaches 1.3 to 1.9 m while the damage area is 2.5 m. The finished clip needs a fresh verdict from both directors.
-2. **Then the other skills, one at a time,** each on its approved hold and in the style M has just approved. Until then every other swing, shot and cast clip, and the dodge clips on the class kits, are PLACEHOLDER (#55, #195).
-3. **Warnings and enemies you can trust.** A red circle hidden under paving (#444), and enemies that stand still behind a post (#438). An unseen warning is the worst fault a fight can have.
+1. **Finish the axe attack and the fight around it.** M wants to see a whole fight (#485: hits, deaths and dodges with weight). One fault of the swing is still open: on his right the blade reaches 1.1 to 1.9 m while the damage area is 2.5 m. What the player sees and what hits must be the same. Any change to the clip needs a fresh verdict from both directors.
+2. **Then the other skills, one at a time,** each on its approved hold and in the style of the axe attack once M has approved that. Until then every other swing, shot and cast clip, and the dodge clips on the class kits, are PLACEHOLDER (#55, #195).
+3. **Warnings and enemies you can trust.** The red circle on raised paving (#444, built in #468) and for players without Vulkan (#479), and enemies that stand still behind a post (#438). An unseen warning is the worst fault a fight can have.
 4. **Weight that holds under a hit:** the boot that sinks into the floor when a heavy hit lands on a moving hero (#449), and the creature's trunk that drops as it gathers speed (#411).
-5. **The shieldmaiden, ready to be chosen (#249).** Left to do: her weapon holds checked on her own body, and the choice of hero in the game. A person has to listen to her voice first (#103).
+5. **The shieldmaiden, ready to be chosen (#249).** Left to do: her weapon holds on her own body (her fist closes 6 cm short of the targe's bar, #487), and the choice of hero in the game. A person has to listen to her voice first (#103).
 6. Known hold gaps: knife elbows and walking targe rows (#194), and the focus hand not yet straightened (#89).
 
 Every skill passes the director animation review before M sees it.
 
 ## What "good" looks like
 
-### In the Diablo 3 direction (PROPOSED until M has seen the first step)
+### In the Diablo 3 direction (M has seen the first step and said to keep it going; the details are PROPOSED)
 
-- **The hero, the enemies and the warnings are the brightest and sharpest things on screen.** The ground is darker, calmer and mostly one colour per area. A dark ground needs a hero who is clearly lit: his own light fades when the picture does, so the two are set together (#452).
-- **Darken towards a target, not by one share.** Kilfarrow's ground is already about lightness 20, while the other zones Design measured are at 40 to 60.
-- **The red attack circle never loses.** Check it on the brightest fire-lit street first (Rathsolas, lower High Street), where it is weakest today. No fight's ground goes towards strong red or orange.
-- **A swing is a clear wind-up, a strike of a few frames and a held end pose,** with a trail that shows the path. The trail stops where the damage stops (2.5 m for the two-handed axe). Contact stays at 0.40 s and the arc at 150° (spec 0002) unless M is shown the difference and picks another.
+- **The hero, the enemies and the warnings are the brightest and sharpest things on screen.** The ground is darker, calmer and mostly one colour per area. Landmarks, signs and lamps stay below the hero in brightness unless they are a warning or a fire. His own light and the picture are set together (#452).
+- **The red attack circle never loses.** Check it on the brightest fire-lit street first (Rathsolas, lower High Street), where it is weakest today, and on the lamp-lit floor of the Ember Mines. No fight's ground goes towards strong red or orange.
+- **A hit never hides the next warning.** Flashes and sprays may cover the enemy that was struck, for a few frames. They may not cover an enemy beside it that is winding up, nor the hero.
+- **A swing is a clear wind-up, a strike of a few frames and a held end pose,** with a trail that shows the path. The trail stops where the damage stops (2.5 m for the two-handed axe). Since #465 the axe's blow lands at 0.25 s and the arc is still 150° (spec 0002, `docs/animation/heavy-blow-timing.md`).
 - **Speed never costs weight or hands.** A fast strike still starts in the feet and hips, and every line of the director animation review still holds. Hit-stop stays 0 ms, and the next input answers on the next frame.
 - **Judge it by pictures at the game camera.** The outline "step" number calls a lit hero hidden when he is plain to see (#452).
 
@@ -84,8 +84,8 @@ A clip is good when someone who has never played sees a person using a real weap
 ## Open questions for M
 
 - PROPOSED, not decided: bosses tuned so a new player wins in about three tries.
-- Waiting for M: how the axe swing feels (#312, or the Diablo 3 version once it is up).
-- To be shown to M: realistic proportions or Diablo 3's larger hands and weapons, once the new picture is settled. Recommended: keep the realistic bodies, and make the weapons and armour shapes bolder.
+- Waiting for M: how the new axe attack feels in play (#465 on `main`).
+- Waiting for M: realistic proportions or Diablo 3's larger hands and weapons. Recommended: keep the realistic bodies, and make the weapons and armour shapes bolder.
 - Still with M: switching the repo's default branch to `main`, so "Closes #N" closes issues.
 - PROPOSED, M can reverse it: spell damage on Mage gear is halved (#370).
 - Decided 2027-01-01: the town smith's design (#443), saving as you enter a zone (#430), and the quieter footsteps (#460).
