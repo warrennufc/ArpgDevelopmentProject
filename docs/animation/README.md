@@ -144,7 +144,8 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 
 - They carry `"style": "sluagh"`. A mob asks for them with `library.loops(&"sluagh")`, and no hero ever blends one in.
 - Both start on the left foot's landing with the right one near half way, so they blend in step. Start every mob of a pack at a phase of its own, or they march.
-- They are made on the hero's body. PLACEHOLDER: no mob plays them until the chaser has a body of its own (#12); rebuild them on it with `build_sluagh.sh its_body.glb`. The side steps for walking round the hero (spec 0007) are still to do.
+- They are made on `assets/characters/sluagh.glb` (PLACEHOLDER for Art, #12), which every chaser wears: `SluaghBody` plays them, see [creatures/sluagh-oarsman.md](creatures/sluagh-oarsman.md). With them come `sluagh_idle` and the side steps `sluagh_step_left` and `sluagh_step_right` (3.5 m/s), and `sluagh_attacks.glb` holds the blow, `sluagh_strike`.
+- All of them carry a two-handed oar. `build_sluagh.sh` rebuilds and checks everything. Keys in the jobs file: `stand` plants a standing loop, `oar` adds the carry (`as` names the idle whose arm pose it stays near), `mirror` makes the opposite side step. `sluagh_strike.json` keys the blow; in its `arm_leads` windows the right arm blends joint by joint and the oar follows. After changing the body or the grip's `lean`, run `fit_oar_fist.py` first.
 - The old `zombie_walk` is gone from `hero_jobs.json`. Its source drags one leg on a tall pelvis, and `retarget.py` copies the hip height without looking at the feet, so on our body one sole stood 3 to 4 cm and the other 7 to 9 cm above the floor.
 - Settings that only these loops use: `calm` (blurs the trunk and hips round the loop, in frames), `sway` (metres over the standing foot), `gaze` (pitch of the face), `width` and `roll` for each foot, `hang` (degrees the toes of a foot drop further after they leave the ground, as on a leg that is dragged: without it the walk's right foot stayed cocked up behind it, folded 44 degrees; even a few degrees also end the small hop that a foot made before it landed), `even` under 1 (keeps some limp), and `beat` under `arms` (keys the arm swing against the legs, for a source that hardly moves its arms: made larger, its small swing turned out to be mostly bounce, and both hands went forward together).
 
@@ -342,7 +343,7 @@ python tools/animation/carry.py --mode staff --blend $B/h4.blend --clips $C --ou
 python tools/animation/carry.py --mode append --blend $B/h5.blend --weapon MainHand_Sparth --source $B/warrior_2h.blend --out $B/h6.blend
 python tools/animation/carry.py --mode polearm --blend $B/h6.blend --weapon MainHand_Sparth --clips idle,walk_heavy,run_heavy --out $B/holds.blend
 python tools/animation/clip_clearance.py -- $B/holds.blend --weapons MainHand_Sparth --clips idle_carry,walk_heavy_carry,run_heavy_carry
-python tools/animation/clip_checks.py -- $B/holds.blend --clips idle_carry,walk_heavy_carry,run_heavy_carry
+python tools/animation/clip_checks.py holds.glb   # plain Python, after the glb export; known misses are in known_failures.json
 python tools/animation/hold_checks.py holds.glb   # after the glb export
 ```
 

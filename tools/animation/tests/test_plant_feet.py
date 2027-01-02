@@ -228,7 +228,7 @@ def test_every_shipped_loop_holds_its_feet(library):
 
 def test_the_sluagh_hold_the_ground_too():
     rows = check_locomotion.measure(SLUAGH)
-    assert set(rows) == {"sluagh_walk", "sluagh_chase"}
+    assert set(rows) == {"sluagh_walk", "sluagh_chase", "sluagh_step_left", "sluagh_step_right"}
     assert not {name: row["problems"] for name, row in rows.items() if not row["ok"]}
     for name, row in rows.items():
         assert row["max_stance_slide"] < 0.01 and row["max_stance_hover"] < 0.01, name

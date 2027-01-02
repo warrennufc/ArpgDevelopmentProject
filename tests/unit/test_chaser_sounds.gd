@@ -135,7 +135,7 @@ func test_the_killing_blow_is_heard_as_one_death() -> void:
 func test_the_body_is_heard_when_it_hits_the_ground_and_when_it_crumbles() -> void:
 	for hz: int in [60, 120]:
 		await _open(1.3, hz)
-		var body: MeshInstance3D = chaser.get_node(^"Figure/Body")
+		var body: MeshInstance3D = chaser.get_node(^"Figure/Sluagh/Model/Skeleton/Skeleton3D/Body")
 		chaser.take_hit(INF, Vector3.ZERO)
 		var down := -1
 		var faded := -1

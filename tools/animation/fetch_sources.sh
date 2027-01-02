@@ -14,7 +14,7 @@ python3 -I "$here/fetch_100style_zip.py" "$out/100style" >&2 \
   100STYLE/Neutral/Neutral_FR.bvh 100STYLE/Neutral/Neutral_ID.bvh 100STYLE/Neutral/Neutral_FW.bvh \
   100STYLE/Neutral/Neutral_BR.bvh 100STYLE/Neutral/Neutral_BW.bvh 100STYLE/Neutral/Neutral_SR.bvh \
   100STYLE/Heavyset/Heavyset_FR.bvh 100STYLE/Heavyset/Heavyset_FW.bvh \
-  100STYLE/BentForward/BentForward_FR.bvh
+  100STYLE/BentForward/BentForward_FR.bvh 100STYLE/Rushed/Rushed_SR.bvh
 echo "export UAL1=\"$out/ual/universal_animation_librarystandard/Animation Library[Standard]/Godot/AnimationLibrary_Godot_Standard.glb\""
 echo "export UAL2=\"$out/ual/universal_animation_library_2standard/Universal Animation Library 2 [Standard]/Unreal-Godot/UAL2_Standard.glb\""
 echo "export STYLE100=\"$out/100style/100STYLE\""

@@ -66,7 +66,7 @@ jobs:
       # GitHub counts every LFS download (#427), so only the clip libraries the tests measure.
       - uses: actions/checkout@v6
       - name: Fetch the clip libraries
-        run: git lfs install --local --skip-repo && git lfs pull --include="assets/animation/**,tools/animation/holds/**"
+        run: git lfs install --local --skip-repo && git lfs pull --include="assets/animation/**,tools/animation/holds/**,assets/characters/sluagh.glb,assets/models/mobs/**"
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
