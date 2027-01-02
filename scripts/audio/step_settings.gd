@@ -33,7 +33,7 @@ extends Resource
 ## weight. It belongs to the blow, so company does not turn it down.
 @export var blow_step_db: float = -3.0
 @export var blow_pitch: float = 0.88
-@export var blow_land_db: float = -4.0
+@export var blow_land_db: float = -2.0
 
 @export_group("Shuffle")
 ## Body speed from which no step is a shuffle.

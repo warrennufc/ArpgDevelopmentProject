@@ -523,10 +523,10 @@ def impact_axe(take, rng):
 # the armour; where the body's pitch falls to in Hz, how long it rings in ms and its dB; ms, dB
 # and ring of the flesh tearing after it.
 SPARTH_HITS = (
-    dict(length=380, bone=(16, 0), iron=-5, body=(60, 72, 3), tear=(62, -10, 60)),
-    dict(length=440, bone=(30, 2), iron=-13, body=(66, 52, 4), tear=(84, -7, 85)),
+    dict(length=380, bone=(16, 0), iron=-5, body=(60, 72, 4), tear=(62, -10, 60)),
+    dict(length=440, bone=(27, 3), iron=-13, body=(66, 58, 5), tear=(84, -4, 85)),
     dict(length=340, bone=(9, -4), iron=-1, body=(55, 92, 5), tear=(110, -16, 45)),
-    dict(length=410, bone=(22, 1), iron=-8, body=(68, 64, 5), tear=(48, -5, 105)),
+    dict(length=410, bone=(22, 1), iron=-8, body=(68, 64, 6), tear=(52, -1, 105)),
 )
 
 
@@ -554,7 +554,7 @@ def impact_sparth(take, rng):
         (0, 1, grain(WOOD % pick(("wood_hammer_01", "wood_hit_08", "wood_slam_04", "wood_hammer_02"), take), 70, speed=0.72 * s, low=250, decay=9)),
         (0, hit["iron"], grain(WOOD % pick(("metal_hit_03", "metal_hit_01", "metal_slam_01", "metal_hit_03"), take), 90, speed=0.55 * s, low=400, high=6000, decay=15)),
         (1, body_db, drop(rng, 118 * s, low * s, rings)),
-        (1, 4.5, band(thump(rng, 172 * s, 56), 120, 320)),
+        (1, 7, band(thump(rng, 168 * s, 78), 120, 320)),
         (0, -1, grain(TOWEL % pick((35, 39, 34, 38), take), 180, speed=0.7 * s, low=110, high=2500, decay=24)),
         (1, 1, grain(PUNCH % pick((35, 33, 22, 27), take), 260, speed=0.75 * s, low=55, high=450, decay=55)),
         (crack, crack_db, grain(DEEPBREAK % pick((8, 6, 9, 4), take), 120, speed=0.95 * s, low=900, decay=13)),
