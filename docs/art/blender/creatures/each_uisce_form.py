@@ -88,22 +88,24 @@ class Field:
         d = np.sqrt(far) - (ra + (rb - ra) * t)
         (self.carve if cut else self.join)(part, d.astype(np.float32), k)
 
-    def chain(self, points, k, flat=1.0):
-        """A smooth muscle through points of x, y, z, radius. flat below 1 thins it across x."""
+    def chain(self, points, k):
+        """A smooth muscle through points of x, y, z, radius."""
         points = np.asarray(points, float)
-        t = np.linspace(0, len(points) - 1, (len(points) - 1) * 15 + 1)
+        t = np.linspace(0, len(points) - 1, (len(points) - 1) * 36 + 1)
         line = PchipInterpolator(np.arange(len(points)), points)(t)
         pad = line[:, 3].max() + max(k, 0.03) + 0.02
-        part, (x, y, z) = self.box(line[:, :3].min(0) - pad, line[:, :3].max(0) + pad)
-        best = np.float32(9.0)
+        whole, _ = self.box(line[:, :3].min(0) - pad, line[:, :3].max(0) + pad)
+        best = np.full([c.stop - c.start for c in whole], FAR, np.float32)
         for a, b in zip(line[:-1], line[1:]):
+            # Only the slab of the grid this short piece can be nearest to.
+            cut, (x, y, z) = self.box(np.minimum(a, b)[:3] - pad, np.maximum(a, b)[:3] + pad)
             ab = (b - a)[:3]
             run = (x - a[0]) * ab[0] + (y - a[1]) * ab[1] + (z - a[2]) * ab[2]
             u = np.clip(run / max(ab @ ab, 1e-9), 0.0, 1.0)
-            dx = (x - a[0] - u * ab[0]) / flat
-            far = dx**2 + (y - a[1] - u * ab[1]) ** 2 + (z - a[2] - u * ab[2]) ** 2
-            best = np.minimum(best, np.sqrt(far) - (a[3] + (b[3] - a[3]) * u))
-        self.join(part, (best * min(flat, 1.0)).astype(np.float32), k)
+            far = (x - a[0] - u * ab[0]) ** 2 + (y - a[1] - u * ab[1]) ** 2 + (z - a[2] - u * ab[2]) ** 2
+            here = tuple(slice(c.start - w.start, c.stop - w.start) for c, w in zip(cut, whole))
+            best[here] = np.minimum(best[here], np.sqrt(far) - (a[3] + (b[3] - a[3]) * u))
+        self.join(whole, best, k)
 
     def egg(self, at, radii, k, turn=None, cut=False):
         """An ellipsoid; the rows of turn are its axes."""
@@ -359,7 +361,7 @@ def build():
     f.egg([0.225, 1.33, 0.315], [0.065, 0.11, 0.06], 0.05, cut=True)  # hollow flank
     _neck(f)
     _foreleg(f)
-    f.d = gaussian_filter(f.d, 2.0, mode="nearest")  # the steps of the muscles' segments
+    f.d = gaussian_filter(f.d, 1.6, mode="nearest")  # the steps of the muscles' segments
     for x, joint, toe in FEET:
         _foot(f, x, np.array(joint), toe)
     _skull(f)

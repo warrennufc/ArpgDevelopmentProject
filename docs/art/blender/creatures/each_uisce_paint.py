@@ -100,7 +100,7 @@ def hide(field, p, n):
     noise = Noise(11)
     for _ in range(2):
         p = p - n * np.clip(field.sample(p), -0.012, 0.012)[:, None]
-        n = field.gradient(p, 0.006)
+        n = field.gradient(p, 0.007)
     e, r0 = 0.0015, relief(p, noise)
     slope = np.stack([(relief(p + e * np.eye(3)[i], noise) - r0) / e for i in range(3)], -1)
     slope -= n * (slope * n).sum(1, keepdims=True)

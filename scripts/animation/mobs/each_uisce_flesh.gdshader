@@ -12,7 +12,7 @@ uniform float normal_strength = 0.9;
 uniform float normal_far = 0.5;
 uniform float value_lift = 0.9;
 uniform float saturation = 1.1;
-uniform float wet_gloss = 0.5;
+uniform float wet_gloss = 0.42;
 
 uniform float fade : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 water : source_color = vec3(0.10, 0.25, 0.27);
@@ -115,8 +115,8 @@ void light() {
 		+ smoothstep(0.62 - s, 0.62 + s, ndl) * 0.2;
 	float lit = band * ATTENUATION;
 	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * mix(shadow_tint * shadow_floor, vec3(1.0), lit) / PI * 1.7;
-	float gleam = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), mix(70.0, 8.0, v_rough));
-	gleam = smoothstep(0.25, 0.95, gleam + v_brush * 0.25) * ATTENUATION;
+	float gleam = pow(max(dot(NORMAL, normalize(LIGHT + VIEW)), 0.0), mix(44.0, 8.0, v_rough));
+	gleam = smoothstep(0.1, 1.0, gleam + v_brush * 0.25) * ATTENUATION;
 	vec3 shine = mix(vec3(0.13, 0.16, 0.16) * wet_gloss * v_wet, ALBEDO * 1.3 * (1.0 - v_rough * 0.7), v_metal);
 	SPECULAR_LIGHT += shine * gleam * LIGHT_COLOR;
 	float to_eye = dot(NORMAL, VIEW);
