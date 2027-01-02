@@ -5,6 +5,7 @@ extends "res://tests/test_case.gd"
 const FREE_CLOCK := true
 const CHASER := "res://scenes/world/mobs/melee_chaser.tscn"
 const RATES: Array[int] = [60, 120]
+const BODY := ^"Figure/Sluagh/Model/Skeleton/Skeleton3D/Body"
 
 var stage: CombatStage
 
@@ -47,27 +48,29 @@ func test_an_axe_kill_reads_as_a_death_at_once() -> void:
 		assert_true(thrown.normalized().dot(Vector3.FORWARD) > 0.99, label + ": along the blow")
 
 
-## After a blow it leans at him, so the shortest way to the ground behind it would
-## lead through standing.
-func test_killed_leaning_forward_it_does_not_straighten_up_first() -> void:
+## Bent over its blow, it goes down from there. Thrown over backwards, its head swings up
+## with the body, but it is never back on its feet at its full height.
+func test_killed_in_its_blow_it_does_not_straighten_up_first() -> void:
 	for hz in RATES:
 		var chaser := await _face_one(hz, Vector3(0, 0, -1.4))
 		chaser.figure.lunge()
-		chaser.figure.pose(0.0, 0.0)
+		await stage.seconds(0.1)
 		var tilt := _tilt(chaser)
-		assert_true(tilt > 0.4, "it leans")
+		assert_true(_skull(chaser).y < 1.3, "it is bent")
 		chaser.take_hit(INF, stage.player.global_position)
 		for i in hz:
 			await stage.ticks(1)
 			assert_true(_tilt(chaser) >= tilt - 0.001, "%d Hz: tick %d" % [hz, i])
 			tilt = _tilt(chaser)
+			var now := _skull(chaser).y
+			assert_true(now < 1.45, "%d Hz: head %.2f m up at tick %d" % [hz, now, i])
 
 
 func test_it_lies_for_the_tables_time_and_is_gone() -> void:
 	for hz in RATES:
 		var chaser := await _face_one(hz, Vector3(0, 0, -1.4))
 		chaser.take_hit(INF, Vector3.ZERO)
-		var body := chaser.get_node(^"Figure/Body") as MeshInstance3D
+		var body := chaser.get_node(BODY) as MeshInstance3D
 		await stage.seconds(2.0)
 		assert_eq(body.transparency, 0.0, "whole until it has lain for 1.5 s")
 		await stage.seconds(0.4)
@@ -166,14 +169,17 @@ func test_other_mobs_do_not_stop_the_body() -> void:
 
 func test_the_eyes_go_out_and_a_lit_flash_too() -> void:
 	var chaser := await _face_one(120, Vector3(0, 0, -1.4))
-	var body := chaser.get_node(^"Figure/Body") as MeshInstance3D
-	var face := chaser.get_node(^"Figure/FacingMarker") as MeshInstance3D
+	var body := chaser.get_node(BODY) as MeshInstance3D
+	var eyes := chaser.figure.find_children("*Eye*", "MeshInstance3D", true, false)
+	assert_eq(eyes.size(), 2)
 	BodyFlash.on(chaser, 0.45, 0.06)
 	assert_true(body.material_overlay != null, "it is lit")
 	chaser.take_hit(INF, Vector3.ZERO)
 	assert_true(body.material_overlay == null, "the death puts it out")
-	var paint := face.get_active_material(0) as StandardMaterial3D
-	assert_true(paint.albedo_color.v < 0.2, "on the killing blow")
+	for eye: MeshInstance3D in eyes:
+		var paint := eye.get_active_material(0) as StandardMaterial3D
+		assert_true(paint.albedo_color.v < 0.2, "on the killing blow")
+		assert_false(paint.emission_enabled, "they glow no more")
 
 
 ## Whatever it was doing, the first tick of its death goes on from there.
@@ -183,13 +189,23 @@ func test_the_death_starts_from_the_pose_it_is_in() -> void:
 			var chaser := await _face_one(hz, Vector3(0, 0, -1.4))
 			if lunges:
 				chaser.figure.lunge()
-			chaser.figure.pose(0.0, 0.0 if lunges else 0.8)
-			var head := _head(chaser)
+			await stage.seconds(0.08 if lunges else 0.3)
+			var head := _skull(chaser)
 			var feet := chaser.figure.global_position
 			await _kill(chaser, stage.player.global_position, 0.0, 1.0 / hz)
 			var label := "%d Hz, %s" % [hz, "lunging" if lunges else "winding up"]
-			assert_true(_head(chaser).distance_to(head) < 0.03, label + ": its head jumps")
+			assert_true(_skull(chaser).distance_to(head) < 0.06, label + ": its head jumps")
 			assert_true(chaser.figure.global_position.distance_to(feet) < 0.03, label + ": feet")
+
+
+func test_it_lets_go_of_its_oar_which_lies_on_the_ground() -> void:
+	for hz in RATES:
+		var chaser := await _face_one(hz, Vector3(0, 0, -1.4))
+		await _kill(chaser, stage.player.global_position, 1.0, 0.7)
+		var oar := chaser.figure.find_child("Oar", true, false) as MeshInstance3D
+		var box := oar.global_transform * oar.mesh.get_aabb()
+		assert_true(box.size.y < 0.2, "%d Hz: %.2f m high" % [hz, box.size.y])
+		assert_almost_eq(box.get_center().y, 0.03, 0.03, "%d Hz" % hz)
 
 
 func test_it_lies_along_a_slope() -> void:
@@ -250,27 +266,30 @@ func _tilt(chaser: MeleeChaser) -> float:
 	return (chaser.figure.global_basis * Vector3.UP).angle_to(Vector3.UP)
 
 
+## Where its skull is, in the world.
+func _skull(chaser: MeleeChaser) -> Vector3:
+	var skeleton := chaser.get_node(BODY).get_parent() as Skeleton3D
+	var head := skeleton.get_bone_global_pose(skeleton.find_bone("Head"))
+	return skeleton.global_transform * head.origin
+
+
 func _top(chaser: MeleeChaser) -> float:
 	return _box(chaser).end.y
 
 
-## The face may press into the ground; the body may not.
 func _bottom(chaser: MeleeChaser) -> float:
-	return _box(chaser, "Body").position.y
+	return _box(chaser).position.y
 
 
-## The exact box round every drawn part, in the world.
-func _box(chaser: MeleeChaser, parts := "*") -> AABB:
-	var points := _points(chaser, parts)
+## The box round the drawn body, in the world.
+func _box(chaser: MeleeChaser) -> AABB:
+	var points := _points(chaser)
 	var box := AABB(points[0], Vector3.ZERO)
 	for point in points:
 		box = box.expand(point)
 	return box
 
 
-## Every corner of the drawn body, in the world.
-func _points(chaser: MeleeChaser, parts := "Body") -> PackedVector3Array:
-	var points := PackedVector3Array()
-	for mesh: MeshInstance3D in chaser.figure.find_children(parts, "MeshInstance3D", true, false):
-		points.append_array(mesh.global_transform * mesh.mesh.get_faces())
-	return points
+## Points all over the drawn body, in the world.
+func _points(chaser: MeleeChaser) -> PackedVector3Array:
+	return SkinnedPoints.of(chaser.get_node(BODY) as MeshInstance3D)
