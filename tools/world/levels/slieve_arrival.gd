@@ -26,6 +26,7 @@ const STEEL := Color(0.5, 0.53, 0.58)
 const EDGE := Color(0.8, 0.84, 0.9)
 const HAFT := Color(0.36, 0.25, 0.15)
 const POLE := Color(0.13, 0.1, 0.085)
+const SOIL := Color(0.17, 0.125, 0.085)
 const LIME := Color(0.56, 0.55, 0.52)
 const FEATHER := Color(0.018, 0.019, 0.026)
 ## How far the road runs on past its first point, in metres, and how near its middle the
@@ -130,8 +131,8 @@ func _march_stones(holder: Node, lm: Dictionary) -> void:
 	var at := _stand(float(lm["pos"][0]), float(lm["pos"][1]))
 	var rough := _tool()
 	var cut := _tool()
-	var tall := _lean(Vector3(0, 1.72 + _foot(at, 0, 0), 0), 9.0, -5.0, -7.0)
-	var low := _lean(Vector3(-2.15, 1.3 + _foot(at, -2.15, -0.35), -0.35), -6.0, 11.0, -6.0)
+	var tall := _lean(Vector3(0, 1.45 + _foot(at, 0, 0), 0), 9.0, -6.5, -7.0)
+	var low := _lean(Vector3(-2.15, 1.06 + _foot(at, -2.15, -0.35), -0.35), -6.0, 11.0, -6.0)
 	var gate := Vector3(7.95, _foot(at, 7.95, 5.0), 5.0)
 	_carving = true
 	_slab(cut, tall, Vector3(0.96, 2.05, 0.26), 0.3)
@@ -148,7 +149,8 @@ func _march_stones(holder: Node, lm: Dictionary) -> void:
 		[7.35, 5.95, 0.6]
 	]:
 		_votive(rough, Vector3(q[0], _foot(at, q[0], q[1]), q[1]), q[2])
-	var butt := Vector3(-3.15, _foot(at, -3.15, 0.5), 0.5)
+	# Behind both stones, so that it crosses neither carving.
+	var butt := Vector3(-3.6, _foot(at, -3.6, -1.0), -1.0)
 	_stone(rough, butt + Vector3(0.1, 0.24, 0.1), Vector3(0.5, 0.36, 0.42), 0.4)
 	_stone(rough, butt + Vector3(0.5, 0.12, 0.5), Vector3(0.3, 0.2, 0.24), 0.4)
 	var shape: Shape3D = b.call("_cyl", 0.95, 3.6)
@@ -160,6 +162,17 @@ func _march_stones(holder: Node, lm: Dictionary) -> void:
 	_block(node, butt + Vector3(0.1, 0.5, 0.1), 0.5, 1.2)
 	_block(node, gate + Vector3(0, 0.6, 0), 0.8, 1.5)
 	_toll_pole(node, id, butt)
+	_bed(
+		holder,
+		node,
+		id,
+		[
+			[0.0, 0.0, 0.96, 1.6],
+			[-2.15, -0.35, 0.68, 1.6],
+			[7.95, 5.0, 0.7, 1.0],
+			[9.3, 5.3, 0.5, 0.8]
+		]
+	)
 	var rags := _tool()
 	_tie(rags, tall, 1.4, Vector2(0.95, 0.29), 0.3)
 	_tie(rags, stub, 0.3, Vector2(0.67, 0.27), 0.2)
@@ -168,16 +181,78 @@ func _march_stones(holder: Node, lm: Dictionary) -> void:
 	var fly := Vector3(0.97, 1.5, 0.25)
 	_rags(node, id + "_a", tall * fly, [[1.9, 0.34, 0.1], [1.35, 0.26, 0.42], [0.95, 0.2, 0.85]])
 	_rags(node, id + "_b", low * Vector3(0.66, 1.14, 0.24), [[0.95, 0.22, 0.3], [0.7, 0.17, 0.8]])
-	_rags(node, id + "_c", gate + Vector3(0.5, 1.02, 0.28), [[1.25, 0.28, 0.2], [0.8, 0.2, 0.7]])
+	_rags(node, id + "_c", stub * Vector3(0.62, 0.36, 0.24), [[1.25, 0.28, 0.2], [0.8, 0.2, 0.7]])
+
+
+func _bed(holder: Node, node: Node3D, id: String, stones: Array) -> void:
+	## Trodden soil banked up round the foot of each stone ([x, z, half width, how high], in the
+	## landmark's own axes), higher on one side than the other, with grass grown over its
+	## front edge. It wears the ground's own colours and shader, so it has no outline.
+	var at := node.transform
+	var st := _tool()
+	var tufts := {"low": [], "moor": []}
+	for q: Array in stones:
+		var rows := []
+		var side := rng.randf() * TAU
+		for k in range(21):
+			var a := TAU * k / 20.0
+			var row := []
+			var ragged: float = 0.5 + 0.5 * sin(a * 3.0 + side) + rng.randf_range(-0.2, 0.2)
+			for ring: Array in [[-0.2, 0.3], [0.1, 0.27], [0.36, 0.12], [0.75, -0.04]]:
+				var out: float = ring[0] * (1.0 + 0.45 * ragged)
+				var p := Vector3(q[0] + cos(a) * (q[2] + out), 0, q[1] + sin(a) * (0.26 + out))
+				var heaped: float = q[3] * (0.6 + 0.4 * ragged + 0.35 * cos(a - side))
+				p.y = _foot(at, p.x, p.z) + (ring[1] * heaped if ring[1] > 0.0 else ring[1])
+				row.append([p, 1.0 - smoothstep(0.0, 0.6, ring[0])])
+			rows.append(row)
+		rows[20] = rows[0]
+		for k in range(20):
+			for j in range(3):
+				for c: Vector2i in [
+					Vector2i(0, 0),
+					Vector2i(1, 1),
+					Vector2i(1, 0),
+					Vector2i(0, 0),
+					Vector2i(0, 1),
+					Vector2i(1, 1)
+				]:
+					_soil(st, at, rows[k + c.x][j + c.y])
+		for k in range(7):
+			var x: float = q[0] + q[2] * (k / 3.0 - 1.0) * 1.08 + rng.randf_range(-0.1, 0.1)
+			var z: float = q[1] + 0.5 + rng.randf_range(-0.08, 0.12)
+			var foot := at * Vector3(x, _foot(at, x, z) + 0.13 * float(q[3]), z)
+			var kind := "moor" if k in [0, 2, 5] else "low"
+			var size := rng.randf_range(0.5, 0.62) if kind == "moor" else rng.randf_range(0.9, 1.3)
+			tufts[kind].append(
+				Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * size), foot)
+			)
+	var ground := b.zroot.get_node("Terrain").get_child(0) as MeshInstance3D
+	var mi := _part(node, st, ground.mesh.surface_get_material(0), "mesh_%s_soil" % id, "Soil")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for kind: String in tufts:
+		b.call("_scatter", holder, "MarchTufts_%s" % kind, d.plant_meshes[kind], tufts[kind], false)
+
+
+func _soil(st: SurfaceTool, at: Transform3D, q: Array) -> void:
+	var p := at * (q[0] as Vector3)
+	var x := roundi(p.x)
+	var y := roundi(-p.z)
+	var c: Color = d.terrain_color(b, x, y)
+	var wet := c.a
+	c = c.lerp(SOIL, float(q[1]) * 0.75)
+	c.a = lerpf(wet, 0.15, q[1])
+	st.set_color(c)
+	st.set_uv2(Vector2(0.0, 0.7 * float(q[1])))
+	st.add_vertex(q[0])
 
 
 func _broken_slab(rough: SurfaceTool, cut: SurfaceTool, at: Vector3) -> Transform3D:
 	## The stone across the road: snapped off at the chest, its head lying in the grass.
 	## Low, so nobody walking the road goes out of sight behind it.
-	var stub := _lean(at + Vector3(0, 0.4, 0), 14.0, 9.0, -8.0)
-	_slab(cut, stub, Vector3(0.68, 0.85, 0.24), 0.55)
+	var stub := _lean(at + Vector3(0, 0.22, 0), 14.0, 11.0, -8.0)
+	_slab(cut, stub, Vector3(0.68, 0.95, 0.24), 0.55)
 	_stone(rough, at + Vector3(-0.75, 0.05, 0.35), Vector3(0.3, 0.2, 0.26), 0.3)
-	var head := _lean(at + Vector3(1.35, 0.02, 0.3), 25.0, 6.0, -66.0)
+	var head := _lean(at + Vector3(1.35, -0.06, 0.3), 25.0, 9.0, -62.0)
 	_slab(cut, head, Vector3(0.6, 0.5, 0.24), 0.5)
 	return stub
 
@@ -244,16 +319,13 @@ func _gallowglass(st: SurfaceTool, at: Transform3D) -> void:
 
 func _galley(st: SurfaceTool, at: Transform3D) -> void:
 	## The birlinn of the old grave slabs: high stem and stern, one mast, a square sail.
-	_sunk_panel(st, at * Vector3(0, 0.04, 0), at.basis, Vector2(0.52, 0.6))
-	var hull := [[-0.45, 0.16], [-0.38, -0.2], [-0.2, -0.42], [0.2, -0.42], [0.38, -0.2]]
-	hull.append_array([[0.45, 0.16], [0.28, -0.16], [-0.28, -0.16]])
+	_sunk_panel(st, at * Vector3(0, 0.04, 0), at.basis, Vector2(0.54, 0.62))
+	var hull := [[-0.46, 0.44], [-0.4, 0.0], [-0.24, -0.3], [0.24, -0.3], [0.4, 0.0]]
+	hull.append_array([[0.46, 0.44], [0.32, 0.04], [0.2, -0.14], [-0.2, -0.14], [-0.32, 0.04]])
 	_plate(st, at, hull, 0.08, CUT)
-	_plate(st, at, _stroke(Vector2(0, -0.16), Vector2(0, 0.6), 0.03), 0.06, CUT)
-	var sail := [[-0.25, -0.06], [0.25, -0.06], [0.33, 0.2], [0.29, 0.46], [-0.29, 0.46]]
-	sail.append([-0.33, 0.2])
-	_plate(st, at, sail, 0.09, CUT * 1.05)
-	for x: float in [-0.11, 0.11]:
-		_plate(st, at, _stroke(Vector2(x, -0.04), Vector2(x * 1.1, 0.44), 0.015), 0.1, SUNK * 1.6)
+	_plate(st, at, _stroke(Vector2(0, -0.18), Vector2(0, 0.62), 0.032), 0.06, CUT)
+	_plate(st, at, [[-0.19, 0.06], [0.19, 0.06], [0.19, 0.44], [-0.19, 0.44]], 0.09, CUT)
+	_plate(st, at, _stroke(Vector2(-0.24, 0.47), Vector2(0.24, 0.47), 0.032), 0.11, CUT * 1.05)
 
 
 func _sunk_panel(st: SurfaceTool, mid: Vector3, turn: Basis, half: Vector2) -> void:
@@ -355,22 +427,25 @@ func _grave(holder: Node, lm: Dictionary) -> void:
 	var shape: Shape3D = b.call("_cyl", 1.25, 1.4)
 	var up := Transform3D(Basis(), Vector3(0, 0.7, 0))
 	var node: Node3D = b.call("_prop_body", holder, "LM_%s" % id, mesh, at, shape, up)
-	var foot := Vector3(0.42, 0.5, 0.0)
-	var top := Vector3(0.66, 3.75, -0.15)
+	var foot := Vector3(0.28, 0.5, 0.0)
+	var top := Vector3(1.02, 3.68, -0.15)
 	var gear := _tool()
 	_sparth(gear, foot, top)
 	_bascinet(gear, Transform3D(Basis(Vector3.BACK, 0.22), Vector3(-0.8, 0.54, 0.16)))
 	_targe(
 		gear,
 		Transform3D(
-			Basis(Vector3.UP, -0.35) * Basis(Vector3.RIGHT, -0.5) * Basis(Vector3.BACK, 0.3),
-			Vector3(-0.08, 0.92, 0.42)
+			Basis(Vector3.BACK, 0.45) * Basis(Vector3.RIGHT, -1.2), Vector3(-0.12, 0.84, 0.3)
 		)
 	)
 	_part(node, gear, _steel(), "mesh_%s_sparth" % id, "Sparth")
 	var birds := _tool()
 	_raven(birds, Transform3D(Basis(Vector3.UP, PI), top + Vector3(0, 0.02, 0)), false)
-	_raven(birds, Transform3D(Basis(Vector3.UP, 0.25), Vector3(1.0, 0.72, 0.28)), true)
+	_raven(
+		birds,
+		Transform3D(Basis(Vector3.UP, 0.25).scaled(Vector3.ONE * 0.74), Vector3(1.02, 0.86, 0.36)),
+		true
+	)
 	_part(
 		node,
 		birds,
@@ -378,7 +453,7 @@ func _grave(holder: Node, lm: Dictionary) -> void:
 		"mesh_%s_ravens" % id,
 		"Ravens"
 	)
-	var tie := foot.lerp(top, 0.69)
+	var tie := foot.lerp(top, 0.6)
 	var knot := _tool()
 	b.call(
 		"_tube",
@@ -390,7 +465,7 @@ func _grave(holder: Node, lm: Dictionary) -> void:
 		7
 	)
 	_part(node, knot, _wool(), "mesh_%s_knot" % id, "Bands")
-	_rags(node, id, tie + Vector3(0.05, 0.06, 0.04), [[1.95, 0.62, 0.16], [0.95, 0.26, 0.8]])
+	_rags(node, id, tie + Vector3(0.05, 0.06, 0.04), [[1.85, 0.62, 0.34], [0.9, 0.26, 0.95]])
 
 
 func _kerb(st: SurfaceTool) -> void:
