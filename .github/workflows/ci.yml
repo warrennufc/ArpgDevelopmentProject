@@ -111,6 +111,12 @@ jobs:
         run: python3 -m unittest tools/design/test_game_numbers.py
       - name: The skill trees' rules, and balance.md is up to date
         run: python3 tools/design/skill_sim.py --check
+      - name: Boss fights (spec 0018), and magic and rare enemies (spec 0019)
+        run: |
+          python3 -m unittest tools/design/test_boss_fight.py
+          python3 tools/design/boss_fight.py --check
+          python3 -m unittest tools/design/test_rank_fight.py
+          python3 tools/design/rank_fight.py --check
 
   test:
     name: Import, unit tests and smoke run (headless)
