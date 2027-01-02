@@ -20,9 +20,13 @@ what makes them move like a person:
 """
 import math
 import os
+import sys
 
 import bpy
 from mathutils import Matrix, Quaternion, Vector
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "tools", "animation"))
+import joint_metrics as jm  # noqa: E402
 
 # ---------------------------------------------------------------- kinetic chain
 # Frames at 60 fps; negative = earlier. Arms and hands are 0, so contact frames
@@ -96,6 +100,8 @@ def _chain_solve(arm, s, f, names, target, keep_end_rot=True):
 
 # ---------------------------------------------------------------- sampling
 def _palm(W, side):
+    """The point in the fist that a hand rolls and turns about here. It builds poses; gaps are
+    measured from joint_metrics.palm_point."""
     wrist = W[side + "Hand"].translation
     knuck = W[side + "MiddleProximal"].translation
     return wrist + (knuck - wrist) * 0.9
@@ -186,7 +192,7 @@ def _twist(arm, side, lo_w, hand_w):
         arm.data.bones[side + "Hand"].matrix_local.to_3x3()
     rel = rest.inverted() @ (lo_w.to_3x3().inverted() @ hand_w.to_3x3())
     q = rel.to_quaternion()
-    return abs(math.degrees(2 * math.atan2(q.y, q.w)) + 180) % 360 - 180
+    return jm.bone_roll(*q)
 
 
 def _rolled(arm, s, f, side, axis, angle, swing=0.0):
@@ -211,8 +217,10 @@ def _rolled(arm, s, f, side, axis, angle, swing=0.0):
         W2[side + "LowerArm"].translation = sh + (turn @ (el - sh).to_4d()).to_3d()
     res = _chain_solve(arm, {f: W2}, f, (side + "UpperArm", side + "LowerArm", side + "Hand"), hand.translation)
     res[side + "Hand"] = hand
-    fore = (hand.translation - res[side + "LowerArm"].translation).normalized()
-    bend = math.degrees(fore.angle((knuck - hand.translation).normalized(), 0.0))
+    b = arm.data.bones
+    line = b[side + "Hand"].matrix_local.to_3x3().inverted() @ (
+        b[side + "Hand"].head_local - b[side + "LowerArm"].head_local)
+    bend = jm.wrist_bend(hand.to_3x3() @ line, res[side + "LowerArm"].translation, hand.translation)
     cost = bend + 0.5 * max(0.0, abs(_twist(arm, side, res[side + "LowerArm"], hand)) - TWIST_FREE)
     return cost, res, knuck
 
@@ -335,11 +343,10 @@ def weapon_dirs(arm, frames, side):
 
 
 def _palm_normal_local(arm, side):
-    """The palm's normal in the hand bone's frame (knuckle line x hand axis, at rest)."""
+    """The palm's normal (joint_metrics.palm_normal) in the hand bone's frame, at rest."""
     b = arm.data.bones
-    knl = b[side + "IndexProximal"].head_local - b[side + "LittleProximal"].head_local
-    ax = b[side + "MiddleProximal"].head_local - b[side + "Hand"].head_local
-    return (b[side + "Hand"].matrix_local.to_3x3().inverted() @ knl.cross(ax)).normalized()
+    out = jm.palm_normal(side, b[side + "Hand"].head_local, [b[side + k].head_local for k in jm.KNUCKLES])
+    return (b[side + "Hand"].matrix_local.to_3x3().inverted() @ Vector(out)).normalized()
 
 
 def _straight_pose(arm, s, f, side, swing, w_hand, target, palm_off, seat=None, roll_max=None, slack=0.0):

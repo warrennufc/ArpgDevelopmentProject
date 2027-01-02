@@ -78,9 +78,9 @@ Every step is a script under `tools/` and must be tested and run in CI. Nobody e
 1. **Source motion:** open libraries only (Quaternius UAL CC0, 100STYLE CC BY 4.0, CMU), fetched by `tools/animation/fetch_sources.sh` and recorded in `assets/animation/SOURCES.md`. No recordings (M, 2026-12-19).
 2. **Retarget:** `tools/animation/retarget.py` takes the clips onto the castaway body. Mocap clips need **one** retarget path to the class kits. `docs/art/blender/animate.py` (from PR 32) is a second path (issue #99); folding the two together stays open.
 3. **Holds and keyed actions:** `carry.py`, `open_elbows.py`, `straight_wrists.py`, `regrip.py`, `key_*.py`, then `docs/art/blender/half_joints.py` and `hand_bones.py` as the last steps.
-4. **Checks (each must fail the build):** `hold_checks.py` (plain numpy, reads glb), `clip_checks.py` and `clip_clearance.py` (Blender's `bpy` wheel, which installs into a venv in about 2 minutes), and the foot-plant metrics in `motion_metrics.py`. They must run on the castaway clips **and** on the exported kit glbs.
+4. **Checks (each must fail the build):** `hold_checks.py` and `clip_checks.py` (plain numpy, read a glb), `clip_clearance.py` (Blender's `bpy` wheel, which installs into a venv in about 2 minutes), and the foot-plant metrics in `motion_metrics.py`. They must run on the castaway clips **and** on the exported kit glbs.
    - **In CI today:** the plain-Python tool tests (`pytest tools/animation/tests`, job "Animation tool tests") and the Godot kit grip test (`tests/unit/test_weapon_grips.gd`, via `run_tests.sh`).
-   - **Not yet in CI:** the `bpy` checks run when a clip is built, and their output goes in the PR. Adding them to CI is owed to QA & Build under #130.
+   - **Not yet in CI:** `clip_checks.py` over the kit glbs (the Python job does not download them) and the `bpy` checks. Both run when a clip is built, and their output goes in the PR. Adding them to CI is owed to QA & Build under #130.
 5. **Export:** glb (Git LFS) with the `.import` settings committed. Godot imports the glb headless in CI (`tools/ci/run_tests.sh`).
 
 ## 5. How we use Godot's animation and skeleton systems
@@ -90,13 +90,10 @@ Every step is a script under `tools/` and must be tested and run in CI. Nobody e
   - **Hand IK on weapon grip points.** Each hand has a socket bone (`LeftHandSocket`/`RightHandSocket`, added by `hand_bones.py`), and the kits key a grip bone per weapon hand (`<Bone>Grip`, from `animate.py`). On a two-handed weapon the off hand's `TwoBoneIK3D` targets that marker at weight 1 in every state except a dodge that lets go. This is a runtime safety net. The baked clip must already hold the hand within 2 cm, so the IK only corrects retarget and blend drift, never a wrong clip.
   - **Foot plant on slopes** later, once World builds uneven ground.
   - If deterministic IK makes a joint snap, smooth it with `LimitAngularVelocityModifier3D`. Never smooth it by delaying input.
-- **Joint limits:** the target is one data file per skeleton that the tools and any runtime IK both read. Until it exists, `tools/animation/clip_checks.py` is the source for wrist and grip limits:
-  - `HOLD_WRIST_LIMIT` 10° for a weapon hand in a hold clip;
-  - `WRIST_LIMIT` 70° otherwise;
-  - `GRIP_LIMIT` 2 cm.
+- **Joint limits:** the target is one data file per skeleton that the tools and any runtime IK both read. For hands, wrists and collarbones that file is `tools/animation/joint_limits.json`, which the Python tools and the Godot grip test read; `tools/animation/joint_metrics.py` is the one definition of how each is measured. Knees, ankles and elbows still have theirs in the tools that check them.
   
-  `carry.py`'s planner ranges are construction limits, not pass/fail limits. The single file is tracked in #130.
-- **Grip measurement standard:** palm skin (or the midpoint of the Hand and MiddleProximal joints, stated) to the nearest point on the weapon's **mesh surface**, every frame, limit 2 cm. Distances to vertices or bounding boxes give false readings: the sparth's haft has no vertices along most of its length.
+  `carry.py`'s planner ranges are construction limits, not pass/fail limits. Putting the other joints in the file is tracked in #130.
+- **Grip measurement standard:** the palm's skin (`joint_metrics.palm_point`: under the middle of the knuckles, 2.2 cm toward the wrist and 2.4 cm out of the palm) to the nearest point on the weapon's **mesh surface**, every frame, limit 2 cm. Distances to vertices or bounding boxes give false readings: the sparth's haft has no vertices along most of its length.
 
 ## 6. How we measure
 

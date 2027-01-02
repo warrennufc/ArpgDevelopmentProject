@@ -42,13 +42,6 @@ def test_wrist_out_of_reach_is_pulled_in_along_the_same_line():
     assert math.isclose(np.linalg.norm(w - e), F, abs_tol=1e-6)
 
 
-def test_bend_is_zero_in_line_and_reads_the_angle():
-    elbow, wrist = np.array([0.0, 0.0, 0.0]), np.array([0.0, -0.28, 0.0])
-    assert wm.bend([0.0, -1.0, 0.0], elbow, wrist) < 1e-4
-    line = wm.rotation([1.0, 0.0, 0.0], 35) @ np.array([0.0, -1.0, 0.0])
-    assert math.isclose(wm.bend(line, elbow, wrist), 35, abs_tol=1e-6)
-
-
 def test_cheapest_only_moves_when_the_move_pays_for_itself():
     # a roll of 40 takes the bend from 30 to 0
     worst = lambda r, s: abs(30 - 0.75 * r) + 0 * s  # noqa: E731

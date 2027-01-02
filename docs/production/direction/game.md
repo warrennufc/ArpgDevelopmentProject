@@ -41,12 +41,14 @@ A clip is good when someone who has never played sees a person using a real weap
 
 - **Rules:** the hold rules doc M approved ([claude.ai doc](https://claude.ai/artifact/W7zHzrVJiJyGv1KAHpXGgK)) holds the prose and references. Its checkable ranges live in the repo in `tools/animation/hold_spec.json`, and that file is the copy agents and CI use. This note quotes no second set of numbers.
 - **Scorer:** `tools/animation/hold_checks.py GLB` scores an exported glb against `hold_spec.json`. The last full source build, PR 54 at 3ecb56b on 26 Dec, scored 127 of 138 rows. The misses are tracked in #194 and #89.
-- **Wrists and grips:** `tools/animation/clip_checks.py` is the one place for these limits:
-  - `HOLD_WRIST_LIMIT` 10° for a hand holding a weapon in a hold clip;
-  - `WRIST_LIMIT` 70° for any other wrist;
-  - `GRIP_LIMIT` 2 cm from palm skin to the handle;
-  - the handle no more than 25° off the knuckle line.
-- **Kit hands in game:** `tests/unit/test_weapon_grips.gd` checks the knuckle angle ≤ 27°, the wrist ≤ 10° and the one-frame turn in the game kits.
+- **Wrists and grips:** `tools/animation/joint_limits.json` is the one place for these limits, and `tools/animation/clip_checks.py GLB` (plain Python) fails a clip past any of them:
+  - 10° of flexion or deviation for a hand holding a weapon, shield or focus in a hold clip;
+  - 70° for any other wrist;
+  - 2 cm from the palm's skin to what the hand holds, for every hand that holds it at that moment;
+  - a collarbone that turns at least 5° in a clip where its hand rises above it.
+
+  A fist's handle also lies no more than 25° (plus 3° of measuring error) off the knuckle line (`grip_math.py`). The shipped clips that miss a limit are named in `tools/animation/known_failures.json`, each with its issue, and may not get worse.
+- **Kit hands in game:** `tests/unit/test_weapon_grips.gd` checks the palm gap, the knuckle angle ≤ 27°, the wrist ≤ 10° and the one-frame turn in the game kits.
 - **Clipping:** `tools/animation/clip_clearance.py` checks that no weapon or arm goes through the body.
 
 ## What we've seen go wrong (don't repeat)

@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import clearance  # noqa: E402
 import grip  # noqa: E402
 import hold_spec  # noqa: E402
+import joint_metrics as jm  # noqa: E402
 from key_bow import UP, curl, frame3, hand_axes, set_world, turn_about, two_bone  # noqa: E402
 
 FWD = Vector((0, -1, 0))
@@ -131,6 +132,8 @@ def place_hand(pb, side, rest, across_t, palm_t, knuckle_t, pole):
 # Wrist limits relative to the rest pose, in degrees, from the captured clips (UAL walk, run,
 # sword, punch, throw, spell; 100STYLE runs): flexion -26..72, deviation -31..60 at the
 # extremes. A comfortable hold stays well inside them; past them the hand reads as broken.
+# (Read before joint_metrics.py measured wrists; on the hero's own 39 clips its extremes lie within
+# 3 degrees of the older reading. These ranges steer the planner, clip_checks.py holds the limits.)
 WRIST_FLEX = (-35.0, 55.0)
 WRIST_DEV = (-25.0, 35.0)
 WRIST_TWIST = 70.0  # roll left in the wrist itself; the forearm should carry the rest
@@ -140,54 +143,35 @@ WRIST_TWIST = 70.0  # roll left in the wrist itself; the forearm should carry th
 GRIP_DIAG = 20.0
 POLE_SPAN = 140  # deg the elbow may swing round the shoulder-wrist line from its default
 ARM_BONES = ("UpperArm", "LowerArm", "Hand")
-_REST_WRIST = {}
+_REST_HAND = {}  # side -> joint_metrics.RestHand
 
 
-_HAND_LOCAL = {}
+def _arm(pb, side):
+    """(elbow, forearm turn, wrist, hand turn) of an arm, as joint_metrics takes them."""
+    lo, h = pb[side + "LowerArm"], pb[side + "Hand"]
+    return tuple(lo.head), jm.unscaled(lo.matrix), tuple(h.head), jm.unscaled(h.matrix)
 
 
 def wrist_angles(pb, side):
-    """(flexion, deviation, twist) of the wrist in degrees: the forearm direction seen in
-    the hand's frame, and the hand's roll about the forearm. The palm normal and knuckle line
-    are read in the Hand bone's own frame (taken from the uncurled rest hand), so a finger
-    grip curling the fingers does not change the measurement."""
-    lo, h = pb[side + "LowerArm"], pb[side + "Hand"]
-    f = (lo.tail - lo.head).normalized()
-    hd = (h.tail - h.head).normalized()
-    m = h.matrix.to_3x3()
-    if side in _HAND_LOCAL:
-        palm = (m @ _HAND_LOCAL[side][0]).normalized()
-        across = (m @ _HAND_LOCAL[side][1]).normalized()
-    else:
-        palm = (pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-        across = (pb[side + "IndexProximal"].head - pb[side + "LittleProximal"].head).normalized()
-    flex = math.degrees(math.atan2(f.dot(palm), f.dot(hd)))
-    dev = math.degrees(math.atan2(f.dot(across), f.dot(hd)))
-    rel = (lo.matrix.to_3x3().inverted() @ m).to_quaternion()
-    twist = math.degrees(2 * math.atan2(rel.y, rel.w))
-    return flex, dev, (twist + 180) % 360 - 180
+    """(flexion, deviation, twist) of the wrist in degrees from rest (joint_metrics.wrist_angles);
+    (0, 0, 0) until rest_wrists has read the rig."""
+    return jm.wrist_angles(_REST_HAND[side], *_arm(pb, side)) if side in _REST_HAND else (0.0, 0.0, 0.0)
 
 
 def rest_wrists(rig):
+    """Read both hands off the rest pose, which wrist_angles measures from."""
     pb = rig.pose.bones
     rig.animation_data.action = None
     for b in pb:
         b.matrix_basis = Matrix.Identity(4)
     bpy.context.view_layer.update()
     for side in ("Left", "Right"):
-        mi = pb[side + "Hand"].matrix.to_3x3().inverted()
-        palm = (pb[side + "MiddleProximal"].matrix.to_3x3() @ Vector((0, 0, 1))).normalized()
-        across = (pb[side + "IndexProximal"].head - pb[side + "LittleProximal"].head).normalized()
-        _HAND_LOCAL[side] = (mi @ palm, mi @ across)
-        _REST_WRIST[side] = wrist_angles(pb, side)
-    return dict(_REST_WRIST)
+        _REST_HAND[side] = jm.rest_hand(side, *_arm(pb, side), [tuple(pb[side + k].head) for k in jm.KNUCKLES])
 
 
 def wrist_cost(pb, side):
     """How far past a comfortable wrist the current pose is (0 = comfortable)."""
-    r = _REST_WRIST.get(side, (0.0, 0.0, 0.0))
-    fl, dv, tw = (a - b for a, b in zip(wrist_angles(pb, side), r))
-    fl, dv, tw = ((x + 180) % 360 - 180 for x in (fl, dv, tw))
+    fl, dv, tw = wrist_angles(pb, side)
     c = 0.0
     for x, (lo, hi) in ((fl, WRIST_FLEX), (dv, WRIST_DEV)):
         c += (max(0.0, x - hi) + max(0.0, lo - x)) ** 2
@@ -431,8 +415,7 @@ class HandPlan(GridPlan):
         def cost(roll, pa):
             c = wrist_cost(pb, side) + self.roll_weight * roll * roll + ELBOW_WEIGHT * pa * pa
             if self.comfort:
-                fl, dv, _ = (((x - y) + 180) % 360 - 180 for x, y in zip(
-                    wrist_angles(pb, side), _REST_WRIST.get(side, (0.0, 0.0, 0.0))))
+                fl, dv, _ = wrist_angles(pb, side)
                 c += self.comfort * (fl * fl + dv * dv)
             return c + clear_cost(pb, side, held)
 

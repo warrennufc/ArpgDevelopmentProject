@@ -8,8 +8,10 @@ import math
 
 import numpy as np
 
+import joint_metrics as jm
+
 SKIN = 0.0095  # finger half-thickness: bone line to skin
-PALM = 0.024  # knuckle line to palm skin (2.6 cm on the castaway hand, less 2 mm of give)
+PALM = jm.PALM_DEPTH  # m, knuckle line to palm skin (2.6 cm on the castaway hand, less 2 mm of give)
 # The steepest a handle can lie across the palm (degrees from the knuckle line) with all four
 # fingers still wrapping it, measured on the castaway hand for handles of 1.1 to 1.9 cm
 # radius: 25 closes evenly, 35 leaves the handle along the index finger.
@@ -17,7 +19,7 @@ WRAP_MAX_DIAG = 25.0
 JOINT_MAX = (90, 110, 65)  # most a knuckle, middle and end joint bend in a grip (degrees)
 CURL = (0.75, 1.0, 0.6)  # proximal : intermediate : distal share of one finger curl
 
-GRIP_LIMIT = 2.0  # cm, most the palm may sit off the handle in a hold clip
+GRIP_LIMIT = jm.LIMITS["grip_gap_cm"]  # most the palm may sit off the handle (joint_metrics.surface_gap)
 DIAG_SLACK = 3.0  # degrees of measuring error allowed past WRAP_MAX_DIAG
 
 
@@ -25,7 +27,7 @@ def seat_back(r):
     """How far behind the knuckle line (toward the wrist) a handle of radius r sits in the
     palm. 2.2 cm puts it in the hollow of the palm, where all four fingers wrap it evenly;
     a thin wand held like a baton stays nearer the fingers, or the little finger loses it."""
-    return 0.022 if r >= 0.0125 else 0.012
+    return jm.PALM_BACK if r >= 0.0125 else 0.012
 
 
 def pca(points):

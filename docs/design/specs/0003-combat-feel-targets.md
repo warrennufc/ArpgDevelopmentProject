@@ -156,7 +156,7 @@ All values go in one `CombatFeel` resource in `data/` (or project settings where
 | Boss tell (> 30% life) | ≥ 0.8 s plus ground marker | Boss specs |
 | `shake_max_px` / `shake_stack_cap_px` / `shake_decay` | 6 px (Shatter 8 px) / 8 px / 0.15 s | `CombatFeel` (used by spec 0008) |
 | `foot_slide_max` (idles) | 0.01 m spread of a planted foot over one stance, and 0.01 m per 0.1 s for sudden jumps | Owned by the animation tools: `DRIFT_DISTANCE` and `POP_DISTANCE` in `tools/animation/motion_metrics.py` (PR 84). This row quotes them and is updated when the tool changes |
-| `foot_slide_max` (walk and run) | 0.05 m per step. PLACEHOLDER (#89) until the animation tools assert a locomotion limit; then this row quotes it | Animation tools |
+| `foot_slide_max` (walk and run) | 0.01 m that any point of a sole moves over the ground in one stance, with the loop at its own speed | Owned by the animation tools: `FOOT_SLIDE` in `tools/animation/motion_metrics.py`, which `check_locomotion.py` applies to every moving loop. This row quotes it and is updated when the tool changes |
 | `steam_puff_time` | 2.0 s | `CombatFeel` (section 8) |
 | `brush_fire_spread_speed` / `brush_fire_time` | 1.0 m/s / 4.0 s | `CombatFeel` (section 8) |
 

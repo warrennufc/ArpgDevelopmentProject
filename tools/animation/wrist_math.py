@@ -39,13 +39,6 @@ def elbow_for(shoulder, elbow, wrist, upper, fore, swing=0.0):
     return s + axis * x + side * h, w
 
 
-def bend(hand_line, elbow, wrist):
-    """Degrees between the forearm (elbow to wrist) and `hand_line`, the direction the
-    forearm has in a hand whose wrist is straight. 0 = the wrist is locked in line."""
-    c = float(unit(np.asarray(hand_line, float)) @ unit(np.asarray(wrist, float) - np.asarray(elbow, float)))
-    return math.degrees(math.acos(max(-1.0, min(1.0, c))))
-
-
 def cheapest(rolls, swings, worst, roll_price, swing_price):
     """The (roll, swing) pair with the least worst-frame bend plus what the move itself costs."""
     return min(((r, s) for r in rolls for s in swings),

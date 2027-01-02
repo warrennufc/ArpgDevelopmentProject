@@ -8,7 +8,13 @@ the lower bone. Moving part of the ring's weight onto it spreads the bend and
 the roll over the whole ring, which keeps the skin's volume.
 """
 
+import os
+import sys
+
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "animation"))
+from joint_metrics import bone_roll  # noqa: E402
 
 # helper name: (parent bone, bone it follows at half rotation)
 HELPERS = {}
@@ -90,9 +96,8 @@ def roll_y(deg):
 
 
 def roll_of(q):
-    """Roll in degrees about local +Y (swing-twist split), in [-180, 180)."""
-    deg = np.degrees(2.0 * np.arctan2(q[2], q[0]))
-    return float((deg + 180.0) % 360.0 - 180.0)
+    """Roll in degrees about local +Y (joint_metrics.bone_roll), in [-180, 180)."""
+    return bone_roll(*q)
 
 
 def bend_of(q):
