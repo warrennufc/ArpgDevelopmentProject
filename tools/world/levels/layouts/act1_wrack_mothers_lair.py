@@ -265,6 +265,8 @@ shell_beds = [
     # A ship's ballast is beach shingle from wherever she last lay: hers spilled through the
     # break in her back, pale in the shade of the stern.
     [118.6, 91.6, 2.7], [120.8, 93.8, 2.8], [123.2, 95.6, 2.2],
+    # Off the whales' carcasses and below the broken ship: weed and ribs' shade lay on the way.
+    [88.4, 73.9, 2.5], [220.3, 138.2, 3.0], [105.8, 87.6, 1.7],
 ]
 
 obstacles = []
@@ -339,6 +341,8 @@ keep_off = [[72.2, 62.4, 1.0], [55.6, 60.2, 0.9], [57.8, 61.8, 1.0], [74.4, 48.7
 keep_off += [[67.1, 62.7, 1.1], [64.1, 61.9, 1.1]]
 # The way hugged the foot of the bank here, and he was lost against the dark columns.
 keep_off += [[216.2, 130.0, 1.7]]
+# And under the whale's ribs, on the loose stones at the foot of her bank.
+keep_off += [[219.5, 136.8, 1.3], [219.5, 138.8, 1.3], [219.4, 140.8, 1.3]]
 
 z = {
     "_doc": (
