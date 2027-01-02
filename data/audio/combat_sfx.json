@@ -127,6 +127,34 @@
    "max_seconds": 0.4,
    "instant": true
   },
+  "foot_wet_sand_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_wet_sand_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
+  "foot_shallow_water_walk": {
+   "variants": 5,
+   "lufs": -24.0,
+   "bus": "World",
+   "max_seconds": 0.45,
+   "instant": true
+  },
+  "foot_shallow_water_run": {
+   "variants": 5,
+   "lufs": -21.0,
+   "bus": "World",
+   "max_seconds": 0.4,
+   "instant": true
+  },
   "scuff_stone": {
    "variants": 3,
    "lufs": -25.0,
@@ -190,6 +218,20 @@
    "max_seconds": 0.5,
    "instant": false
   },
+  "scuff_wet_sand": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
+  "scuff_shallow_water": {
+   "variants": 3,
+   "lufs": -25.0,
+   "bus": "World",
+   "max_seconds": 0.5,
+   "instant": false
+  },
   "land_stone": {
    "variants": 3,
    "lufs": -19.0,
@@ -247,6 +289,20 @@
    "instant": true
   },
   "land_earth": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_wet_sand": {
+   "variants": 3,
+   "lufs": -19.0,
+   "bus": "World",
+   "max_seconds": 0.7,
+   "instant": true
+  },
+  "land_shallow_water": {
    "variants": 3,
    "lufs": -19.0,
    "bus": "World",

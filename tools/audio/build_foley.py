@@ -6,7 +6,8 @@
 Needs numpy, scipy, curl and ffmpeg. Writes assets/audio/combat/<key>_<n>.wav
 through combat_dsp.write_take. Same sources in, same files out (fixed seeds).
 
-Every source is CC0, checked on its opengameart.org page on 2026-12-25. SOURCES
+Every source is CC0, checked on its opengameart.org page on 2026-12-25 (wade1 and
+wade2 on 2027-01-02). SOURCES
 lists the page, the download and each file used; the files are only decoded by
 ffmpeg, never run. Raw downloads stay out of the repository.
 
@@ -20,6 +21,8 @@ The hero is a castaway in torn leather boots and rags. How the surfaces differ:
   shingle    many small stones shifting and knocking together, coarse and dry
   snow       a soft press that crackles as it packs, no knock, the longest of all
   earth      a dull, dry soil thud with a little loose dirt: trodden roads, no rustle and no squelch
+  wet_sand   a firm, damp press, duller and shorter than sand, no hiss; a small suck as the sole comes loose
+  shallow_water  ankle deep: a low dip, a short slosh as the foot pushes through, a few dark drips at the lift
 A walk step is a heel, then a toe roll 75 to 105 ms later. A run step is one
 forefoot strike. A land is both feet 20 to 35 ms apart, a low thump and debris.
 """
@@ -53,8 +56,11 @@ SOURCES = {
         "rubberduck",
         "40-cc0-water-splash-slime-sfx",
         "water-splash-slime-sfx.zip",
-        [f"splash_{n:02d}.ogg" for n in (1, 3, 5, 6, 8, 12, 14, 15)],
+        [f"splash_{n:02d}.ogg" for n in (1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15)],
     ),
+    # Two small water splashes; only the swells after the splash are used (SLOSHES).
+    "wade1": ("Peludo", "water-splash-and-sand-footsteps", "splash1_0.wav", None),
+    "wade2": ("Peludo", "water-splash-and-sand-footsteps", "splash2_0.wav", None),
     "fall": (
         "rubberduck",
         "75-cc0-breaking-falling-hit-sfx",
@@ -65,8 +71,7 @@ SOURCES = {
         "rubberduck",
         "100-cc0-sfx-2",
         "sfx_100_v2.zip",
-        [f"sfx100v2_footstep_wet_{n:02d}.ogg" for n in (1, 2, 3)]
-        + [f"sfx100v2_footstep_wood_{n:02d}.ogg" for n in (1, 2, 3, 4)],
+        [f"sfx100v2_footstep_wet_{n:02d}.ogg" for n in (1, 2, 3)] + [f"sfx100v2_footstep_wood_{n:02d}.ogg" for n in (1, 2, 3, 4)],
     ),
     "rpg": (
         "Kenney",
@@ -96,7 +101,8 @@ SOURCES = {
     "cloth": ("OwlishMedia", "202-more-sound-effects", "MoreSounds.zip", [f"Cloth_{n:02d}.wav" for n in range(1, 8)]),
 }
 SURFACES = ["stone", "wet_stone", "sand", "mud", "grass"]
-LATER_SURFACES = ["wood", "shingle", "snow", "earth"]  # built last: a key's place in the list is its random seed
+# Built last, new ones at the end: a key's place in the list is its random seed.
+LATER_SURFACES = ["wood", "shingle", "snow", "earth", "wet_sand", "shallow_water"]
 
 # Where each clean step sits in the montages, in seconds.
 STONE_STEPS = [(2.13, 2.48), (2.50, 2.81), (2.83, 3.14), (3.16, 3.50), (3.53, 3.83), (3.85, 4.17)]
@@ -106,6 +112,10 @@ SAND_STEPS += [(5.02, 5.42), (6.78, 7.16), (7.34, 7.74)]
 SNOW_STEPS = [(2.24, 2.9), (5.32, 5.9), (6.03, 6.6), (8.23, 8.78), (22.33, 22.9), (23.61, 24.2)]
 RUSTLES = [(1.80, 2.6), (15.03, 15.6), (15.76, 16.15), (20.6, 21.3), (22.28, 22.7), (23.46, 23.85), (24.38, 24.75)]
 RUSTLES += [(25.38, 25.75), (26.48, 26.95), (27.42, 28.1), (13.35, 14.0), (17.9, 18.25)]
+
+# Swells of water that is pushed, without the slap that starts a splash.
+SLOSHES = [("wade1", (0.54, 0.98)), ("splash_splash_02", (0.06, 0.5)), ("splash_splash_11", (0.42, 0.9))]
+SLOSHES += [("wade2", (0.66, 1.05)), ("splash_splash_13", (0.1, 0.45)), ("splash_splash_05", (0.24, 0.62))]
 
 # These mud takes hold two squelches; use one.
 MUD_SPANS = {"mud_mud_02": (0.0, 0.3), "mud_mud_03": (0.13, 0.7), "mud_mud_04": (0.0, 0.32), "mud_mud_17": (0.0, 0.31)}
@@ -300,6 +310,24 @@ def pick(items, n):
     return items[n % len(items)]
 
 
+def suck(n):
+    """The pull of a wet sole: a squelch backwards, so that it swells and then lets go."""
+    pull = cut(f"mud_mud_{pick(['08', '14', '09', '16', '20'], n)}")[: int(0.06 * RATE)][::-1].copy()
+    pull[-int(0.015 * RATE) :] *= np.cos(np.linspace(0, np.pi / 2, int(0.015 * RATE))) ** 2
+    return np.concatenate([pull, np.zeros(int(0.03 * RATE))])  # the silence takes lay()'s closing fade
+
+
+def drips(rng, count, first, last, low, high):
+    """Darker droplets() that fall late; the silence after them takes lay()'s closing fade."""
+    return np.concatenate([droplets(rng, count, first, last, low, high), np.zeros(int(0.08 * RATE))])
+
+
+def slosh(n):
+    """Water shoved aside, not struck: each take another swell from another recording."""
+    name, span = pick(SLOSHES, n)
+    return cut(name, span, sharp=12)
+
+
 def strike(surface, n, rng, at=0.0, db=0.0, weight=1.0, tail=1.0, part="full"):
     """One foot contact. weight scales the low end, tail the length.
 
@@ -311,6 +339,10 @@ def strike(surface, n, rng, at=0.0, db=0.0, weight=1.0, tail=1.0, part="full"):
     top_db = db + {"full": 0, "heel": -2, "toe": 0}[part] + rng.uniform(-1, 1)
     knock = f"rpg_footstep{pick([8, 7, 5, 2, 0, 1, 6, 4], n):02d}"
     boot = f"boots_boots-leather-step-{pick([2, 1, 3, 4], n):02d}"
+    hold = 0.0
+    if surface in ("wet_sand", "shallow_water"):
+        hold = rng.uniform(0.01, 0.035)
+        tail *= 0.75 + 0.13 * (2 * n % 5)  # no two takes of one set die away alike
     if surface == "stone":
         return mix(
             lay(cut(boot), low_db - 4, at, high=1500, pitch=p, hold=0.012, tau=0.02 * tail),
@@ -372,6 +404,26 @@ def strike(surface, n, rng, at=0.0, db=0.0, weight=1.0, tail=1.0, part="full"):
             lay(thump(rng, 120, 70, 0.03), low_db - (8 if n % 2 == 0 else 3), at, hold=0.1),
             lay(grains(rng, 18, 0.0, 0.1 * tail, 1200, 4500), top_db - 13, at, hold=0.05, tau=0.05),
         )
+    if surface == "wet_sand":
+        parts = [
+            lay(cut("peludo", pick(SAND_STEPS, n + 4), sharp=9), top_db, at, 500, 2600, p * 0.85, hold, 0.028 * tail, 0.002),
+            lay(cut("snow", pick(SNOW_STEPS, n + 2)), top_db - 4, at, 350, 2200, p * 0.9, hold, 0.028 * tail, 0.002),
+            lay(thump(rng, 150, 95, 0.02), low_db - 8, at, hold=0.1),
+        ]
+        if part != "heel":  # the sole comes loose at the lift
+            parts.append(lay(suck(n), top_db - 13, at + 0.045 + 0.014 * (2 * n % 5), 500, 1900, p, 0.06, 0.01, 0.02))
+        return mix(*parts)
+    if surface == "shallow_water":
+        dip = f"splash_splash_{pick([9, 10], n):02d}"
+        parts = [
+            lay(cut(dip), low_db - 5, at, 200, 1800, p * (0.9 + 0.07 * (n % 4)), 0.012, 0.025 * tail),
+            lay(slosh(n), top_db, at + rng.uniform(0.004, 0.02), 700, 3600, p, hold + 0.03, 0.05 * tail, 0.008),
+            lay(thump(rng, 140, 85, 0.022), low_db - 10, at, hold=0.1),
+        ]
+        if part != "heel":
+            first = 0.085 + 0.02 * (2 * n % 5)
+            parts.append(lay(drips(rng, 2 + n % 3, first, first + 0.09 * tail, 900, 2600), top_db - 13, at, hold=0.4))
+        return mix(*parts)
     return mix(  # grass
         lay(cut("rustle", pick(RUSTLES, n), sharp=8), top_db - 1, at, 2500, 9000, p * 0.9, 0.03, 0.035 * tail, 0.003),
         lay(cut("fantozzi", pick(GRASS_STEPS, n)), top_db - 2, at, 1500, 9000, p, 0.04, 0.045 * tail, 0.002),
@@ -446,6 +498,20 @@ def scuff(surface, n, rng):
             lay(cut("peludo", pick(SAND_STEPS, 2 * n + 1), sharp=7), -5, 0.03, 300, 2600, 0.7, slide, fade, 0.02),
             lay(grains(rng, 60, 0.0, 0.3, 1200, 5000), -12, hold=0.15, tau=fade),
         ]
+    elif surface == "wet_sand":
+        parts = [
+            lay(
+                cut("peludo", pick(SAND_STEPS, 3 * n + 4), sharp=7), 0, 0, 450, 2600, 0.72, slide, fade * (0.55 + 0.13 * n), 0.008
+            ),
+            lay(cut("snow", pick(SNOW_STEPS, n + 3)), -4, 0.02, 300, 1800, 0.8, slide, fade * (0.55 + 0.13 * n), 0.02),
+            lay(suck(n), -10, 0.18 + 0.03 * n, 500, 2000, 0.85, 0.06, 0.01, 0.03),
+        ]
+    elif surface == "shallow_water":
+        parts = [
+            lay(slosh(2 * n), 0, 0, 500, 3400, 0.9, slide, fade * (0.55 + 0.13 * n), 0.02),
+            lay(slosh(2 * n + 1), -3, rng.uniform(0.06, 0.1), 500, 3600, 1.0, slide * 0.7, fade * (0.5 + 0.1 * n), 0.04),
+            lay(drips(rng, 5, 0.2, 0.34, 900, 2600), -15, hold=0.4),
+        ]
     else:
         parts = [
             lay(cut("rustle", pick(RUSTLES, 3 * n), sharp=4), -1, 0, 2500, 9500, 0.85, slide, fade, 0.02),
@@ -489,6 +555,12 @@ def land(surface, n, rng):
     elif surface == "earth":
         parts.append(lay(cut("fantozzi", pick(GRASS_STEPS, n + 1)), -2, 0.02, 300, 2800, 0.75, 0.06, 0.08, 0.004))
         parts.append(lay(grains(rng, 90, 0.05, 0.45, 1000, 4500), -13, hold=0.2, tau=0.15))
+    elif surface == "wet_sand":
+        parts.append(lay(cut("snow", pick(SNOW_STEPS, n + 4)), 4, 0.01, 450, 2400, 0.8, 0.03 + 0.02 * n, 0.05, 0.004))
+        parts.append(lay(suck(n + 1), -11, 0.14 + 0.03 * n, 500, 2000, 0.8, 0.06, 0.01, 0.03))
+    elif surface == "shallow_water":
+        parts.append(lay(slosh(n + 2), 5, 0.02, 400, 3200, 0.9, 0.1, 0.08, 0.02))
+        parts.append(lay(drips(rng, 9, 0.2, 0.36 + 0.05 * n, 800, 2400), -11, hold=0.5))
     else:
         parts.append(lay(cut("rustle", pick(RUSTLES, 4 * n + 3)), 0, 0.015, 2200, 10000, 0.8, 0.12, 0.1, 0.006))
         parts.append(lay(cut("rustle", pick(RUSTLES, 4 * n + 9)), -7, 0.12, 2500, 10000, 0.9, 0.12, 0.1, 0.03))
