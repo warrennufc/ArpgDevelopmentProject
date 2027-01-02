@@ -67,6 +67,8 @@ What real horses do, and what we matched:
 
 Its head goes from 2.1 m to about 3 m, the strongest change of outline this camera can show. Red ring 1.3 m in radius.
 
+**The chain** is heavy. It is pulled down almost three times as hard as gravity, and braked to match, so it trails as far behind a run as before but hangs again about 0.3 s after the head comes up. A link turns 74° against the next at most, so it can't ball up, and it slides off the chest and the forelegs (`hanging_chain.gd`).
+
 ## Hits
 
 An elite: it shows **nothing** for a hit below its threshold, light or heavy. When 25% of its maximum life has landed faster than its poise recovers (2% of maximum life a second), it **staggers**: head flung up, chest knocked back 24 cm, fore legs nearly folding, chain whipping. 1.15 s, and it breaks off an attack: cut off in mid-rear, it comes down in 0.36 s with the head already flung. Both numbers are PROPOSED by Design. They are shares of life because life and damage both grow with level: a fixed 60 damage would stagger it on every hit from level 23.
