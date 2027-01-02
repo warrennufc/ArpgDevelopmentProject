@@ -189,6 +189,7 @@ It has no `AnimationPlayer`, so it is hooked up in two places:
 | Stops the body or turns it back | A running step, up to 2 dB louder and a little lower, with the surface's `scuff` as grit under it. Starts at 2 m/s lost against the old direction, full from 6 m/s (a run), counted over 0.25 s or since the last step |
 | Catches a stumble (a stagger's steps) | The same at half load |
 | Carries a run (from 2.2 m/s until he drops below 1.7), or less | `foot_*_run`, or `foot_*_walk`. His drawn body goes from walk to run in the same place, and the gap keeps a slowed hero from flickering between the two |
+| Carries a blow: comes down within 45 ms of its `contact`, one foot each swing | `foot_*_run` at -3 dB and 12 % lower, `land_*` under it at -2 dB, and grit. It is part of the attack, so company does not turn it down |
 | Shuffles: moved less than 0.7 m while he turns or settles on the spot | A walking step, up to 9 dB softer |
 
 **Steps stay out of the way** (M, 2027-01-01). `StepCompany` turns the whole step, with its
@@ -204,6 +205,21 @@ them planted), so there is no separate sound for that.
 
 Do not give the loops to the source as well: it would then use their clip markers
 instead of the real feet.
+
+### The two-handed axe's blow
+
+Timed on what the game plays (`PlayerAttack`'s own clip, 0.85 s), 2027-01-02, all levels
+PLACEHOLDER until someone listens (#103):
+
+| Seconds | The body | The sound |
+|---|---|---|
+| 0.00 | The right fist slides down the haft, fastest at 0.05 to 0.07 | `grip_sparth`, a quiet dry rub. Started by `effort`, as this clip has no `grip` marker |
+| 0.18 | The axe is coming round (strike: 0.14 to 0.25) | `whoosh_sparth` starts, peaks at 0.225 to 0.235 and is 20 dB down 35 to 70 ms after the contact |
+| 0.217 to 0.233 | The left foot lands | The step that carries the blow |
+| 0.25 | Contact | `impact_sparth`: edge at once, body from 1 ms, bone and armour 9 to 27 ms in, over within 0.44 s, inside the held low pose |
+
+The hit is heavy by its spectrum: a knock that falls from about 118 to 55-70 Hz, a second body at
+120 to 300 Hz for small speakers, and less at 300 Hz to 2 kHz, at the same -14 LUFS.
 
 `contact` plays nothing by itself. The hit does, on the same tick:
 `HitAudio.on_hit_landed({"weight", "position", "crit", "kill", "weapon"})`. With
@@ -359,7 +375,7 @@ with the game's own mix and prints how late each sound started after its marker.
   attacks are the least certain, because those clips hover and slide (#73).
 - The ten other hit-event sounds of spec 0008 (four bursts, five status effects, the
   Mana Barrier) come with their effects (#247).
-- `grip` has no recordings, so it is silent. `breath` markers in clips play nothing
+- `grip` has recordings for the sparth only, so it is silent for the rest. `breath` markers in clips play nothing
   on purpose ("The hero's breath" above).
 - Armour: no robe, helm or belt sounds, one weight for all six gear bands, and both heroes share it.
 - Creatures: one loudness for walk and gallop, and no idle or first-sight sounds.

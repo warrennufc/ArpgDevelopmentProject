@@ -57,6 +57,7 @@ by `tests/unit/test_combat_sfx.gd`.
 | `impact_*` (sparth / axe and targe / skean, arrow, wand bolt; the staff bolt is -14.5) | -14 / -14.5 / -15 | Combat |
 | `burst_physical` / `hero_blocked` / `hit_crit` / `hero_dodged` | -14 / -15 / -15.5 / -20 | Combat |
 | `whoosh_staff`, `cast_staff` / `staff_hum` | -18 / -23 | Combat |
+| `grip_sparth` | -28 | Combat |
 | `dodge_*` (leap land / starts / dash settle) | -17 / -18 / -22 | Combat |
 | `whoosh_*` (sparth / axe / targe / skean), `cast_wand`, `bow_release` | -17.5 / -18.5 / -19.5 / -20, -18.5, -18 | Combat |
 | `hero_*_death` / `_stagger` / `_flinch` | -16.5 / -17 / -18 | Voice |
