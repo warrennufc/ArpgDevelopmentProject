@@ -103,10 +103,21 @@ The figures come from `dunkeel_people.gd` (trades and hats) and `dunkeel_folk.gd
 
 ![Before and now: straw and sill](straw_and_sill_before_after.jpg)
 
+12. **Landmarks in real shapes (2 Jan 2027, #177):** the gate, the tower, the smithy, the mine door, the bridge, the far bank and everything that stands in the court were flat boxes with a drawn pattern. Judged in the new painted picture, aiming for big shapes, clear values and worn edges. References, from memory and not looked up: the gate drums of Trim and the town gate at Fethard; Clara Castle and Dunguaire for the tower; galloglass grave slabs at Clonca and Iona and the footprint stone on Dunadd; Agricola's woodcuts; snow-laden spruce at the High Tatras tree line; the Corlea trackway for the bridge's split logs.
+    - **Gate and parapet** (`dunkeel_gate.gd`, `dunkeel_stone.gd`): every stone is a cut solid in broken courses. The right drum is thrown down on its outer side; the cresset is a squat iron basket on a flagged platform.
+    - **Tower, smithy, mine door** (`dunkeel_tower.gd`, `dunkeel_buildings.gd`): battered foot, proud corner stones, a door of two arches behind an iron grille, worn steps; an open hearth under slates; one cracked lintel held up by a beam and prop.
+    - **Far bank and bridge** (`dunkeel_bank.gd`, `dunkeel_pine.gd`, `dunkeel_bridge.gd`, `hold_growth.gdshader`): 52 trees where there were 14, tall grass and bracken in beds, drifts with form, a march stone. Nothing there is walked through, so no grass slows the hero. No pine hides the road (tested).
+    - **Court** (`dunkeel_court.gd`, `dunkeel_court_goods.gd`): waypoint stone, caged fire, well, oath-stone, strongbox, washing, graves and seats.
+    - **What the independent review found:** ten flaws, worst first: the oath-stone read as a skull, the washing as hanging people, the thrown-down drum as a rubble heap, the bridge as a stair, the pines as shards. All ten were worked on and looked at again by the builder, not by the reviewer.
+    - **Cost:** the gate, the tower and the walls throw their shadow from a plain shape inside them instead of from every stone, and the lamps leave the walls and the tower out. The heaviest fight went from 1.50 to 1.76 million triangles (court, west side; PLACEHOLDER limit 2.5 million), the heaviest view at rest to 565,987 (shutter lane), which leaves the hero the room a test keeps for him.
+    - **The hero** passes at all 19 spots in the worst of four facings. The weakest is 9.2 at 80 m (limit 8); the bridge went from 9.3 to 13.2, but 80 m was 12.7 before and the smith's and the oath-stone's spots fell from about 14 to 10.4. The tool measures the picture without the painted pass (#469).
+
+![Before and now: landmarks](landmarks_before_after.jpg)
+
 ## PLACEHOLDER and open points (issue #177)
 
 - People stand still and make no sound, their faces are plain, and services do nothing yet (Gameplay and Animation).
 - The waypoint stone is Dunkeel's own lamp-stone, until World & Levels has one shared waypoint scene.
-- Frame rate is not measured: there is no GPU in the cloud. The heaviest view is 439,683 triangles and 245 draw calls, shadows included and measured without the hero (limits 1.4 million and 1,100, [draw_load.json](draw_load.json)).
-- Look gaps against the concept: the town's ground is paler and drier than in the picture (on purpose, so the hero reads), the gate's drums and the tower keep their plain walls, the snow over the parapet's outer rim is smooth, and the mountains beyond the cliff are never seen.
+- Frame rate is not measured: there is no GPU in the cloud. Counted triangles and draw calls are in [draw_load.json](draw_load.json).
+- Look gaps: the houses still have flat walls with a drawn stone pattern beside the laid tower and gate; the launder, the headframe, the carts and the boulders outside the parapet keep their razor edges; the left rail's shadow on the bridge has a saw-tooth edge; the carved post heads and the axe on the oath-stone are too faint to read at game size; the town's ground is paler and drier than in the concept (on purpose, so the hero reads); the mountains beyond the cliff are never seen.
 - Service names, the exit id and the oath-stone respec need Story and Design.
