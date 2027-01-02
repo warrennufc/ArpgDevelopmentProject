@@ -49,7 +49,7 @@ func build() -> void:
 
 
 ## What every window has: its laid frame, a drip mould, a sloping sill and the fire.
-func _window(c: float, heat: float) -> Transform3D:
+func _window(c: float, heat: float, back := FIRE_Z) -> Transform3D:
 	var at := xf * Transform3D(Basis(), Vector3(c, 0, 0))
 	LAID.frame(lit, at, [OUTER, INNER, 6, 0.34], DEEP, rng, 0.74)
 	for s: float in [-1.0, 1.0]:
@@ -75,14 +75,14 @@ func _window(c: float, heat: float) -> Transform3D:
 		var near := Vector2(0.35, 0)
 		var far := Vector2(0.72, 0)
 		LAID.quad(lit, p, LAID.RUDDY, at.basis * Vector3(0, 1, 0.3), [near, near, far, far])
-	_blaze(at, heat)
+	_blaze(at, heat, back)
 	return at
 
 
 ## The fire, well back in the room: yellow only in its bed, deep red round the edges. It
 ## is set over and down by as much as the camera's slant moves it behind the opening.
-func _blaze(at: Transform3D, heat: float) -> void:
-	var slant := -FIRE_Z - DEEP
+func _blaze(at: Transform3D, heat: float, back: float) -> void:
+	var slant := -back - DEEP
 	var phase := rng.randf() * TAU
 	var nx := 8
 	var ny := 9
@@ -95,7 +95,7 @@ func _blaze(at: Transform3D, heat: float) -> void:
 			var edge := smoothstep(0.0, 0.55, LAID.half_at(INNER, y) + 0.1 - absf(x))
 			var lick := 0.12 * sin(x * 3.1 + phase) + 0.08 * sin(x * 7.3 + phase * 2.0)
 			var hot := lerpf(0.72, 0.06, clampf(v * 1.35 - lick, 0.0, 1.0)) * heat
-			g.append([at * Vector3(x + slant, y - slant, FIRE_Z), Color(1, hot * edge, 0, 0)])
+			g.append([at * Vector3(x + slant, y - slant, back), Color(1, hot * edge, 0, 0)])
 	for j in range(ny):
 		for i in range(nx):
 			var k := j * (nx + 1) + i
@@ -306,11 +306,12 @@ func _sagging_window(c: float) -> void:
 
 ## A charred roof timber came through it and rests on the sill.
 func _beam_window(c: float) -> void:
-	var at := _window(c, 0.85)
+	# The gable stands close behind this one: its fire burns nearer, to show whole.
+	var at := _window(c, 0.95, -1.35)
 	_mullion(at, 2.9)
 	_tracery(at, 1.0, 0.5)
 	_tracery(at, -1.0, 0.75)
-	KIT.beam(st, at * Vector3(0.95, 4.6, -2.1), at * Vector3(-0.35, 2.05, 0.75), 0.3, CHAR)
+	KIT.beam(st, at * Vector3(0.6, 4.2, -1.3), at * Vector3(-0.35, 2.05, 0.75), 0.3, CHAR)
 	# Its broken half lies alongside it. Laid across, the two would read as a cross.
-	KIT.beam(st, at * Vector3(1.25, 3.3, -1.6), at * Vector3(0.5, 2.05, 0.3), 0.22, CHAR)
+	KIT.beam(st, at * Vector3(0.95, 3.0, -1.2), at * Vector3(0.5, 2.05, 0.3), 0.22, CHAR)
 	KIT.rubble(fire, at * Vector3(-0.36, 2.02, 0.78), Vector3(0.17, 0.17, 0.12), COAL, rng)

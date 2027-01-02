@@ -299,7 +299,7 @@ func _porch() -> void:
 	for k in range(9):
 		var y0 := -0.5 + k * 0.5
 		var y1 := y0 + 0.5
-		var reach := minf(half, (hood + 0.1 - y0) * 0.72)
+		var reach := minf(half, (hood - 0.2 - y0) * 0.674)
 		var hole := LAID.half_at(DOOR, maxf(y0, 0.0)) + (0.1 if y0 < DOOR["apex"] else 0.0)
 		for s: float in [-1.0, 1.0]:
 			if reach - hole < 0.1:
@@ -317,6 +317,10 @@ func _porch() -> void:
 			LAID.quad(st, bed, JOINT, xf.basis.z)
 		if y0 < 2.5:
 			_face_stone(flank, Rect2(0.0, y0, deep, 0.48), 0.03, ASHLAR, Vector3(4, 0, 0))
+	# The gable behind its stones, whole from the crown of the arch up.
+	var peak := at * Vector3(0, hood + 0.05, 0.015)
+	var eaves := [at * Vector3(-1.05, 2.78, 0.015), at * Vector3(1.05, 2.78, 0.015)]
+	LAID.quad(st, [eaves[0], eaves[1], peak, peak], _tint(ASHLAR, 0.7), xf.basis.z)
 	# Two steep coping slabs over it.
 	for s: float in [-1.0, 1.0]:
 		var foot := Vector3(s * (half + 0.16), 2.65, 0)

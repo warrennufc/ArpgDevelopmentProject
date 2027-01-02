@@ -107,7 +107,7 @@ static func frame(
 	var zs := joints(inner, courses, arch)
 	# The keystone, which stands out a little further than the rest.
 	var head: float = outer["apex"]
-	var cold := Vector2(maxf(glow, 0.0) * 0.4, 0.8)
+	var cold := Vector2(maxf(glow, 0.0) * 0.4, 0.15)
 	var key := [
 		Vector2(-0.09, head - 0.08),
 		Vector2(0.09, head - 0.08),

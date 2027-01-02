@@ -106,7 +106,7 @@ func open_book(at: Transform3D, size: Vector3, burnt: float) -> void:
 				at.basis.z
 			)
 			was = p
-		var c := Vector3(s * half * 0.52, -0.02, 0)
+		var c := Vector3(s * half * 0.52, -0.045, 0)
 		LAID.slab(st, at, c, Vector3(half * 1.06, 0.05, size.z * 1.07), BOARDS[0].lerp(CHAR, burnt))
 
 
@@ -246,9 +246,8 @@ func _reading_desk() -> void:
 	LAID.slab(st, at, Vector3(0, 0.95, 0), Vector3(0.3, 0.1, 0.3), wood)
 	LAID.slab(st, top, Vector3.ZERO, Vector3(1.0, 0.09, 0.74), wood)
 	LAID.slab(st, top, Vector3(0, 0.08, 0.35), Vector3(1.0, 0.1, 0.07), _shade(wood, 1.4))
-	open_book(
-		top * Transform3D(Basis(), Vector3(-0.05, 0.08, 0.02)), Vector3(0.4, 0.045, 0.56), 0.0
-	)
+	# Its leaves lie flat: the fire only grazes them, and every rise would be a stripe.
+	open_book(top * Transform3D(Basis(), Vector3(-0.05, 0.08, 0.02)), Vector3(0.4, 0.0, 0.56), 0.0)
 
 
 # --- the physic beds ----------------------------------------------------------------
@@ -332,7 +331,7 @@ func _clump(foot: Vector3, size: float) -> void:
 		var side := Vector3(-out.z, 0, out.x)
 		var reach := size * rng.randf_range(0.16, 0.44)
 		var tall := size * rng.randf_range(0.28, 0.68)
-		var col := _shade(Color(0.66, 0.55, 0.38, 0.0), rng.randf_range(0.7, 1.15))
+		var col := _shade(Color(0.95, 0.8, 0.56, 0.0), rng.randf_range(0.7, 1.15))
 		var tip := rng.randf_range(0.1, 0.75)
 		var was := [foot, 0.025]
 		for q: Array in [[0.3, 0.9, 0.04], [0.8, 0.85, 0.05], [1.1, tip, 0.035]]:
@@ -352,7 +351,7 @@ func _clump(foot: Vector3, size: float) -> void:
 
 ## Hemlock gone to seed: bent stalks with a dry flat head on each.
 func _seed_heads(foot: Vector3) -> void:
-	var dry := Color(0.72, 0.6, 0.42, 0.0)
+	var dry := Color(0.6, 0.45, 0.3, 0.0)
 	for k in range(3):
 		var a := rng.randf() * TAU
 		var out := Vector3(cos(a), 0, sin(a))
@@ -361,8 +360,8 @@ func _seed_heads(foot: Vector3) -> void:
 		KIT.beam(st, foot, knee, 0.035, _shade(dry, 0.75))
 		KIT.beam(st, knee, head, 0.03, _shade(dry, 0.75))
 		for m in range(5):
-			var u := Vector3(cos(m * TAU / 5), 0.1, sin(m * TAU / 5)) * 0.16
-			var v := Vector3(cos((m + 0.8) * TAU / 5), 0.1, sin((m + 0.8) * TAU / 5)) * 0.16
+			var u := Vector3(cos(m * TAU / 5), 0.1, sin(m * TAU / 5)) * 0.11
+			var v := Vector3(cos((m + 0.8) * TAU / 5), 0.1, sin((m + 0.8) * TAU / 5)) * 0.11
 			LAID.quad(st, [head + Vector3.UP * 0.05, head + u, head + v, head + v], dry, Vector3.UP)
 
 
