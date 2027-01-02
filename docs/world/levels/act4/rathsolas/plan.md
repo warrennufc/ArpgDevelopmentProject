@@ -3,9 +3,9 @@
 The walled capital where the star fell. This zone runs one way through (README, "One way through"): the old road outside the walls through a burned camp, in by the gate or the breach (a fork that rejoins on the High Street), up the burned High Street to the market square, west through the Butter Slip and the alchemists' yard, along Abbey Street to the cathedral close, through the bell yard and into the star-glass crater. It is the Solasi (Mage) people's act, ruled by Iseult the Black Queen's court.
 
 - Layout data: [`data/world/levels/act4/rathsolas.json`](../../../../../data/world/levels/act4/rathsolas.json) (hand-written)
-- Scene: `scenes/zones/act4/rathsolas.tscn`, built by `tools/world/levels/build_zone.gd` with its own dresser `tools/world/levels/dress_rathsolas.gd` (+ `rathsolas_field.gd`, `field_kit.gd`) on top of the Act 4 city dresser `dress_city.gd` (+ `city_houses.gd`, `city_landmarks.gd`, `city_star_glass.gd`, `city_fire.gd`, `city_kit.gd`)
+- Scene: `scenes/zones/act4/rathsolas.tscn`, built by `tools/world/levels/build_zone.gd` with its own dresser `tools/world/levels/dress_rathsolas.gd` (+ `rathsolas_field.gd`, `field_kit.gd`) on top of the Act 4 city dresser `dress_city.gd` (+ `city_houses.gd`, `city_landmarks.gd`, `city_star_glass.gd`, `city_fire.gd`, `city_kit.gd`); the landmarks past the square are in `city_alchemists.gd`, `city_cathedral.gd`, `city_graveyard.gd` (on `city_carving.gd`) and `city_bell_tower.gd`
 - Shared contract: [../../README.md](../../README.md)
-- Smoke tests: `tests/unit/test_zone_rathsolas.gd`, `tests/unit/test_rathsolas_approach.gd`
+- Smoke tests: `tests/unit/test_zone_rathsolas.gd`, `tests/unit/test_rathsolas_approach.gd`, and one for each landmark past the square: `test_rathsolas_{alchemists,cathedral,graveyard,bell_tower}.gd`
 - PLACEHOLDER gaps: issue #134 (this zone), #125 (shared waypoint, spawner, zone loading, mob stand-ins)
 
 ![Rathsolas level plan](plan_layout.png)
@@ -156,6 +156,24 @@ Eleven of the act's 65 packs stood dark on dark ground. `mob_contrast.gd` measur
 
 Crystals (`city_kit.gd` `crystal`, `star_glass.gdshader`) have six uneven faces that end at different heights and a point off centre, worn light along their edges, and straight fractures lit in runs. Plain glass (globes, the garden's fruit, the kneeling court) burns white only near full vertex red. Rubble is square-cut blocks, most with a corner knocked off.
 
+## The landmarks past the square
+
+The five places the second half of the walk is built on were stand-ins: blocks with a texture. They are now real buildings, each with one shape to know it by from the game camera and one thing that happened there. Layout, navmesh, packs and colliders are unchanged; only the landmarks' own meshes were built again. No wall or prop that stands on walked ground was added.
+
+| Place | The shape | What happened |
+| --- | --- | --- |
+| **The alchemists' hall** | A great copper still on its brick hearth, in an open work hall, with a burst furnace beside it | The furnace burst and its slag ran to the kerb. A second still lies thrown off its hearth; the first still has a fire under it |
+| **The cathedral** | The long wall of a roofless nave: traceried windows lit from behind, stepped buttresses, a fallen bay | The star's blast threw one bay outward, and a length of its window arch lies on the heap in one piece. The burned roof still smoulders inside |
+| **The round tower** | A tapering drum with a stone cap and a door well above the ground | It stands whole; its wooden stair is gone, only the sockets climb to the door |
+| **The graveyard** | One high ringed cross, beside an effigy tomb, a railed plot, leaning headstones and grave slabs set flush in the grass | Fresh graves were being dug and a shrouded body still waits on its trestles; one old slab was prised open |
+| **The bell tower and its bell** | The belfry snapped at its second stage, the great cracked bell on its side | The fall laid out in order: wheel, headstock, broken frame, a length of the parapet, a rope across the setts |
+
+- **PROPOSED, for Story:** the alchemists' emblem (a sun with a lens in it), and who was burying the dead and for whom the shrouded body is. Nothing in the zone names them.
+- **References.** The concept packs above for shape and colour; real places for how things are built: St Canice's and Kilmallock (nave and door), Ardmore (round tower), Monasterboice and Ahenny (ringed crosses), Jerpoint (tombs), Quin (belfry), the glass furnace near Shinrone. Each file's header says what was taken from which; plans, ruin and carving are ours.
+- **Flush graves.** What lies where he walks rises at most 0.1 m (`test_rathsolas_graveyard.gd`), so a fight crosses it freely.
+- **Measured** after the build: weakest enemy fight a step of 10.7 (limit 5) in the painted picture; the hero 9.9 at a fight and 8.5 on the way (limit 8) on the plain ground without his own light.
+- **The plain and the painted number.** `way_ground.json` and `hero_contrast.json` are read with the painted picture (#465) switched off, because their limits were set on the plain ground (#469). `mob_contrast.json` is read with it on. His numbers fell by about 2 everywhere in the zone, also far from these landmarks, because #465 made his figure lighter.
+
 ## Performance
 
-City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), and small things (fallen stone, litter, corner stones, window dressings) into a second one on render layer 2, which the lamps leave out of their shadows: a lamp draws all it lights again on every frame somebody moves near it (#362). The sun uses one shadow split over the 62 m the camera sees. All four Act 4 zones do both. So a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.94 M triangles (`tanners_lane`; it was 1.23 M) and 1.77 M in a fight with 40 mobs (2.17 M); most draw calls 439 and 469, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; held to 1.4 M and 1,100 at rest and 2.5 M and 1,500 in a fight by `test_act4_wet_streets.gd`). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.
+City geometry is merged into one mesh per 20 m chunk (stone, fire, ember and glass materials), and small things (fallen stone, litter, corner stones, window dressings) into a second one on render layer 2, which the lamps leave out of their shadows: a lamp draws all it lights again on every frame somebody moves near it (#362). The sun uses one shadow split over the 62 m the camera sees. All four Act 4 zones do both. So a screen is a few draw calls and off-screen chunks are culled. Foliage is MultiMesh per chunk. Heaviest view measured: 0.96 M triangles (`tanners_lane`; it was 1.23 M) and 1.79 M in a fight with 40 mobs (2.17 M); most draw calls 439 and 472, shadow passes included ([draw_load.json](draw_load.json), written by `zone_load.gd`; held to 1.4 M and 1,100 at rest and 2.5 M and 1,500 in a fight by `test_act4_wet_streets.gd`). Frame rate is not yet measured on the minimum spec (issue #134); the omni lights, transparent flame quads and the mirror pass are the first things to check there.

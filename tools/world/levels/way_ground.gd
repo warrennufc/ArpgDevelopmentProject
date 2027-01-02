@@ -13,6 +13,10 @@ extends "res://tools/world/levels/mob_contrast.gd"
 ##       res://tools/world/levels/way_ground.tscn -- \
 ##       res://scenes/zones/act4/queens_rath.tscn docs/world/levels/act4/queens_rath/way_ground.json
 ##
+## The ground is read without the painted picture laid over it (PaintedPicture), which
+## darkens every metre alike by about 12: the limits in test_act4_lamps.gd were set on the
+## plain ground, and until #469 settles new ones only the plain number can be held to them.
+##
 ## Writes one row a metre: metres from the entrance, plan x and y, CIE L* of the ground
 ## beside and behind where he would stand there, from his feet to his head.
 
@@ -34,6 +38,7 @@ func _ready() -> void:
 
 
 func _read_way(zone: String, out: String) -> void:
+	PaintedPicture.on = false
 	_size = HERO_SIZE
 	get_window().size = _size
 	get_window().content_scale_size = _size
