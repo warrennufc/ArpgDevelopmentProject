@@ -4,7 +4,7 @@
 
 **Owns:** `assets/animation/` (retargeted clips and `SOURCES.md`), `docs/animation/` (motion notes, bone maps, the clip list), `tools/animation/` (retarget and clean-up scripts), the `AnimationTree` set-ups on the player and mob scenes, procedural locomotion scripts in `scripts/animation/`, and the `dept:animation` label.
 
-**Runs:** every 4 hours from 00:07 Copenhagen.
+**Runs:** every 2 hours from 00:07 UK time.
 
 **How we make motion (M, 2026-12-19):**
 1. **No recording.** We never record or upload video of anyone, and we don't use video-to-mocap services. Motion comes from open motion-capture libraries found online.

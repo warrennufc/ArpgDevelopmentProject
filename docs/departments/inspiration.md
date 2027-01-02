@@ -4,7 +4,7 @@
 
 **Owns:** `docs/art/inspiration/` (briefs, drawings and rendered images) and the `dept:inspiration` label.
 
-**Runs:** daily at 13:29 Copenhagen, between Art runs, so Art picks up each pack on its next run.
+**Runs:** switched off for now (M, December 2026). When on, once a day between Art runs, so Art picks up each pack on its next run.
 
 **How the images are made:** as lifelike as possible (M, 2026-12-19). Claude writes a prompt-style brief, then builds the scene in **Blender** (free, installed with `pip install bpy`, runs headless in the cloud) and renders it photoreal with **Cycles**: real ocean-wave simulation, displaced terrain, instanced reeds and grass, volumetric mist and fog, physically based materials, overcast sky lighting. Rain, grain and the final grade are added by `tools/art/inspiration/blender/post.py`. Each pack keeps its scene script next to the image so it can be re-rendered or reused. For quick thumbnails or colour keys, SVG or HTML canvas via `tools/art/inspiration/render.cjs` is still fine. No image service, paid or free, is called.
 

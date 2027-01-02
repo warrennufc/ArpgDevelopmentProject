@@ -11,7 +11,7 @@ The two directors sit between M and the departments; how they lead and review is
 | M (Studio Director) | Sets the vision, makes design calls, merges every PR |
 | Game Director | Leads the departments on design vision, combat feel, systems depth and look; reviews PRs in its area ([charter](../departments/game-director.md)) |
 | Technical Director | Leads the departments on engine use, architecture, performance, tooling and pipelines; reviews PRs in its area ([charter](../departments/technical-director.md)) |
-| Producer | Plans milestones, opens and assigns issues, writes the daily digest; its Technical Producer translates M's requests into dev terms |
+| Producer (off for now) | Plans milestones, opens and assigns issues, writes the daily digest; its Technical Producer translates M's requests into dev terms |
 | Design | Writes specs, owns balance and data, signs off gameplay PRs |
 | Story | Quests, dialogue, lore, class history baked into the world |
 | Gameplay | Player, camera, combat, skills, items, UI, local save games |
@@ -35,17 +35,17 @@ The two directors sit between M and the departments; how they lead and review is
 
 ## Rhythm
 
-- **Every 4 hours:** each department agent runs, staggered, and works its next issue. Agents keep going as long as there is work and usage allows; the 2-open-PR cap per agent keeps M's review queue small.
-- **Twice daily:** the Game Director and Technical Director set direction, review PRs that passed QA and triage the queue.
-- **Twice a week:** the Researcher writes one research note with up to three recommendations.
-- **Daily:** Inspiration draws one concept-art pack for Art. The Producer tops up the issue list and posts one digest for M.
-- **Weekly:** the Producer proposes next week's issues; QA writes playtest notes from the current build.
+- **Every 2 to 4 hours:** each department agent runs, staggered, as a swarm of sub-agents (times in [agents.md](agents.md)). A department keeps at most 4 pull requests open, and each act's level agent at most 2. At the limit a run doesn't stop: it fixes review points, then finishes its next item on a pushed branch that waits for a free place.
+- **Every 2 hours:** QA reviews every pull request with new commits, several side by side.
+- **Every 6 hours:** the Game Director and Technical Director set direction, review PRs that passed QA and triage the queue.
+- **Weekly:** QA writes playtest notes from the current build.
 - **Milestone end:** the date is fixed. QA makes a Windows build, the Producer writes a retro and moves unfinished work forward.
 
 ## Standing direction from M
 
 This list is the current direction. Where an agent's scheduled prompt says something different (for example, older wording about online co-op), this list wins.
 
+- **Swarms at full use (M, 2027-01-01).** The agents use as much of the usage allowance as possible, with sub-agents working side by side. The quality bar below still holds, and nobody adds filler to use up time.
 - **Quality over quantity (M, 2026-12-20).** Put ten times more effort into making every piece of work really good. Nothing counts as done until it meets [quality-bar.md](quality-bar.md); placeholders are labelled as placeholders.
 - **Priority order (M, 2026-12-19).** (1) character animation and motion, (2) character modelling that fits it, (3) better gear, (4) game fundamentals: stats, skills, mechanics, balance. World, acts, zones, towns and story content wait until M says so.
 - **Systems first.** Fighting mobs must feel satisfying on a plain white floor before any act or zone is built.
