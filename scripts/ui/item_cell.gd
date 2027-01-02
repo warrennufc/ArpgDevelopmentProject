@@ -7,6 +7,8 @@ signal pointed(cell: ItemCell)
 signal left(cell: ItemCell)
 ## Right click, or a double click.
 signal used(cell: ItemCell)
+## Ctrl and click: out of the bag with it.
+signal thrown_out(cell: ItemCell)
 signal swapped(from: ItemCell, to: ItemCell)
 
 const CUT := 20.0
@@ -72,6 +74,9 @@ func _gui_input(event: InputEvent) -> void:
 	if click.button_index == MOUSE_BUTTON_RIGHT or click.double_click:
 		accept_event()
 		used.emit(self)
+	elif click.button_index == MOUSE_BUTTON_LEFT and click.ctrl_pressed:
+		accept_event()
+		thrown_out.emit(self)
 
 
 func _get_drag_data(_at: Vector2) -> Variant:

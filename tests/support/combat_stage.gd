@@ -15,7 +15,8 @@ const ACTIONS: Array[StringName] = [
 	&"move_up",
 	&"move_down",
 	&"move_left",
-	&"move_right"
+	&"move_right",
+	&"pick_up"
 ]
 
 var player: Player

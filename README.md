@@ -14,11 +14,11 @@ Milestone 0, groundwork. The prototype has an isometric camera that follows a pl
 2. Clone this repository and open `project.godot` in Godot.
 3. Press **F5** to run the main scene.
 
-**Controls:** both schemes attack with the left mouse button and dodge with Space (3 s cooldown).
+**Controls:** both schemes attack with the left mouse button and dodge with Space (3 s cooldown). F (input action `pick_up`) takes the nearest item within 2 m, held one after another; gold comes by itself; Alt shows the poor items the floor hides.
 
-- *WASD and mouse aim:* WASD or arrow keys move, the hero faces the cursor, left click or hold swings at it. Space dodges the way you move, or to the cursor when standing.
-- *Click to move:* left click or hold on the ground walks there; on an enemy the hero walks into reach and swings. Space dodges to the cursor.
-- *Windows:* I the hero and his bag, K the skill trees, Tab or M the map, Escape closes ([spec 0013](docs/design/specs/0013-the-interface.md)). The items, level and skill points are samples until enemies drop loot.
+- *WASD and mouse aim:* WASD or arrow keys move, the hero faces the cursor, left click or hold swings at it. A click on the label of an item within 2 m takes it. Space dodges the way you move, or to the cursor when standing.
+- *Click to move:* left click or hold on the ground walks there; on an enemy the hero walks into reach and swings. A click on an item's label walks there and takes it. Space dodges to the cursor.
+- *Windows:* I the hero and his bag, K the skill trees, Tab or M the map, Escape closes ([spec 0013](docs/design/specs/0013-the-interface.md)). Ctrl and click on an item in the bag, or dragging it out, drops it. He starts with a bag of sample items.
 - *Prototype keys, until there are class and settings screens (#21):* F5 swaps the two schemes; 1, 2 and 3 pick the Warrior's Leap, the Ranger's Dash and the Mage's Blink; 4, 5 and 6 put out one, three or seven chasers.
 
 The camera is fixed: no zoom or rotation.

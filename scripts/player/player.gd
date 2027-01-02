@@ -55,6 +55,10 @@ var wish_velocity := Vector3.ZERO
 ## The mouse button went down on the interface (GameHud), so until it goes down again it
 ## neither attacks nor walks.
 var mouse_on_interface := false
+## What lies on the ground here, asked on each press whether the click is for it (spec 0010).
+var loot: GroundLoot
+## It was, so until the button goes down again it neither attacks nor walks.
+var click_on_loot := false
 ## Mob the cursor is on this tick.
 var hovered: Node3D
 
@@ -120,6 +124,8 @@ func _physics_process(delta: float) -> void:
 		dodge.press(dodge_data.cooldown_buffer)
 	if dodge.wants_start():
 		start_dodge(_dodge_direction(direction, aim), delta)
+	if Input.is_action_just_pressed("attack_primary"):
+		click_on_loot = loot != null and not mouse_on_interface and loot.takes_click(cursor, aim)
 	var attacking := _read_attack(cursor, aim, delta)
 	if control_scheme == ControlScheme.CLICK_TO_MOVE:
 		_read_click(cursor, attacking)
@@ -255,8 +261,9 @@ func _dodge_direction(keys: Vector3, aim: Vector3) -> Vector3:
 
 ## Reads the attack button. True when this tick's click is meant for an enemy.
 func _read_attack(cursor: Variant, aim: Vector3, delta: float) -> bool:
-	var pressed := Input.is_action_just_pressed("attack_primary") and not mouse_on_interface
-	var down := Input.is_action_pressed("attack_primary") and not mouse_on_interface
+	var mine := not mouse_on_interface and not click_on_loot
+	var pressed := mine and Input.is_action_just_pressed("attack_primary")
+	var down := mine and Input.is_action_pressed("attack_primary")
 	if not MeleeAim.is_alive(attack.target):
 		attack.target = null
 	if control_scheme == ControlScheme.WASD_MOUSE_AIM:
@@ -326,7 +333,7 @@ func forget_orders() -> void:
 
 
 func _read_click(cursor: Variant, attacking: bool) -> void:
-	if attacking or cursor == null or mouse_on_interface:
+	if attacking or cursor == null or mouse_on_interface or click_on_loot:
 		return
 	if not Input.is_action_pressed("move_to_cursor"):
 		return

@@ -4,6 +4,8 @@ extends UiPanel
 ## him, and forty places below. The fight goes on behind it.
 
 signal said(words: String)
+## An item of the bag is to go on the ground ([GroundLoot] has the ground, so the hud decides).
+signal thrown_out(bag_place: int)
 
 const SIZE := Vector2(748, 1034)
 const PAD := 40.0
@@ -23,6 +25,7 @@ var bag_cells: Array[ItemCell] = []
 
 var _tips: Array[ItemTip] = []
 var _pointed: ItemCell
+var _dragged: ItemCell
 var _title := UiLook.label("", 32, UiLook.BRIGHT, 500, true)
 var _under := UiLook.label("", 18, UiLook.QUIET)
 var _damage := UiLook.label("", 30, UiLook.BRIGHT, 700)
@@ -182,6 +185,7 @@ func _add_cell(at: Vector2, room: Vector2) -> ItemCell:
 	cell.left.connect(_on_left)
 	cell.used.connect(_on_used)
 	cell.swapped.connect(_on_swapped)
+	cell.thrown_out.connect(_on_thrown_out)
 	add_child(cell)
 	return cell
 
@@ -230,6 +234,22 @@ func _on_swapped(from: ItemCell, to: ItemCell) -> void:
 			_tell(sheet.wear_from_bag(to.index, from.place))
 		else:
 			_tell(sheet.take_off(from.place, to.index))
+
+
+func _on_thrown_out(cell: ItemCell) -> void:
+	if cell.index >= 0 and cell.item != null:
+		thrown_out.emit(cell.index)
+
+
+## Let go outside the window, a dragged item falls to the ground.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		_dragged = get_viewport().gui_get_drag_data() as ItemCell
+	elif what == NOTIFICATION_DRAG_END and _dragged != null:
+		var dropped := not is_drag_successful() and is_visible_in_tree()
+		if dropped and not Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
+			_on_thrown_out(_dragged)
+		_dragged = null
 
 
 func _tell(words: String) -> void:
