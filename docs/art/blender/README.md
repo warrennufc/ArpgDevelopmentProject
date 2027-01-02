@@ -290,6 +290,10 @@ hand, a small one on each finger, and a flared iron cuff. Fifteen seconds; then 
 PLACEHOLDER: no item gives the coif, the hauberk, the greaves or the gauntlets yet, so nobody sees them in play (#160). Close up, the coif's rings
 meet in a seam under the chin. When he lies dead on his back, a little of the rags shows through the hauberk's skirt.
 
+## Creatures
+
+`creatures/build_shellback_crab.py` models, paints, skins and exports the Shellback Crab in about 15 seconds, with no source file to keep. `creatures/loft_kit.py` holds the method: every part is a surface S(u, v), and the game mesh and the colour, roughness and normal pictures are all read off the same surface. Run it, then `unpack_textures.py` on the glb, then the import.
+
 ## Deformation check under mocap
 
 `deform_check.py` plays every clip in an all-clips glb (the Animation team's
