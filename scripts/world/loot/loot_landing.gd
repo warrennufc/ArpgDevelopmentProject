@@ -30,6 +30,9 @@ const ROOM_AT := 0.45
 const WAY_BACK := 5.0
 const DETOUR := 20.0
 
+## Spots looked at so far. [GroundLoot] sets it back on each tick and stops at its limit.
+var tries := 0
+
 var _numbers: Dictionary
 var _apart_squared := 0.0
 var _space: PhysicsDirectSpaceState3D
@@ -133,6 +136,7 @@ func _comb(
 
 ## The ground at a spot, or INF when nothing may come to rest there. Cheapest question first.
 func _stand(at: Vector3, taken: PackedVector2Array) -> Vector3:
+	tries += 1
 	var flat := Vector2(at.x, at.z)
 	for other in taken:
 		if flat.distance_squared_to(other) < _apart_squared:

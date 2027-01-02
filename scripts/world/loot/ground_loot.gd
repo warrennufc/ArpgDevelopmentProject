@@ -35,9 +35,10 @@ const BAND := 10
 @export var is_test_floor := false
 ## Poor items stay out of sight until Alt is held (rule 7).
 @export var hides_poor := true
-## Landing places looked for on one tick at most. A whole pack of rares can die at one blow;
-## what has to wait leaves the body a tick or two later and still lands on time.
-@export var spots_a_tick := 4
+## Once this many spots have been looked at on one tick, whatever still has no place waits for
+## the next. It leaves the body a little later then, and lands on time all the same. Only a
+## crowded floor asks for so many.
+@export var tries_a_tick := 120
 
 var rng := RandomNumberGenerator.new()
 var labels := LootLabels.new()
@@ -72,9 +73,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	# Read the tables now, not in the middle of the first fight.
-	GearTables.bases()
 	GearTables.mods()
-	GroundDrop.coins()
+	GroundDrop.warm_up()
 	get_tree().node_added.connect(_watch)
 	for mob in get_tree().get_nodes_in_group(MOBS):
 		_watch(mob)
@@ -194,7 +194,8 @@ func _throw(drop: GroundDrop, where: Vector3) -> GroundDrop:
 func _send_off() -> void:
 	if not _waiting.is_empty():
 		_keep_newest()
-	for i in mini(spots_a_tick, _waiting.size()):
+	_landing.tries = 0
+	while not _waiting.is_empty() and _landing.tries < tries_a_tick:
 		var next: Array = _waiting.pop_front()
 		if not is_instance_valid(next[0]) or next[0].is_queued_for_deletion():
 			continue
@@ -402,5 +403,16 @@ func _follow_click() -> void:
 		_walks_for = null
 
 
-func _on_levelled(_levels: int) -> void:
+## Life rises by what the level alone adds to the maximum, never by more (rule 16).
+func _on_levelled(levels: int) -> void:
 	LevelFlare.on(_player)
+	var worn := _sheet.worn.values().filter(func(what: Variant) -> bool: return what != null)
+	var before := HeroTotals.new(_sheet.hero_class, _sheet.level - levels, worn)
+	var health := _player.health
+	var now := health.life
+	var most := health.max_life
+	health.base_life += _sheet.totals().life() - before.life()
+	# Setting Stamina is what makes the new base count.
+	health.stamina = health.stamina
+	# Health has kept his share of the new maximum. He is owed the whole rise.
+	health.heal(HeroSheet.life_after_level(now, most, health.max_life) - health.life)

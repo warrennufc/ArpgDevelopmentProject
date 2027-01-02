@@ -16,8 +16,8 @@ enum State { FALLEN, FLYING, LYING, TAKEN }
 const BEAM_SHADER := preload("res://assets/shaders/loot_beam.gdshader")
 const COIN := Color("d8ab45")
 ## Width and height of a card on the ground in metres, for a big and for a small thing.
-const BIG := Vector2(0.62, 0.93)
-const SMALL := Vector2(0.4, 0.6)
+const BIG := Vector2(0.76, 1.14)
+const SMALL := Vector2(0.5, 0.75)
 const SMALL_KINDS: Array[String] = ["ring", "amulet", "belt", "gloves"]
 ## The camera looks from this side, so cards lie with their foot toward it.
 const TOWARD_CAMERA := PI / 4.0
@@ -31,10 +31,15 @@ const ARC := 0.75
 const HOP_SECONDS := 0.28
 const HOP := 0.4
 const TAKEN_SECONDS := 0.12
-const BEAM_WIDE := 0.34
+const BEAM_WIDE := 0.42
 const BEAM_SECONDS := 0.25
 
+## A soft dark patch under it, so that pale and dark things both stand off the ground.
+const SHADE := Color(0.02, 0.02, 0.025, 0.5)
+const SHADE_WIDE := 1.25
+
 static var _paints := {}
+static var _shade_paint: StandardMaterial3D
 static var _coins: ArrayMesh
 static var _cards := {}
 
@@ -55,6 +60,7 @@ var _flight := 0.35
 var _born := Engine.get_physics_frames()
 var _from := Vector3.ZERO
 var _look := MeshInstance3D.new()
+var _shade := MeshInstance3D.new()
 var _beam: MeshInstance3D
 var _hop_left := 0.0
 var _spin := 0.0
@@ -66,6 +72,9 @@ var _rests := LIFT
 func _init() -> void:
 	_look.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_look)
+	_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shade.hide()
+	add_child(_shade)
 
 
 static func of_item(what: GearItem) -> GroundDrop:
@@ -99,6 +108,11 @@ func throw(from: Vector3, to: Vector3, seconds: float, turn: float) -> void:
 	else:
 		_look.mesh = coins()
 		_lies = Basis(Vector3.UP, turn * PI)
+	var across: float = 0.55 if item == null else (_look.mesh as PlaneMesh).size.x
+	_shade.mesh = _card(Vector2.ONE)
+	_shade.material_override = _shade_look()
+	_shade.scale = Vector3.ONE * across * SHADE_WIDE
+	_shade.position = Vector3.DOWN * (_rests - 0.02)
 	_pose()
 	reset_physics_interpolation()
 
@@ -112,6 +126,7 @@ func step(delta: float, hero: Vector3) -> void:
 		State.FLYING:
 			if _age >= _left_at + _flight - 0.0001:
 				state = State.LYING
+				_shade.show()
 				landed.emit()
 		State.LYING:
 			_hop_left = maxf(_hop_left - delta, 0.0)
@@ -130,6 +145,7 @@ func hop() -> void:
 func take() -> void:
 	state = State.TAKEN
 	_age = 0.0
+	_shade.hide()
 	if _beam:
 		_beam.hide()
 
@@ -181,35 +197,78 @@ static func _card(size: Vector2) -> Mesh:
 	return _cards[size]
 
 
+## The picture as paint. The interface needs no smaller copies of it, the ground does: a card
+## is 50 pixels wide there, and without them a ring or a haft falls to specks.
 static func _paint(picture: Texture2D) -> StandardMaterial3D:
 	if not _paints.has(picture):
-		var paint := StandardMaterial3D.new()
-		paint.albedo_texture = picture
-		paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		paint.alpha_scissor_threshold = 0.4
-		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
-		paint.roughness = 0.9
-		_paints[picture] = paint
+		var image := picture.get_image()
+		if image != null and not image.is_empty():
+			if image.is_compressed():
+				image.decompress()
+			image.generate_mipmaps()
+			_paints[picture] = _flat_paint(ImageTexture.create_from_image(image))
+		else:
+			_paints[picture] = _flat_paint(picture)
 	return _paints[picture]
+
+
+static func _flat_paint(picture: Texture2D) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.albedo_texture = picture
+	paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	paint.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+	paint.roughness = 0.9
+	paint.render_priority = -2  # under beams and red rings
+	return paint
+
+
+static func _shade_look() -> StandardMaterial3D:
+	if _shade_paint == null:
+		var fade := GradientTexture2D.new()
+		fade.fill = GradientTexture2D.FILL_RADIAL
+		fade.fill_from = Vector2(0.5, 0.5)
+		fade.fill_to = Vector2(0.5, 0.0)
+		fade.gradient = Gradient.new()
+		fade.gradient.colors = [SHADE, Color(SHADE, 0.0)]
+		_shade_paint = StandardMaterial3D.new()
+		_shade_paint.albedo_texture = fade
+		_shade_paint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_shade_paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shade_paint.render_priority = -3
+	return _shade_paint
+
+
+## Reads every picture once, so that no kill has to.
+static func warm_up() -> void:
+	coins()
+	_shade_look()
+	for base: Dictionary in GearTables.bases().values():
+		var one := GearItem.new()
+		one.base = base
+		_paint(ItemCell.picture_of(one))
 
 
 ## A small heap of coins, one mesh for every pile.
 static func coins() -> ArrayMesh:
 	if _coins == null:
 		var disc := CylinderMesh.new()
-		disc.top_radius = 0.085
-		disc.bottom_radius = 0.085
+		disc.top_radius = 0.07
+		disc.bottom_radius = 0.07
 		disc.height = 0.025
 		disc.radial_segments = 12
 		disc.rings = 1
 		var heap := SurfaceTool.new()
 		var places: Array[Vector3] = [
 			Vector3(0, 0, 0),
-			Vector3(0.13, 0, 0.05),
-			Vector3(-0.1, 0, 0.1),
-			Vector3(0.02, 0, -0.14),
-			Vector3(0.04, 0.03, 0.03),
-			Vector3(-0.15, 0, -0.05),
+			Vector3(0.03, 0.03, 0.02),
+			Vector3(0.0, 0.06, 0.03),
+			Vector3(0.12, 0, 0.08),
+			Vector3(0.1, 0.03, 0.05),
+			Vector3(-0.13, 0, 0.09),
+			Vector3(-0.05, 0, -0.15),
+			Vector3(0.24, 0, -0.06),
+			Vector3(-0.22, 0, -0.04),
 		]
 		for i in places.size():
 			var lies := Basis(Vector3(sin(i * 2.4), 0, cos(i * 2.4)), 0.22 if i % 2 else 0.05)

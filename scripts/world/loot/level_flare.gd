@@ -9,10 +9,11 @@ const SECONDS := 0.6
 ## Share of it in which the light comes up.
 const RISE := 0.15
 const EMBER := Color("ff8a2c")
-const STRENGTH := 5.0
-const REACH := 5.0
+## Low enough that a red ring round his feet still reads as red.
+const STRENGTH := 2.0
+const REACH := 3.0
 const CHEST := Vector3(0, 1.3, 0)
-const GLOW := 1.5
+const GLOW := 1.1
 
 var _age := 0.0
 var _glow := MeshInstance3D.new()

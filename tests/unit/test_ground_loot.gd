@@ -380,10 +380,16 @@ func test_a_level_flares_once() -> void:
 	await open()
 	sheet.level = 1
 	sheet.xp = 0.0
-	die(Vector3(5, 0, 0), {"rank": "boss", "level": 3})
+	hero.health.take_damage(hero.health.max_life / 2.0)
+	var life := hero.health.life
+	var most := hero.health.max_life
+	die(Vector3(5, 0, 0), {"rank": "boss", "level": 60, "role": "boss"})
 	assert_true(sheet.level > 2, "several levels at once")
 	var flares := hero.get_children().filter(func(node: Node) -> bool: return node is LevelFlare)
 	assert_eq(flares.size(), 1)
+	assert_true(hero.health.max_life > most, "the maximum rises")
+	var rise := hero.health.max_life - most
+	assert_almost_eq(hero.health.life - life, rise, 0.01, "and his life by just as much")
 	await tree.create_timer(0.7).timeout
 	await tree.process_frame
 	assert_false(is_instance_valid(flares[0]), "gone after 0.6 s")
