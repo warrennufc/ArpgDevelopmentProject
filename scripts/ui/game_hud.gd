@@ -9,7 +9,9 @@ const ARMS := "res://data/world/levels/%s.json"
 const TITLE_SECONDS := 4.0
 const HINT_SECONDS := 14.0
 const NOTICE_SECONDS := 2.2
-const KEYS_HINT := "I  hero and bag      K  skills      Tab  map      F1  test menu"
+const KEYS_HINT := (
+	"I  hero and bag      K  skills      Tab  map" + "      F1  test menu      F2  old or new look"
+)
 ## Nearer than this an enemy shows on the map, in metres.
 const FOES_WITHIN := 30.0
 const EDGE := 22.0

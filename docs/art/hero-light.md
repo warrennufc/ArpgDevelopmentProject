@@ -19,6 +19,10 @@ M chose a soldier with dark, greying hair and natural skin, and that has to surv
 
 **Limit:** at the game camera, with the light on, his hair is darker than his skin. Judge new hair, skin or armour lit as well as unlit.
 
+## In the painted picture he is always lit
+
+Since 1 January 2027 the game paints its picture over once more ([painted-picture.md](painted-picture.md)). The ground is then dark nearly everywhere, and the hero is meant to be the brightest figure on it, so `PaintedPicture` sets `always_lit`: he is never left as the dark figure, and the light only chooses how strong it is. It also tells the light how much of itself survives the repainting (`seen_through`). With the painted picture off (F2), everything below holds as written.
+
 ## When it shines
 
 One brightness cannot work everywhere. On pale grass, sand or shell he already stands out as a dark figure, and lighting him would hide him again. On dark and middling ground he has to be the lighter shape. Both occur inside most zones, and how light he is himself differs from zone to zone, so neither a setting per zone nor the ground's lightness alone was enough (both were tried and measured).

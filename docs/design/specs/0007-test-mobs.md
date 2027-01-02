@@ -150,7 +150,7 @@ The latest press that takes no damage, in ticks before the blow at 60 / 120 Hz, 
 
 - **From 1.5 m,** a walk must begin within 0.3 s of the warning: possible, if you are watching. A Leap leaves at least 0.44 s, and a Dash or Blink all of it, against a typical reaction of 0.25 s.
 - **Pressed against it,** walking straight away leaves only 0.2 s, on purpose: step sideways, or dodge any way you like (0.38 s or more).
-- **In the middle of a swing:** a hero who begins an axe swing on the same tick as the wind-up is rooted for 0.40 s and can no longer walk out, but can still dodge. That is the choice this mob teaches.
+- **In the middle of a swing:** a hero who begins an axe swing on the same tick as the wind-up is rooted for 0.25 s and can no longer walk out, but can still dodge. That is the choice this mob teaches.
 
 ## How it must read (Animation, Art, Audio)
 

@@ -23,7 +23,7 @@ func test_phases_land_on_time_for_each_class() -> void:
 	# Spec 0003 moves physics to 120 Hz, so pin both rates. A phase ends on
 	# the first tick whose elapsed time reaches it (the start tick counts):
 	# the staff's 0.32 s windup is 38.4 ticks at 120 Hz, so contact is tick
-	# 39; the axe's 0.40 s is exactly 48 ticks, the EPSILON edge case.
+	# 39; the axe's 0.25 s is exactly 30 ticks, the EPSILON edge case.
 	for hz: int in [60, 120]:
 		var delta := 1.0 / hz
 		for id: StringName in ATTACKS:
@@ -41,7 +41,7 @@ func test_phases_land_on_time_for_each_class() -> void:
 			assert_eq(_frame_of("end"), ceili(total * hz - 0.001), "end, " + label)
 			assert_eq(events.size(), 3, "fires once, " + label)
 	assert_eq(ceili(0.32 * 120 - 0.001), 39)
-	assert_eq(ceili(0.40 * 120 - 0.001), 48)
+	assert_eq(ceili(0.25 * 120 - 0.001), 30)
 
 
 func test_holding_repeats_with_no_idle_frames() -> void:
@@ -58,7 +58,7 @@ func test_held_chain_lands_second_contact_on_time() -> void:
 	# ceil(windup * hz) ticks after that end tick. Expected ticks come from
 	# the AttackData files, so a one-tick slip in the cadence fails here.
 	var spec_second_contact := {
-		&"warrior_axe_basic": {60: 75, 120: 150},
+		&"warrior_axe_basic": {60: 66, 120: 132},
 		&"ranger_bow_basic": {60: 60, 120: 120},
 		&"mage_staff_basic": {60: 62, 120: 123},
 	}
@@ -183,7 +183,7 @@ func test_buffered_press_survives_a_cancel() -> void:
 func test_attack_speed_scales_all_phases() -> void:
 	var attack := _attack(&"warrior_axe_basic")
 	attack.attack_speed = 2.0
-	assert_almost_eq(attack.windup_time(), 0.2)
+	assert_almost_eq(attack.windup_time(), 0.125)
 	assert_almost_eq(attack.total_time(), 0.425)
 
 
@@ -243,9 +243,9 @@ func test_buffered_press_from_idle_lands_contact_like_a_fresh_press() -> void:
 	fresh.press(Vector3.FORWARD)
 	_run(fresh, 60)
 	var fresh_delay := _contact_delay(0)
-	assert_eq(fresh_delay, roundi(0.40 / DELTA) - 1, "fresh: start tick counts")
+	assert_eq(fresh_delay, roundi(0.25 / DELTA) - 1, "fresh: start tick counts")
 	# Buffered in recovery, then a move: exactly like a chained attack, which
-	# starts on tick 51 and lands on tick 75 (spec 0002).
+	# starts on tick 51 and lands on tick 66 (spec 0002).
 	before_each()
 	var after_cancel := _attack(&"warrior_axe_basic")
 	after_cancel.press(Vector3.FORWARD)
@@ -254,7 +254,7 @@ func test_buffered_press_from_idle_lands_contact_like_a_fresh_press() -> void:
 	after_cancel.request_move()
 	_run(after_cancel, 60)
 	assert_eq(_frame_of("start", 1), 51, "after a cancel: %s" % [events])
-	assert_eq(_frame_of("contact", 1), 75, "after a cancel: %s" % [events])
+	assert_eq(_frame_of("contact", 1), 66, "after a cancel: %s" % [events])
 	# Buffered during a dodge: starts from idle once the dodge ends.
 	before_each()
 	var after_dodge := _attack(&"warrior_axe_basic")
