@@ -246,18 +246,24 @@ two minutes and 9 GB at full size, so build one hero at a time. `EMBER_TEX=1024`
 
 ### The Riveted Greaves
 
-`gear/build_greaves.py HERO.glb OUT.glb` makes the boots of the line: an iron plate on the shin, strapped over a padded
-legging that stands in a turned shoe. Ten seconds; then `gear/covers.py`, as for the hauberk.
+`gear/build_greaves.py HERO.glb OUT.glb` makes the boots of the line: an iron plate on the shin and a smaller one over the calf,
+strapped round a padded legging that stands in a turned shoe. Ten seconds; then `gear/covers.py`, as for the hauberk.
 
 - **One leg, built once.** His rags are torn differently left and right, so both legs are laid over each other, one leg
   is built over the larger of the two and then mirrored. Both share one 1024 picture, with twice the detail.
 - **Rigid.** Plate, padding and straps hang on `LowerLeg` alone. Only the shoe and its ankle strap bend.
 - **His old boots are not drawn** (full alpha in the covers picture, for everything below the rim), so the new shoe may be
-  slimmer than they are. The mesh carries `boot_top`, the depth of its rim under the knee in front and behind. The game leaves
-  out a triangle whole when one of its corners is left out. His trousers have few points at the knee, so that tore holes
-  up to 4 cm above the rim: a point whose triangles reach out of the boot is pressed instead.
-- **Hose behind the knee.** One trouser leg is torn off above the rim there and bare skin showed. In front the hose stays
-  inside his leg, because the trousers lie right on the kneecap and it came through them whenever he bent it.
+  slimmer than they are. The mesh carries `boot_top`, the depth of its rim under the knee in front and behind (less than nothing:
+  above it). The game leaves out a triangle whole when one of its corners is left out. His trousers have few points at the
+  knee, so that tore holes up to 4 cm above the rim: a point whose triangles reach out of the boot is pressed instead.
+- **The back.** From the game camera he is mostly seen from behind, and padding with thin straps read there as one brown tube. So
+  a plate closes the calf, a tenth lighter than the shin (it hangs in the coat's shade), and two black straps 43 mm wide (2 px)
+  cross it. The straps alone hold it, riveted on the inner side and buckled behind. Its top dips 16 mm where the calf folds.
+- **Hose over the knee.** One trouser leg is torn off just under the knee: its points stood up out of the boot, and bare skin showed
+  in front of a knee bent all the way. Close hose is drawn up over both trouser legs, to 3 cm above the knee, and moves as the
+  trousers under it do; where it goes into the padding it turns rigid, as that is. `boot_top` is the hose's upper edge, and
+  `covers.py` presses his trousers and the skin of his knee in under it.
+- **No padding behind iron.** Faces of the legging shut in by a plate are not built. That pays for the calf plate.
 - **Tone.** The padding is a third as light as the coat (0.037 linear). As light as the coat it read as striped socks and
   blurred the pale hem that tells Plate apart.
 
