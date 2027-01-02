@@ -197,6 +197,7 @@ def bolt_hit(take, rng):
         (0, -1, grain(POP, 140, speed=pick((1.0, 1.25, 0.85), take) * s, low=70, decay=38)),
         (0, 1, thump(rng, pick((118, 132, 104), take) * s, 32)),
         (4, 1, flame(rng, 400, pick((0.6, 0.75, 0.5), take) * s, pick((14, 8, 24), take), pick((75, 55, 100), take), high=4500)),
+        (0, pick((-5, -6, -4), take), flame(rng, 200, s, 5, pick((32, 24, 42), take), low=2500, high=13000)),
         (18, -6, dying(crackle(rng, pick((400, 330, 480), take), pick((20, 12, 28), take), bunch=pick((1.6, 2.2, 1.2), take)))),
     )
 
@@ -228,8 +229,9 @@ def fire_impact(take, rng):
         (0, 1, grain(BANG % pick(("cannon_02", "bang_09", "cannon_01"), take), 480, speed=pick((0.68, 0.75, 0.6), take) * s, low=45, high=7000, decay=pick((100, 75, 125), take))),
         (0, 2, thump(rng, pick((56, 63, 50), take) * s, pick((85, 68, 100), take))),
         (0, 2, rolling_fire(rng, length - 60, pick((0.85, 1.0, 0.72), take) * s, pick((60, 35, 90), take), pick((190, 140, 240), take))),
-        (pick((10, 24, 4), take), 0, flame(rng, length - 120, pick((0.5, 0.62, 0.42), take) * s, pick((20, 45, 12), take), pick((170, 120, 220), take), low=150, high=5000)),
-        (30, -5, dying(crackle(rng, length - 60, pick((44, 30, 58), take), bunch=pick((1.5, 2.0, 1.3), take)))),
+        (pick((10, 24, 4), take), 0, flame(rng, length - 120, pick((0.5, 0.62, 0.42), take) * s, pick((20, 45, 12), take), pick((110, 85, 140), take), low=150, high=5000)),
+        (0, pick((-1, 0, -2), take), flame(rng, 420, 0.9 * s, 6, pick((75, 55, 100), take), low=2500, high=13000)),  # the hiss that keeps it clear
+        (30, -8, dying(crackle(rng, length - 60, pick((44, 30, 58), take), bunch=pick((1.5, 2.0, 1.3), take)))),
     )
 
 
@@ -239,23 +241,26 @@ def slam(take, rng):
     length = pick((1150, 980, 1320), take)
     stones = [BREAK % f for f in ("rock_falling_01", "rock_falling_02", "rock_falling_04", "rock_falling_08", "rock_breaking_03", "rock_hit_01")]
     second = pick((95, 62, 130), take)  # the cracked slab drops back
-    return mix(
+    x = mix(
         length,
-        (0, -1, click(rng, 700, 6000, 3)),
+        (0, -4, click(rng, 700, 6000, 3)),
         (
             0,
             pick((-1, 1, 1), take),
-            grain(BREAK % pick(("rock_breaking_01", "misc_03", "rock_falling_02"), take), 420, speed=pick((0.72, 0.6, 0.66), take) * s, low=150, decay=pick((110, 80, 130), take)),
+            rounded(grain(BREAK % pick(("rock_breaking_01", "misc_03", "rock_falling_02"), take), 420, speed=pick((0.72, 0.6, 0.66), take) * s, low=150, decay=pick((75, 60, 90), take)), 1.5),
         ),
-        (0, 2, grain(BANG % pick(("cannon_01", "cannon_04", "cannon_02"), take), 620, speed=pick((0.62, 0.55, 0.5), take) * s, low=38, decay=pick((130, 100, 155), take))),
-        (0, pick((7, 6, 7), take), thump(rng, pick((47, 53, 43), take) * s, pick((115, 90, 135), take))),
+        (0, 2, rounded(grain(BANG % pick(("cannon_01", "cannon_04", "cannon_02"), take), 620, speed=pick((0.62, 0.55, 0.5), take) * s, low=38, decay=pick((130, 100, 155), take)), 1.5)),
+        (0, pick((7, 6, 7), take), thump(rng, pick((52, 57, 47), take) * s, pick((105, 85, 125), take))),
         (0, 0, grain(BREAK % pick(("hit_07", "metal_hit_05", "hit_02"), take), 300, speed=0.8 * s, low=45, high=900, decay=90)),
-        (pick((8, 14, 5), take), -1, grain(DEEPBREAK % pick((8, 6, 4), take), 320, speed=0.55 * s, low=200, decay=90)),
+        (pick((8, 14, 5), take), -1, grain(DEEPBREAK % pick((8, 6, 4), take), 320, speed=0.55 * s, low=200, decay=60)),
         (second, -4, thump(rng, pick((62, 70, 57), take) * s, 55)),
         (second, -4, grain(BREAK % pick(("rock_falling_01", "rock_breaking_01", "rock_falling_03"), take), 260, speed=0.62 * s, low=120, decay=75)),
-        (0, -3, scatter(rng, length, pick((26, 18, 34), take), stones, 0.7, start=70, bunch=pick((1.5, 1.9, 1.2), take), low=250)),
-        (40, -7, dying(grain(RUBBLE, length - 50, at=pick((1.9, 0.5, 2.4), take), speed=0.9, low=90, high=4000, decay=pick((260, 200, 330), take), sharp=False))),
+        (0, -7, scatter(rng, length, pick((26, 18, 34), take), stones, 0.7, start=70, bunch=pick((1.5, 1.9, 1.2), take), low=250)),
+        (40, -8, dying(grain(RUBBLE, length - 50, at=pick((1.9, 0.5, 2.4), take), speed=0.7, low=90, high=1600, decay=pick((220, 170, 280), take), sharp=False))),
     )
+    # Stagger knocks at 500 to 1800 Hz on the same tick: after its first crack the ground leaves that open.
+    open_up = np.clip((np.arange(len(x)) / ms(1) - 35) / 30, 0, 1) * np.clip((500 - np.arange(len(x)) / ms(1)) / 150, 0, 1)
+    return x - 0.75 * open_up * signal.sosfiltfilt(signal.butter(2, [450, 1900], "bandpass", fs=RATE, output="sos"), x)
 
 
 # --- Swings -----------------------------------------------------------------------
@@ -392,6 +397,7 @@ def fire_launch(take, rng):
         (0, pick((3, 0, 1), take), thump(rng, pick((88, 104, 82), take) * s, 38)),
         (0, 1, rolling_fire(rng, length - 30, pick((1.15, 1.35, 1.0), take) * s, pick((30, 15, 50), take), pick((100, 75, 130), take), low=70)),
         (2, 0, flame(rng, length - 60, pick((0.7, 0.9, 0.58), take) * s, pick((16, 24, 10), take), pick((95, 70, 125), take), low=250, high=6000)),
+        (0, pick((-3, -1, -3), take), flame(rng, 320, 0.95 * s, 12, pick((55, 40, 75), take), low=2500, high=13000)),
         (20, -8, dying(crackle(rng, length - 40, pick((16, 10, 22), take)))),
     )
 
