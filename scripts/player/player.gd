@@ -42,6 +42,22 @@ const KEY_ACTIONS: Array[StringName] = [&"move_up", &"move_down", &"move_left", 
 @export var camera_yaw_degrees: float = 45.0
 ## Distance at which click-to-move considers the destination reached.
 @export var arrive_distance: float = 0.2
+## Click to move finds its way (spec 0001): a corner nearer than this is behind him.
+@export var corner_distance: float = 0.3
+## Seconds between two looks at the map on the way. It looks at once when the
+## destination has moved by path_ask_moved metres.
+@export var path_ask_time: float = 0.1
+@export var path_ask_moved: float = 0.25
+## With the button held for longer than hold_time he takes no way longer than this
+## many times the straight line, plus the metres. A quicker click always goes round.
+@export var hold_time: float = 0.2
+@export var detour_times: float = 2.0
+@export var detour_metres: float = 4.0
+## Getting less than stuck_distance nearer in stuck_time he stands. A held button
+## tries again when its point has moved by retry_moved metres or the way is free.
+@export var stuck_distance: float = 0.3
+@export var stuck_time: float = 0.5
+@export var retry_moved: float = 0.5
 ## Seconds the ground marker stays where the player clicked to move.
 @export var click_marker_time: float = 0.4
 ## The class's dodge on Space.
@@ -54,8 +70,12 @@ var dodge := PlayerDodge.new()
 var wish_velocity := Vector3.ZERO
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity", 9.8)
-var _move_target: Vector3
+var _path := ClickPath.new(self)
 var _has_move_target := false
+## Seconds since the button that walks went down.
+var _held_for := 0.0
+## Where a click right at his feet turns him, or ZERO.
+var _turn_to := Vector3.ZERO
 var _was_moving := false
 ## Part of velocity that only steps the hero out of an enemy, and the rest.
 var _way_out := Vector3.ZERO
@@ -119,7 +139,7 @@ func _physics_process(delta: float) -> void:
 		start_dodge(_dodge_direction(direction, aim), delta)
 	var attacking := _read_attack(cursor, aim, delta)
 	if control_scheme == ControlScheme.CLICK_TO_MOVE:
-		_read_click(cursor, attacking)
+		_read_click(cursor, attacking, delta)
 	if dodge.is_running():
 		_dodge_step(aim, delta)
 		return
@@ -149,6 +169,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		var look := control_scheme == ControlScheme.WASD_MOUSE_AIM and cursor != null
 		update_facing(aim if look else Vector3.ZERO, delta)
+		_turn_on_the_spot(delta)
 
 
 ## Dodges toward a ground direction. False while the last one still cools down.
@@ -295,10 +316,15 @@ func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
 		# The button is up and its click was answered: no more to do for it. A
 		# swing already begun keeps its own aim.
 		attack.target = null
-		_has_move_target = false
+		clear_move_target()
 		return false
-	if attack.in_reach(attack.target):
-		_has_move_target = false
+	if _path.gave_up and not down:
+		# He can't get to them: ready for the next order.
+		attack.target = null
+		_click_waits = false
+		clear_move_target()
+	elif _can_strike(attack.target):
+		clear_move_target()
 		# A click he walked for waits here, aim and all, until the swing can start.
 		if pressed or attack.swing.can_start(delta):
 			attack.swing.press(attack.aim_toward(attack.target.global_position))
@@ -306,8 +332,13 @@ func _read_enemy_click(pressed: bool, down: bool, delta: float) -> bool:
 	else:
 		_attack_held = false
 		if not attack.is_winding_up():
-			set_move_target(attack.target.global_position)
+			_has_move_target = _path.lead(attack.target.global_position, pressed, true)
 	return true
+
+
+## In reach, and no wall between the two (spec 0001).
+func _can_strike(mob: Node3D) -> bool:
+	return attack.in_reach(mob) and MeleeChaser.no_wall_between(self, mob)
 
 
 ## Forgets every order given: enemy, presses and destination (death).
@@ -319,18 +350,35 @@ func forget_orders() -> void:
 	_clicked_enemy = false
 	_click_waits = false
 	_locked_in_dodge = false
-	_has_move_target = false
+	clear_move_target()
 
 
-func _read_click(cursor: Variant, attacking: bool) -> void:
+func _read_click(cursor: Variant, attacking: bool, delta: float) -> void:
+	_held_for += delta
+	var pressed := Input.is_action_just_pressed("move_to_cursor")
+	if pressed:
+		_held_for = 0.0
+		_turn_to = Vector3.ZERO
 	if attacking or cursor == null or not Input.is_action_pressed("move_to_cursor"):
 		return
-	set_move_target(cursor)
-	if Input.is_action_just_pressed("move_to_cursor"):
+	_has_move_target = _path.lead(cursor, pressed, false, _held_for > hold_time)
+	if pressed:
 		attack.swing.request_move(true)
 		# Mark where the hero will stop, which is the click unless it
 		# was off the walkable ground.
-		spawn_click_marker(_move_target)
+		spawn_click_marker(get_move_target())
+		if _path.left() < arrive_distance:
+			_turn_to = _flat_direction((cursor as Vector3) - global_position, Vector3.ZERO)
+
+
+## After a click on ground he already stands on, he only turns to it.
+func _turn_on_the_spot(delta: float) -> void:
+	if _turn_to == Vector3.ZERO or _has_move_target:
+		return
+	var yaw := facing_yaw(_turn_to)
+	rotation.y = lerp_angle(rotation.y, yaw, 1.0 - exp(-turn_speed * delta))
+	if absf(angle_difference(rotation.y, yaw)) < 0.01:
+		_turn_to = Vector3.ZERO
 
 
 ## Whether the hero walks this tick, once all input is read (spec 0002: rooted
@@ -349,7 +397,7 @@ func _may_walk(keys: Vector3, delta: float) -> bool:
 func _wish(keys: Vector3) -> Vector3:
 	var way := keys
 	if way == Vector3.ZERO:
-		way = direction_to_target(global_position, _move_target, arrive_distance)
+		way = _path.direction()
 	return way * get_effective_move_speed()
 
 
@@ -392,9 +440,11 @@ func spawn_click_marker(point: Vector3) -> ClickMarker:
 func _step(wasd_direction: Vector3, delta: float, walks := true) -> void:
 	var direction := wasd_direction
 	if direction != Vector3.ZERO:
+		clear_move_target()
+	elif _has_move_target and walks and not _path.walk(delta):
 		_has_move_target = false
 	elif _has_move_target and walks:
-		direction = direction_to_target(global_position, _move_target, arrive_distance)
+		direction = _path.direction()
 		if direction == Vector3.ZERO:
 			_has_move_target = false
 			velocity.x = 0.0
@@ -403,7 +453,7 @@ func _step(wasd_direction: Vector3, delta: float, walks := true) -> void:
 	var speed := get_effective_move_speed()
 	var factor := speed / move_speed if move_speed > 0.0 else 1.0
 	if _has_move_target and walks:
-		var remaining := global_position.distance_to(_move_target) - arrive_distance
+		var remaining := _path.left() - arrive_distance
 		speed = arrival_speed(speed, remaining, deceleration * factor)
 	var planar := compute_planar_velocity(
 		velocity,
@@ -443,11 +493,9 @@ func get_effective_move_speed() -> float:
 
 ## Sends the player walking to a world position (used by click-to-move and,
 ## later, by scripted story moments). A point the hero can't reach becomes
-## the nearest reachable one (#87).
+## the nearest reachable one (#87). He walks round corners (#138).
 func set_move_target(point: Vector3) -> void:
-	var reachable := reachable_point(point)
-	_move_target = Vector3(reachable.x, global_position.y, reachable.z)
-	_has_move_target = true
+	_has_move_target = _path.lead(point, true)
 
 
 ## The nearest point on this world's navigation map, or the point itself when
@@ -455,15 +503,9 @@ func set_move_target(point: Vector3) -> void:
 ## that was just freed keeps its region in the map until the next sync, and
 ## the map then answers the origin, so a point owned by no live node is ignored.
 func reachable_point(point: Vector3) -> Vector3:
-	if not is_inside_tree():
+	if not ClickPath.has_map(self, point):
 		return point
-	var map := get_world_3d().navigation_map
-	if NavigationServer3D.map_get_iteration_id(map) == 0:
-		return point
-	var region := NavigationServer3D.map_get_closest_point_owner(map, point)
-	if not is_live_region(map, region):
-		return point
-	return NavigationServer3D.map_get_closest_point(map, point)
+	return NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, point)
 
 
 ## True when `region` is still on `map` and owned by a live node. Until the
@@ -478,7 +520,7 @@ static func is_live_region(map: RID, region: RID) -> bool:
 
 ## Where click-to-move is heading (meaningful while has_move_target()).
 func get_move_target() -> Vector3:
-	return _move_target
+	return _path.end()
 
 
 func has_move_target() -> bool:
@@ -487,6 +529,8 @@ func has_move_target() -> bool:
 
 func clear_move_target() -> void:
 	_has_move_target = false
+	_turn_to = Vector3.ZERO
+	_path.clear()
 
 
 ## Lets go of every movement and attack button, enemy and destination, so the
@@ -496,7 +540,7 @@ func release_movement_input() -> void:
 	for action in MOVE_ACTIONS:
 		if InputMap.has_action(action):
 			Input.action_release(action)
-	_has_move_target = false
+	clear_move_target()
 	dodge.forget_press()
 	if attack != null:
 		attack.target = null
