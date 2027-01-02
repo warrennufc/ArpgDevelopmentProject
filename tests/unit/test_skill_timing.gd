@@ -28,7 +28,7 @@ func test_basic_attacks_land_on_the_attack_data_contact() -> void:
 
 func test_clip_contact_pose_lands_on_the_contact_frame() -> void:
 	var look := load(SKILL_DIR + "warrior_basic.tres") as SkillFx
-	# The 2H cut's strike pose is keyed at 0.5 s; the attack lands at 0.4 s.
+	# The 2H cut's strike pose is keyed at 0.5 s; the attack lands at 0.25 s.
 	assert_almost_eq(look.contact_time * look.play_speed(), look.clip_contact_time, 0.0001)
 
 

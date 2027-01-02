@@ -1,9 +1,10 @@
 class_name TestMenu
 extends CanvasLayer
 ## Test menu for prototype builds, open in every scene: F1 picks the fighting ground
-## or a zone to walk, F3 shows the frame rate, F4 lets it run free of the screen's own
-## rate, F11 fills the screen. "Measure every zone" stands the hero at each zone's
-## preview spots and writes the frame rates to a text file in the game's user folder.
+## or a zone to walk, F2 takes the painted picture off and on, F3 shows the frame rate,
+## F4 lets it run free of the screen's own rate, F11 fills the screen. "Measure every
+## zone" stands the hero at each zone's preview spots and writes the frame rates to a
+## text file in the game's user folder.
 ## PLACEHOLDER: goes away when the game has a title screen and settings (#377).
 
 const SANDBOX := "res://scenes/main/main.tscn"
@@ -50,6 +51,8 @@ func _ready() -> void:
 	_readout.visible = false
 	_notice = _corner_label(Control.PRESET_CENTER_LEFT)
 	_build_menu()
+	if OS.has_feature("template"):  # a build to play, not a film or a test run
+		_notice.text = "F1: test menu, zones and frame rate   F2: old or new look"
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -63,6 +66,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_ESCAPE:
 			_show_menu(false)
 			_stop = true
+		KEY_F2:
+			PaintedPicture.on = not PaintedPicture.on
 		KEY_F3:
 			_readout.visible = not _readout.visible
 		KEY_F4:
@@ -248,7 +253,7 @@ func _build_menu() -> void:
 		_add_button(list, zone_title(zone), open_zone.bind(zone))
 	_add_button(list, "Measure every zone (about 25 minutes, Escape stops)", measure)
 	var keys := Label.new()
-	keys.text = "F1 menu   F3 frame rate   F4 frame rate limit   F11 full screen"
+	keys.text = "F1 menu   F2 old or new look   F3 frame rate   F4 frame rate limit   F11 full screen"
 	list.add_child(keys)
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	_menu.grow_horizontal = Control.GROW_DIRECTION_BOTH

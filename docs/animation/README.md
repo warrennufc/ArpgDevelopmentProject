@@ -177,6 +177,21 @@ PYTHON=/path/to/python-with-bpy tools/animation/build_locomotion.sh [body.glb] [
 - Use the `dodge_event` signal and `can_cancel()` for looks and sound only.
 - Start Blink's sound and effects from `dodge_event`, never by watching `is_hidden()` (PROPOSED by Design). He is hidden for only 1/60 s, so many Blinks never draw a hidden frame, while the signal comes once every time.
 
+## The axe in his hands
+
+`tools/animation/key_axe.py` builds `assets/animation/hero_axe.glb`:
+
+- `axe_idle`, `axe_walk`, `axe_run`: the arms of the holds M approved (2026-12-21), shifted to the step of our own loops. `HeroModel._hold_axe()` lays them over every loop and dodge. A clip that holds a change to a pose, such as `breath`, must be left out: the hold in it threw the axe across his back.
+- `axe_cut`: the basic attack (#57), a DRAFT. Three short tables at the top of the file say where the trunk, the axe and the feet go; a solver finds the arms. Change a table, run it (15 s), import, look. It prints the numbers of spec 0004 5a: now 2.26 m of reach at contact, 0.8 degrees off the aim, 99% of its top speed, wrists bent 37 degrees at most. Its timing (strike at once, then hold) is explained in [heavy-blow-timing.md](heavy-blow-timing.md).
+
+```
+python tools/animation/key_axe.py   # needs numpy and scipy; reads the holds M approved from tools/animation/holds/axe_holds.glb
+```
+
+The clips json names the bones each arms clip moves. Godot's import gives every other bone a track with its rest pose, and laid on too those froze his legs in every run and dodge.
+
+`HeldAxe` runs on the skeleton after the hit reactions. The right hand carries the axe and slides along the haft as `grip_right` in the clips json says; the left arm is then bent so its fist is on the haft. Outside a swing the right arm gives back what the chest leans, but only as far as the left elbow stays bent, so the axe stays about 51 degrees up in the run (56 in the stand) and its butt never swings between his legs, and a knee that comes up high pushes it ahead; low in a crouch he lays it flatter to keep the butt off the ground. When the haft moves out of reach, or faster than an elbow can follow, the left fist slides along it. `test_hero_axe.gd` measures both palms while he stands, runs, dodges, is hit and swings: 2 cm at most. It also holds the left elbow to at least 25 degrees of bend and at most 6 degrees of change a tick (120 Hz), and the haft clear of both legs, in the swing too.
+
 ## The shieldmaiden's clips (#249)
 
 She has her own skeleton: the same bones, but legs 0.901 as long, another slope of the trunk, and toes rolled 81 degrees about their own length. His keys on her fold the toes of her boots up and hang her 6 to 10 cm over the floor. So she has libraries of her own, `shieldmaiden_locomotion`, `shieldmaiden_dodges` and `shieldmaiden_hits`, from the same captures and recipes. Names, frame counts, events, cancel moments and travel are his, so the choice of hero changes no rule.

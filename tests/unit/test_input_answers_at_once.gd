@@ -168,7 +168,18 @@ func _check_fresh_press(pressed: Array[StringName]) -> void:
 	elif not player.attack.swing.is_busy() and pressed.any(KEYS.has):
 		if Input.get_vector(KEYS[2], KEYS[3], KEYS[0], KEYS[1]) != Vector2.ZERO:
 			_keep("walk", player.wish_velocity != Vector3.ZERO, "a key goes down, the legs wait")
-			_keep("walk", player.current_speed() > 0.0, "a key goes down and he does not move")
+			var moves := player.current_speed() > 0.0 or _is_boxed_in()
+			_keep("walk", moves, "a key goes down and he does not move")
+
+
+## He walks straight into an enemy who stands against him.
+func _is_boxed_in() -> bool:
+	var player := stage.player
+	for i in player.get_slide_collision_count():
+		var hit := player.get_slide_collision(i)
+		if hit.get_normal().dot(player.wish_velocity.normalized()) < -0.7:
+			return hit.get_collider().is_in_group(&"mobs")
+	return false
 
 
 ## A swing faces its aim at once and lands on its contact tick, and that one tick

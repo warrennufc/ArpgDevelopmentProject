@@ -318,3 +318,9 @@ everything stays original), while playing like an ARPG.
 - Fit: helmets sit on a thin arming cap (5th-percentile gap 6 mm). The aventail, hood and cowl are rebuilt as
   shells of the final body (`RESHELL` in retarget_kit.py), with a face opening and a soft peak on hoods.
   The shoulder lames are flatter.
+
+## v1.2 A painted picture and heavier blows (M, 2027-01-01)
+
+M asked for the artwork and the animation to go in the direction of Diablo 3. What that means here, with the study behind it: [painted-picture.md](painted-picture.md) for the picture and [../animation/heavy-blow-timing.md](../animation/heavy-blow-timing.md) for the blows. Only the principles are borrowed: one strong colour per area, a dim painted background, the hero and his effects as the brightest things, blows that land at once and are then held. Models, textures, motion, places and creatures stay our own.
+
+Unchanged until M decides otherwise: realistic body proportions (19 December) and the camera's distance (spec 0001).
