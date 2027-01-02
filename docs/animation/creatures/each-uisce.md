@@ -31,6 +31,28 @@ What real horses do, and what we matched:
 
 The head stays level while the trunk pitches, nods as each fore foot lands and stretches out with speed. In a gallop the loins fold and stretch.
 
+## At rest and as it notices you
+
+It is never frozen. All of this follows from its own clock (`gaze.time`), so every frame rate shows the same, and it fades out within about half a second when it walks, strikes, reels or dies.
+
+| What | How much |
+| --- | --- |
+| Looks about, or at the hero | Up to 45° round and 22° up or down, shared over neck, neck top and head. At a run it keeps half of that, in a strike a quarter |
+| Stands on one hind leg, then the other | Changes every 3.7 s. Croup swings about 8 cm from side to side, pelvis tips 11° and drops 3 cm to the idle leg, whose hoof tips 32° onto its toe where it stands |
+| Breathes | 14 a minute: ribs 5.5% wider, neck up 1.5° |
+| Tail swish, head dip, snort with a shake of the head | One of them every 2.9 s |
+| Ears | Hang out to the sides and flick one at a time; forward when it has seen something; flat back in the strike |
+| Chain, mane | Follow from the rest: the chain hangs from the bit, the mane locks lag behind the neck |
+
+**Notice** (`each_uisce_notice.tres`, 0.7 s). It stands drowsing with a low neck, and throws its head up: highest at about 0.2 s, held until 0.34 s, gone by 0.7 s. Neck arched, chest lifted 3.5°, tail up, ears forward, jaw open. It stands 0.3 s before it sets off (`notice_time`), so the head is at its highest as the first hoof lifts. No hoof moves for it.
+
+What real horses do, and what we matched:
+
+- An alert horse stands rigid "with the neck elevated and the head oriented toward the object", ears forward and drawn together, nostrils sometimes flared ([Lewis et al. 2025, ethogram of the horse's face](https://peerj.com/articles/19309)). Matched: neck up, face held on the hero, ears pricked and brought together.
+- A sound horse often rests a hind leg, "slightly flexed and the hoof not fully on the ground" ([The Horse](https://thehorse.com/111266/why-does-a-horse-rest-a-hind-leg/)). It can rest each leg in turn, and stifle and hock bend together ([Stay apparatus](https://en.wikipedia.org/wiki/Stay_apparatus)). Matched: the idle hoof on its toe, the hip sunk, the leg folded as one.
+- Pain-free horses in a clinic shifted their weight a median 2 times an hour, from 1 to 86 ([Nowak et al. 2024](https://www.frontiersin.org/articles/10.3389/fpain.2024.1410302/full)). **Not matched on purpose:** it changes far more often, because a player sees it stand for seconds.
+- A resting horse breathes 8 to 12 times a minute, counted at the ribs or nostrils ([University of Minnesota Extension](https://extension.umn.edu/horse-health/basic-horse-first-aid-and-preparing-emergencies)). Ours takes 14, a little quick, so that one breath shows.
+
 ## Attack: rear and strike
 
 | Time | Pose |
@@ -39,7 +61,9 @@ The head stays level while the trunk pitches, nods as each fore foot lands and s
 | 0.12 to 0.62 s | Rears to 45° on planted hind feet, forelegs folded |
 | 0.62 to 0.86 s | Hangs at 50°, pawing, jaw open, head cocked |
 | **1.00 s** | **Contact.** Both fore hooves land together, 1.0 m ahead of its middle, and stay there; the neck throws the chain forward |
-| to 2.0 s | Gathers; from 1.2 s the hooves step home one after the other, the last by 2.2 s |
+| 1.0 to 1.25 s | The weight carries on: the chest sinks on over the fore legs, neck and chain whip down after it, the last to arrive |
+| 1.25 to 1.55 s | It heaves itself back up, chest a little past standing, neck after it. From 1.2 s the hooves step home one after the other, the last by 2.2 s |
+| to 2.0 s | The weight comes back onto the hindquarters, and it stands |
 
 Its head goes from 2.1 m to about 3 m, the strongest change of outline this camera can show. Red ring 1.3 m in radius.
 
@@ -54,4 +78,6 @@ Folklore breaks into its element. Fore legs fold, it rolls onto its side and hit
 ## Known gaps
 
 - The channel charge and the chain hook that drags the hero are not made.
-- Mane strands are stiff; only the tail and chain swing.
+- The mane swings in five locks, not strand by strand, and can pass through the neck.
+- The croup does not rise to buck the strike; the hind hooves stay planted through it.
+- An attack asked for in the first 0.2 s of the notice turns the head round hard (435°/s in one frame at 60 Hz, 320 from rest). The mob never does this: it stands 0.3 s first.

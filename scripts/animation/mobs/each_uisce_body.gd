@@ -164,7 +164,7 @@ func _build_head() -> void:
 		HIDE_PALE
 	)
 	for side: float in [-1.0, 1.0]:
-		var root := EachUisce.POLL + Vector3(side * 0.055, 0.06, -0.01)
+		var root := Vector3(side * EachUisce.EAR.x, EachUisce.EAR.y, EachUisce.EAR.z)
 		_cast.add_rod(
 			PackedVector3Array(
 				[
@@ -177,7 +177,7 @@ func _build_head() -> void:
 				[Vector2(0.03, 0.025), Vector2(0.036, 0.022), Vector2(0.004, 0.004)]
 			),
 			Vector3.RIGHT,
-			_horse.head,
+			_horse.ears + int(side > 0.0),
 			HIDE
 		)
 	# The bridle: anchor chain round the muzzle, up the cheeks and over the poll.
@@ -299,6 +299,8 @@ func _build_mane() -> void:
 		var bone := _horse.neck if t < 0.5 else _horse.neck_top
 		if t < 0.12:
 			bone = _horse.chest
+		# The loose ends swing with the lock they belong to.
+		var lock := _horse.mane + mini(i * EachUisce.MANE_LOCKS / 15, EachUisce.MANE_LOCKS - 1)
 		_ribbon(
 			[
 				root,
@@ -307,7 +309,7 @@ func _build_mane() -> void:
 				root + Vector3(side * (0.13 + 0.03 * (i % 2)), -long, 0.09)
 			],
 			0.034,
-			PackedInt32Array([bone, bone, bone, bone]),
+			PackedInt32Array([bone, bone, lock, lock]),
 			KELP[i % 3]
 		)
 	for i in 3:

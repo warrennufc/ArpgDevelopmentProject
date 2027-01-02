@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/animation/moves/each_uisce_attack.tres" id="m0"]
 [ext_resource type="Resource" path="res://data/animation/moves/each_uisce_stagger.tres" id="m1"]
 [ext_resource type="Resource" path="res://data/animation/moves/each_uisce_death.tres" id="m2"]
+[ext_resource type="Resource" path="res://data/animation/moves/each_uisce_notice.tres" id="m3"]
 
 [sub_resource type="Resource" id="left_fore"]
 script = ExtResource("2")
@@ -105,8 +106,10 @@ ground_tilt = 0.75
 fast_crouch_ratio = 0.045
 hip_slide = 0.25
 breath_height = 0.007
-breath_rate = 0.3
+breath_rate = 0.24
+look_from = Vector3(0, 1.6, -0.6)
+most_look = Vector2(45, 22)
 role = 2
 stagger_share = 0.25
 poise_regen_share = 0.02
-moves = Array[ExtResource("3")]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2")])
+moves = Array[ExtResource("3")]([ExtResource("m0"), ExtResource("m1"), ExtResource("m2"), ExtResource("m3")])

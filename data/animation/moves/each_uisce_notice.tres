@@ -1,0 +1,59 @@
+[gd_resource type="Resource" script_class="KeyedMove" format=3]
+
+[ext_resource type="Script" path="res://scripts/animation/keyed_move.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/animation/move_track.gd" id="2"]
+
+[sub_resource type="Resource" id="body_pos"]
+script = ExtResource("2")
+channel = 0
+times = PackedFloat32Array(0, 0.04, 0.17, 0.3, 0.6)
+values = PackedVector3Array(0, 0, 0, 0, -0.004, 0.004, 0, 0.012, 0.03, 0, 0.006, 0.012, 0, 0, 0)
+
+[sub_resource type="Resource" id="body_rot"]
+script = ExtResource("2")
+channel = 1
+times = PackedFloat32Array(0, 0.04, 0.18, 0.34, 0.7)
+values = PackedVector3Array(0, 0, 0, 0.5, 0, 0, 3.5, 0, 0, 1.5, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="neck_rot"]
+script = ExtResource("2")
+channel = 2
+times = PackedFloat32Array(0, 0.04, 0.19, 0.34, 0.7)
+values = PackedVector3Array(0, 0, 0, 2.5, 0, 0, 21, 0, 0, 19.5, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="head_rot"]
+script = ExtResource("2")
+channel = 3
+times = PackedFloat32Array(0, 0.04, 0.12, 0.22, 0.34, 0.7)
+values = PackedVector3Array(0, 0, 0, 1, 0, 0, 6, 0, 4, -8, 0, -2, -7, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="tail_rot"]
+script = ExtResource("2")
+channel = 4
+times = PackedFloat32Array(0, 0.2, 0.7)
+values = PackedVector3Array(0, 0, 0, -22, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="ear_l"]
+script = ExtResource("2")
+channel = 7
+times = PackedFloat32Array(0, 0.1, 0.35, 0.6)
+values = PackedVector3Array(0, 0, 0, -10, 0, -4, -6, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="ear_r"]
+script = ExtResource("2")
+channel = 8
+times = PackedFloat32Array(0, 0.1, 0.35, 0.6)
+values = PackedVector3Array(0, 0, 0, -10, 0, -4, -6, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="grip"]
+script = ExtResource("2")
+channel = 9
+times = PackedFloat32Array(0, 0.08, 0.19, 0.45)
+values = PackedVector3Array(0, 0, 0, 0, 0, 0.1, 0, 0, 0.7, 0, 0, 0)
+
+[resource]
+script = ExtResource("1")
+name = &"notice"
+duration = 0.7
+pivot = Vector3(0, 1.2, 0.5)
+tracks = Array[ExtResource("2")]([SubResource("body_pos"), SubResource("body_rot"), SubResource("neck_rot"), SubResource("head_rot"), SubResource("tail_rot"), SubResource("ear_l"), SubResource("ear_r"), SubResource("grip")])

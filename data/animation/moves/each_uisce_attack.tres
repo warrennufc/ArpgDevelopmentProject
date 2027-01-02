@@ -6,32 +6,44 @@
 [sub_resource type="Resource" id="body_pos"]
 script = ExtResource("2")
 channel = 0
-times = PackedFloat32Array(0, 0.12, 0.24, 0.62, 0.86, 1, 1.1, 1.35, 2)
-values = PackedVector3Array(0, 0, 0, 0, -0.1, 0.08, 0, -0.09, 0.1, 0, 0.06, 0.02, 0, 0.09, -0.02, 0, -0.1, -0.22, 0, -0.14, -0.24, 0, -0.04, -0.14, 0, 0, 0)
+times = PackedFloat32Array(0, 0.12, 0.24, 0.62, 0.86, 1, 1.12, 1.22, 1.46, 1.62, 1.8, 2)
+values = PackedVector3Array(0, 0, 0, 0, -0.1, 0.08, 0, -0.09, 0.1, 0, 0.06, 0.02, 0, 0.09, -0.02, 0, -0.1, -0.22, 0, -0.155, -0.26, 0, -0.16, -0.25, 0, -0.03, -0.12, 0, 0.015, -0.04, 0, -0.018, -0.005, 0, 0, 0)
 
 [sub_resource type="Resource" id="body_rot"]
 script = ExtResource("2")
 channel = 1
-times = PackedFloat32Array(0, 0.12, 0.24, 0.6, 0.76, 0.86, 1, 1.1, 1.35, 2)
-values = PackedVector3Array(0, 0, 0, -5, 0, 0, 2, 0, 0, 44, 2, -3, 50, 3, -4, 48, 1, -3, -6, -3, 2, -9, -3, 2, 2, 0, 0, 0, 0, 0)
+times = PackedFloat32Array(0, 0.12, 0.24, 0.6, 0.76, 0.86, 1, 1.13, 1.22, 1.48, 1.72, 2)
+values = PackedVector3Array(0, 0, 0, -5, 0, 0, 2, 0, 0, 44, 2, -3, 50, 3, -4, 48, 1, -3, -6, -3, 2, -12, -4, 3, -11, -3, 2, 4.5, 1, -1, -1.2, 0, 0.5, 0, 0, 0)
 
 [sub_resource type="Resource" id="neck_rot"]
 script = ExtResource("2")
 channel = 2
-times = PackedFloat32Array(0, 0.12, 0.24, 0.6, 0.8, 0.9, 1, 1.12, 1.4, 2)
-values = PackedVector3Array(0, 0, 0, -16, 0, 0, -6, 0, 0, -14, 8, 0, 8, 16, 0, 10, 10, 0, -42, -12, 0, -46, -14, 0, -12, -4, 0, 0, 0, 0)
+times = PackedFloat32Array(0, 0.12, 0.24, 0.6, 0.8, 0.9, 1, 1.16, 1.26, 1.54, 1.76, 2)
+values = PackedVector3Array(0, 0, 0, -16, 0, 0, -6, 0, 0, -14, 8, 0, 8, 16, 0, 10, 10, 0, -42, -12, 0, -53, -16, 0, -46, -12, 0, 8, 2, 0, -4, 0, 0, 0, 0, 0)
 
 [sub_resource type="Resource" id="head_rot"]
 script = ExtResource("2")
 channel = 3
-times = PackedFloat32Array(0, 0.12, 0.6, 0.8, 0.9, 1, 1.12, 1.4, 2)
-values = PackedVector3Array(0, 0, 0, -14, 0, 0, -26, 4, 0, 14, 10, 8, 10, 8, 6, -10, -14, -10, 8, -14, -10, 0, 0, 0, 0, 0, 0)
+times = PackedFloat32Array(0, 0.12, 0.6, 0.8, 0.9, 1, 1.1, 1.2, 1.5, 1.74, 2)
+values = PackedVector3Array(0, 0, 0, -14, 0, 0, -26, 4, 0, 14, 10, 8, 10, 8, 6, -10, -14, -10, 12, -15, -10, 18, -10, -6, -12, 2, 2, 5, 0, 0, 0, 0, 0)
 
 [sub_resource type="Resource" id="tail_rot"]
 script = ExtResource("2")
 channel = 4
 times = PackedFloat32Array(0, 0.2, 0.6, 0.9, 1.1, 1.5, 2)
 values = PackedVector3Array(0, 0, 0, 10, 0, 0, -12, 0, 14, -30, 0, -8, -46, 0, -16, -10, 0, 4, 0, 0, 0)
+
+[sub_resource type="Resource" id="ear_l"]
+script = ExtResource("2")
+channel = 7
+times = PackedFloat32Array(0, 0.2, 0.9, 1.2, 1.7)
+values = PackedVector3Array(0, 0, 0, 30, 0, 0, 44, 0, 0, 46, 0, 0, 0, 0, 0)
+
+[sub_resource type="Resource" id="ear_r"]
+script = ExtResource("2")
+channel = 8
+times = PackedFloat32Array(0, 0.2, 0.9, 1.2, 1.7)
+values = PackedVector3Array(0, 0, 0, 30, 0, 0, 44, 0, 0, 46, 0, 0, 0, 0, 0)
 
 [sub_resource type="Resource" id="grip"]
 script = ExtResource("2")
@@ -65,4 +77,4 @@ contact_time = 1
 strike_point = Vector3(0, 0, -1.05)
 strike_radius = 1.3
 pivot = Vector3(0, 1.2, 0.5)
-tracks = Array[ExtResource("2")]([SubResource("body_pos"), SubResource("body_rot"), SubResource("neck_rot"), SubResource("head_rot"), SubResource("tail_rot"), SubResource("grip"), SubResource("free"), SubResource("foot_l"), SubResource("foot_r")])
+tracks = Array[ExtResource("2")]([SubResource("body_pos"), SubResource("body_rot"), SubResource("neck_rot"), SubResource("head_rot"), SubResource("tail_rot"), SubResource("ear_l"), SubResource("ear_r"), SubResource("grip"), SubResource("free"), SubResource("foot_l"), SubResource("foot_r")])
