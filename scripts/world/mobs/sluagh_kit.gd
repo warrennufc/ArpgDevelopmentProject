@@ -7,6 +7,10 @@ const CLIPS: Array[String] = [
 	"res://assets/animation/sluagh_locomotion.glb", "res://assets/animation/sluagh_attacks.glb"
 ]
 const OAR := "res://assets/models/mobs/oar.glb"
+## The oar is the tell of the blow. Lit by the zone alone it takes the tone of the ground
+## and is lost on it, so it gives a little pale light of its own.
+const OAR_GLOW := Color(0.8, 0.76, 0.62)
+const OAR_GLOW_ENERGY := 0.4
 
 var rig: MobRig
 var library := ClipLibrary.new()
@@ -40,6 +44,12 @@ func _init(skeleton: Skeleton3D) -> void:
 	grip = _grip(info["sluagh_strike"]["weapon_grip"])
 	var scene := ClipLibrary.load_scene(OAR)
 	oar = (scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+	var wood := oar.surface_get_material(0).duplicate() as BaseMaterial3D
+	wood.emission_enabled = true
+	wood.emission = OAR_GLOW
+	wood.emission_energy_multiplier = OAR_GLOW_ENERGY
+	oar = oar.duplicate()
+	oar.surface_set_material(0, wood)
 	scene.free()
 
 

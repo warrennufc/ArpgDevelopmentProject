@@ -208,6 +208,15 @@ func test_it_shares_its_skin_and_keeps_its_own_eyes_out() -> void:
 	assert_true(eye.material_override == null, "the other one still sees")
 
 
+## Lit by the zone alone it is as dark or as pale as the ground, and the tell is lost.
+func test_its_oar_gives_light_of_its_own() -> void:
+	var chaser := await _puppet(60)
+	var oar := chaser.figure.find_child("Oar", true, false) as MeshInstance3D
+	var wood := oar.get_active_material(0) as BaseMaterial3D
+	assert_true(wood.emission_enabled)
+	assert_true((wood.emission * wood.emission_energy_multiplier).get_luminance() > 0.2)
+
+
 func test_only_those_in_the_picture_are_posed() -> void:
 	stage = CombatStage.create(tree, Player.ControlScheme.WASD_MOUSE_AIM, 60)
 	await stage.settle()
