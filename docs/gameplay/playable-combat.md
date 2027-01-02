@@ -24,6 +24,7 @@ The main scene is a combat sandbox. Every number here that comes from a proposal
 Rules worth knowing before changing anything:
 
 - **Move the hero and every mob with `GroundSlide.move(self)`**, not `move_and_slide()`, which now and then froze them at the corner of a prop they brushed past. `test_ground_slide.gd` puts them there.
+- **Nothing in a fight is drawn for the first time in the fight** (#422). A played scene carries a `FirstDraw`: behind a dark cover over the first two frames it draws every enemy of the scene's spawners and pack markers, alive, struck and dying, the effects that hang on the hero, and covered rags. A new creature needs nothing but its scene under `scenes/world/mobs`, named as the zones' rosters name it (with or without `_mob`). Call `FirstDraw.warm_gear(piece, hero)` when armour drops or the bag opens. An enemy that changes its paint in a new way has to be shown that way in `FirstDrawStage`; `test_first_draw.gd` says so when it isn't.
 - **A fall out of the world** is `PlayerVitals.fall_limit` metres (12) below the last ground he stood on, and puts him back at the zone's start (#266). How deep a zone goes makes no difference; one drop between two walkable places must stay under it.
 - **Order in a tick:** the player runs before the mobs (`process_physics_priority` -10), so a dodge pressed on the tick of a blow wins.
 - **Attack beats move** on the same tick: movement waits for `BasicAttack.may_move()`, asked after all input is read.

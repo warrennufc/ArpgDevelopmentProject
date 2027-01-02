@@ -14,7 +14,7 @@ Numbers marked **PLACEHOLDER** are starting allocations. They are replaced with 
   - p99 frame time ≤ 16.7 ms;
   - 1% low ≥ 50 fps, so the slowest 1% of frames average ≤ 20 ms (M kept this from spec 0003 when deciding #86);
   - the worst single frame ≤ 33.3 ms (PLACEHOLDER, #242).
-- **Busiest scene:** the test floor with 40 common mobs on screen plus the hero, skills and hit effects firing. This is the "screen full of mobs" from #86. If Design defines a different count, use Design's. The first spawn, the first hit and the first effect count as frames like any other: shaders and pools are warmed during loading.
+- **Busiest scene:** the test floor with 40 common mobs on screen plus the hero, skills and hit effects firing. This is the "screen full of mobs" from #86. If Design defines a different count, use Design's. The first spawn, the first hit and the first effect count as frames like any other: shaders and pools are warmed during loading. `FirstDraw` does it for what is drawn (#422), and `tools/perf/first_draw_check.gd` fails when a first time still builds a pipeline that holds up a frame.
 - **Per-department split of the 16.7 ms (PLACEHOLDER, #242; CPU main thread and GPU are budgeted separately):**
 
 | Area | CPU (ms) | GPU (ms) | Notes |
