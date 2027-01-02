@@ -444,7 +444,6 @@ func _begin_step(foot: Foot) -> void:
 
 func _stand_or_step(side: int, home: Vector3, yaw: float, delta: float) -> void:
 	var foot := _feet[side]
-	foot.held = true
 	if foot.step >= 0.0:
 		foot.step = minf(foot.step + delta / step_seconds, 1.0)
 		var share := smoothstep(0.0, 1.0, foot.step)
@@ -453,11 +452,16 @@ func _stand_or_step(side: int, home: Vector3, yaw: float, delta: float) -> void:
 		if foot.step >= 1.0:
 			foot.step = -1.0
 	elif _striking and not _kit.strike[0].is_planted(side, _strike_share()):
-		# The clip takes this step itself.
+		# The clip takes this step itself, from where the foot stood.
+		if foot.held:
+			foot.off = foot.at - home
+			foot.off_yaw = angle_difference(yaw, foot.yaw)
+			foot.held = false
 		_catch_up(foot, _kit.strike[0], side, _strike_share(), delta)
 		foot.at = home + foot.off
 		foot.yaw = yaw + foot.off_yaw
 		return
+	foot.held = true
 	foot.off = foot.at - home
 	foot.off_yaw = angle_difference(yaw, foot.yaw)
 	if foot.step >= 0.0:
