@@ -37,6 +37,9 @@ func _ready() -> void:
 	_target = get_node_or_null(target_path) as Node3D
 	if _target:
 		global_position = _target.global_position
+	var picture := PaintedPicture.new()
+	picture.hero = _target
+	add_child(picture)
 
 
 func _process(delta: float) -> void:
