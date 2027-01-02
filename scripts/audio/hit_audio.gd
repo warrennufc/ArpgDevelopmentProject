@@ -2,12 +2,10 @@ class_name HitAudio
 extends Node3D
 ## Plays combat sounds on the frame a hit lands.
 ##
-## Feed it from Gameplay's hit signal through on_hit_landed(). Each hit is
-## built from layers: the weight layer ("hit_light", "hit_medium",
-## "hit_heavy") plus "hit_crit" and "hit_kill" when they apply. A hit that
-## names its weapon plays "impact_<weapon>" instead of the weight layer, when
-## that sound exists. The combat set has no "hit_kill": the enemy's own death is
-## the kill's sound (spec 0008). AnimationSoundBridge plays through the same pools. Each sound
+## Feed it from Gameplay's hit signal through on_hit_landed(). A hit plays its
+## weapon's "impact_<weapon>", or PLAIN_IMPACTS when it names no weapon that has
+## one, plus "hit_crit" on a crit. A kill adds nothing: the enemy's own death is
+## its sound (spec 0008). AnimationSoundBridge plays through the same pools. Each sound
 ## key has a small pool of 3D players capped at voice_limit(); when
 ## the pool is full the voice that started longest ago is reused, so a crowd
 ## never piles up and the newest impact is never the one cut.
@@ -20,6 +18,13 @@ extends Node3D
 
 ## Gameplay's AttackData.weight enum order (LIGHT, MEDIUM, HEAVY).
 const WEIGHTS: Array[StringName] = [&"light", &"medium", &"heavy"]
+## What a hit of each weight sounds like without a weapon of its own: the recorded
+## impact of the weapon that strikes with that weight, so no hit is ever silent.
+const PLAIN_IMPACTS := {
+	&"light": &"impact_skean",
+	&"medium": &"impact_axe",
+	&"heavy": &"impact_sparth",
+}
 
 ## Voices run after everything that may play a sound in a tick, so the sound
 ## starts in that same tick instead of the next one.
@@ -76,29 +81,16 @@ static func weight_name(weight: Variant) -> StringName:
 	return named if named in WEIGHTS else WEIGHTS[0]
 
 
-## Sound keys for one hit, in play order.
-static func hit_layers(weight: StringName, is_crit: bool, is_kill: bool) -> Array[StringName]:
-	var layers: Array[StringName] = [StringName("hit_%s" % weight)]
-	if is_crit:
-		layers.append(&"hit_crit")
-	if is_kill:
-		layers.append(&"hit_kill")
-	return layers
-
-
-## Entry point for the hit signal. Reads "weight", "position", "crit", "kill"
-## and the optional "weapon" from the event. Returns how many layers started.
+## Entry point for the hit signal. Reads "weight", "position", "crit" and the
+## optional "weapon" from the event. Returns how many sounds started.
 func on_hit_landed(event: Dictionary) -> int:
-	var weight := weight_name(event.get("weight", &"light"))
 	var at: Vector3 = event.get("position", global_position if is_inside_tree() else Vector3.ZERO)
-	var started := 0
-	var layers := hit_layers(weight, bool(event.get("crit", false)), bool(event.get("kill", false)))
 	var impact := StringName("impact_%s" % event.get("weapon", ""))
-	if sounds.get(impact) != null:
-		layers[0] = impact
-	for key in layers:
-		if play_in_crowd(key, at) != null:
-			started += 1
+	if sounds.get(impact) == null:
+		impact = PLAIN_IMPACTS[weight_name(event.get("weight", &"light"))]
+	var started := int(play_in_crowd(impact, at) != null)
+	if event.get("crit", false):
+		started += int(play_in_crowd(&"hit_crit", at) != null)
 	return started
 
 

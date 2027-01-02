@@ -69,36 +69,47 @@ func test_randomizer_uses_house_variation() -> void:
 	assert_almost_eq(randomizer.random_volume_offset_db, 2.0)
 
 
-func test_hit_layers_add_crit_and_kill() -> void:
-	assert_eq(HitAudio.hit_layers(&"heavy", false, false), [&"hit_heavy"] as Array[StringName])
-	assert_eq(
-		HitAudio.hit_layers(&"light", true, true),
-		[&"hit_light", &"hit_crit", &"hit_kill"] as Array[StringName]
-	)
+func test_a_crit_adds_its_ring_and_a_kill_adds_nothing() -> void:
+	hit_audio.sounds = {&"impact_sparth": _tone(), &"hit_crit": _tone()}
+	assert_eq(hit_audio.on_hit_landed({"weight": &"heavy"}), 1)
+	assert_eq(hit_audio.voice_count(&"hit_crit"), 0)
+	# A tick later, or it would be one more enemy of the same swing.
+	await tree.physics_frame
+	assert_eq(hit_audio.on_hit_landed({"weight": &"heavy", "crit": true, "kill": true}), 2)
+	assert_eq(hit_audio.voice_count(&"hit_crit"), 1)
 
 
-func test_hit_plays_every_layer_that_has_a_sound() -> void:
-	hit_audio.sounds = {&"hit_medium": _tone(), &"hit_kill": _tone()}
-	var started := hit_audio.on_hit_landed({"weight": &"medium", "crit": true, "kill": true})
-	assert_eq(started, 2, "crit has no sound, so only weight and kill play")
-	assert_eq(hit_audio.voice_count(&"hit_medium"), 1)
+func test_a_layer_without_a_sound_is_left_out() -> void:
+	hit_audio.sounds = {&"impact_axe": _tone()}
+	assert_eq(hit_audio.on_hit_landed({"weight": &"medium", "crit": true}), 1, "no ring to play")
+	assert_eq(hit_audio.voice_count(&"impact_axe"), 1)
 
 
-func test_weapon_impact_replaces_the_weight_layer_only() -> void:
-	for key: StringName in [&"hit_heavy", &"hit_crit", &"hit_kill", &"impact_axe"]:
+func test_the_weapons_own_impact_plays_whatever_the_weight() -> void:
+	for key: StringName in [&"impact_sparth", &"impact_axe", &"hit_crit"]:
 		hit_audio.sounds[key] = _tone()
 	var event := {"weight": &"heavy", "crit": true, "kill": true, "weapon": &"axe"}
-	assert_eq(hit_audio.on_hit_landed(event), 3)
+	assert_eq(hit_audio.on_hit_landed(event), 2)
 	assert_eq(hit_audio.voice_count(&"impact_axe"), 1)
-	assert_eq(hit_audio.voice_count(&"hit_heavy"), 0, "the weight layer stays out")
+	assert_eq(hit_audio.voice_count(&"impact_sparth"), 0, "the plain heavy hit stays out")
 	assert_eq(hit_audio.voice_count(&"hit_crit"), 1)
-	assert_eq(hit_audio.voice_count(&"hit_kill"), 1)
 
 
-func test_weapon_without_an_impact_sound_keeps_the_weight_layer() -> void:
-	hit_audio.sounds = {&"hit_heavy": _tone()}
-	assert_eq(hit_audio.on_hit_landed({"weight": &"heavy", "weapon": &"spade"}), 1)
-	assert_eq(hit_audio.voice_count(&"hit_heavy"), 1)
+## With the game's own recordings: no weapon, or one nobody recorded, is still heard.
+func test_a_hit_without_a_known_weapon_sounds_by_its_weight() -> void:
+	var sfx := CombatSfx.new()
+	hit_audio.sounds = sfx.sounds_for_bus(AudioMix.COMBAT)
+	var wanted := {&"light": &"impact_skean", &"medium": &"impact_axe", &"heavy": &"impact_sparth"}
+	var last := -INF
+	for weight in HitAudio.WEIGHTS:
+		for event: Dictionary in [{"weight": weight}, {"weight": weight, "weapon": &"spade"}]:
+			assert_eq(hit_audio.on_hit_landed(event), 1, "%s is heard" % event)
+		assert_eq(
+			hit_audio.voice_count(wanted[weight]), 2, "%s plays %s" % [weight, wanted[weight]]
+		)
+		var level: float = sfx.rows[wanted[weight]]["lufs"]
+		assert_true(level > last, "%s is louder than the lighter one" % weight)
+		last = level
 
 
 func test_prewarm_makes_voices_within_the_cap() -> void:
@@ -151,7 +162,7 @@ func test_weight_accepts_gameplay_enum_and_names() -> void:
 	assert_eq(HitAudio.weight_name(2), &"heavy")
 	assert_eq(HitAudio.weight_name(&"Medium"), &"medium")
 	assert_eq(HitAudio.weight_name("nonsense"), &"light")
-	hit_audio.sounds = {&"hit_heavy": _tone()}
+	hit_audio.sounds = {&"impact_sparth": _tone()}
 	assert_eq(hit_audio.on_hit_landed({"weight": 2}), 1)
 
 
