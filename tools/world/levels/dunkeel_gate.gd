@@ -554,12 +554,13 @@ func parapet(holder: Node, w: Array, i: int) -> void:
 		)
 	_parapet_face(half, lip)
 	_cope(half, lip)
-	finish(
+	var node := finish(
 		holder,
 		"Wall_%02d" % i,
 		box_shape(Vector3(len_m, tall + 1.2, 0.6)),
 		Transform3D(Basis(), Vector3(0, tall * 0.4, 0))
 	)
+	_spare_the_lamps(node)
 
 
 func _parapet_face(half: float, lip: Callable) -> void:

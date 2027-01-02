@@ -3,6 +3,10 @@ extends "res://tests/test_case.gd"
 ## the rest of the town).
 
 const FOLK := preload("res://tools/world/levels/dunkeel_folk.gd")
+## Height and half width of each pine, in metres (dunkeel_bank.gd).
+const PINES := {"pine": [9.5, 2.7], "pine_mid": [6.4, 2.1], "pine_young": [3.6, 1.4]}
+## Rock, and the walls and tower that are laid stone by stone.
+const LAMPLESS := ["Crag_*", "GorgeCrag_*", "Boulders", "BrinkRocks", "Wall_*", "LM_tower_house"]
 const CRAG := preload("res://tools/world/levels/dunkeel_crag.gd")
 const ZONE := "res://scenes/zones/act2/dunkeel.tscn"
 const LAYOUT := "res://data/world/levels/act2/dunkeel.json"
@@ -131,7 +135,7 @@ func test_lamps_do_not_draw_the_rock_into_their_shadows() -> void:
 	## The gorge and the cliff are most of the zone's triangles. Drawn again for every lamp
 	## with a shadow they took the court over the drawing limit.
 	var zone := _load_zone()
-	for kind: String in ["Crag_*", "GorgeCrag_*", "Boulders", "BrinkRocks"]:
+	for kind: String in LAMPLESS:
 		var rocks := zone.find_children(kind, "Node3D", true, false)
 		assert_true(rocks.size() > 0, "the zone has rock called %s" % kind)
 		for rock: Node in rocks:
@@ -153,3 +157,29 @@ func test_every_view_leaves_room_for_the_hero() -> void:
 	for shot: String in report["shots"]:
 		var triangles := int(report["shots"][shot]["triangles"])
 		assert_true(triangles + HERO_COST <= 1_400_000, "%s: %d" % [shot, triangles])
+
+
+func test_no_pine_stands_before_the_road() -> void:
+	## Nothing on the far bank opens before the hero, and a tree hides the ground up the
+	## screen from it: 1.41 m for every metre of its height, narrower toward its top.
+	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
+	var up := Vector2(-1, 1).normalized()
+	var pines := 0
+	for tree_at: Array in layout["dunkeel"]["trees"]:
+		if not PINES.has(tree_at[0]):
+			continue
+		pines += 1
+		var foot := Vector2(tree_at[1], tree_at[2])
+		var tall: float = PINES[tree_at[0]][0]
+		var wide: float = PINES[tree_at[0]][1]
+		for path: Dictionary in layout["paths"]:
+			for i in range(path["points"].size() - 1):
+				var a := Vector2(path["points"][i][0], path["points"][i][1])
+				var c := Vector2(path["points"][i + 1][0], path["points"][i + 1][1])
+				for k in range(21):
+					var to := a.lerp(c, k / 20.0) - foot
+					var high := maxf(to.dot(up), 0.0) / 1.41
+					var reach := wide * (1.0 - high / tall)
+					var hides := to.dot(up) > -wide and absf(to.cross(up)) < reach
+					assert_true(not hides, "the %s at %s hides the road" % [tree_at[0], foot])
+	assert_true(pines >= 25, "the bank is wooded, got %d pines" % pines)

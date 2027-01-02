@@ -69,12 +69,13 @@ func tower_house(holder: Node, id: String, pos: Array) -> void:
 	# The gallowglass's cloth still hangs, faded woad over undyed.
 	for s: float in [-1.0, 1.0]:
 		_banner(Vector3(s * 2.35 - 0.1, 8.2, c + 0.34), 0.95, 1.75, s)
-	finish(
+	var node := finish(
 		holder,
 		"LM_%s" % id,
 		box_shape(Vector3(a * 2.2, 14.0, c * 2.2)),
 		Transform3D(Basis(), Vector3(0, 6.5, 0))
 	)
+	_spare_the_lamps(node)
 
 
 ## The wall by the brighter door lamp has gone black with its smoke (and in its full light

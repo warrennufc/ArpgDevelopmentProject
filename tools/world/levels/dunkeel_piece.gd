@@ -6,6 +6,8 @@ extends RefCounted
 ##
 ## Vertex alpha picks the pattern in hold_stone.gdshader. Original work.
 
+## Render layer that the lamps leave out of their shadows: the rock's, in dunkeel_crag.gd.
+const LAMPLESS := 2
 const KIT := preload("res://tools/world/levels/city_kit.gd")
 
 const RUBBLE := Color(0.36, 0.335, 0.335, 1.0)
@@ -104,6 +106,12 @@ func finish(holder: Node, id: String, shape: Shape3D = null, shape_xf := Transfo
 		mesh.surface_set_material(1, d.call("pane_mat"))
 	b.save_res(mesh, "mesh_%s" % id.to_lower())
 	return b.call("_prop_body", holder, id, mesh, xf, shape, shape_xf)
+
+
+## Leaves a finished piece of many stones out of the lamps' shadow pictures, as the rock is
+## (dunkeel_light.gd): only for one that no lamp throws a shadow anyone sees from.
+func _spare_the_lamps(node: Node3D) -> void:
+	(node.get_node("Mesh") as MeshInstance3D).layers = LAMPLESS
 
 
 ## A rope of ice hanging from `top`: a rounded shoulder, swellings where it ran and froze
