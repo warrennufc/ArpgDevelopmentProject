@@ -272,6 +272,8 @@ func _turn_to(yaw: float) -> float:
 
 
 func _on_brain_changed(state: ChaserBrain.State) -> void:
+	if state == ChaserBrain.State.IDLE:
+		_solid.forget()
 	if state == ChaserBrain.State.FLINCH:
 		_weight.halt()
 	if state != ChaserBrain.State.WINDUP:

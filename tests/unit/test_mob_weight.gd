@@ -198,16 +198,31 @@ func test_it_glides_to_rest_and_the_circle_counts_from_there() -> void:
 
 func test_one_held_by_a_wall_never_strikes_early() -> void:
 	for rate in RATES:
-		await _open(CHASER, rate, Vector3(0, 0, -1.7))
-		# Low enough to see over. Closed all round, or it would walk round (#438).
-		_pen_in(0.8)
-		_brain().hear_call(0.0)
+		await _open(CHASER, rate, Vector3(0, 0, -5))
+		# Too low to be felt ahead (#438), so it runs into it. It stops the body a
+		# hair nearer than where a running one may begin its wind-up, between two steps.
+		var stops: float = {60: 1.74, 120: 1.76}[rate]
+		var wall := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(40, 0.28, 0.2)
+		shape.shape = box
+		wall.add_child(shape)
+		wall.position = Vector3(0, 0.14, -5 + stops - 0.382 - 0.1)
+		stage.add_child(wall)
+		var fastest := 0.0
+		var held := 0
 		for i in hz * 4:
+			var before := mob.global_position
 			await _ticks(1)
-			if _brain().state != ChaserBrain.State.CHASE:
+			var speed := _way(before).length() * hz
+			fastest = maxf(fastest, speed)
+			held += 1 if fastest > 1.0 and speed < 0.1 else 0
+			if held >= 0.15 * hz or _brain().state == ChaserBrain.State.WINDUP:
 				break
 		var gap := MeleeChaser.planar_distance(mob.global_position, prey.global_position)
-		assert_almost_eq(gap, 1.7, 0.02, "it pushes against the wall")
+		assert_true(fastest > _speed() * 0.95, "it comes at a run, %.2f m/s" % fastest)
+		assert_almost_eq(gap, stops, 0.01, "it pushes against the wall")
 		assert_eq(_brain().state, ChaserBrain.State.CHASE, "%d Hz" % hz)
 
 
