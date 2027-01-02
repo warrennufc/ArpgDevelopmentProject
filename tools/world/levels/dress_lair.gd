@@ -6,7 +6,7 @@ extends "res://tools/world/levels/dress_ballywrack.gd"
 ## storm. Concept packs: 2026-12-20-act1-wrack-mothers-lair and
 ## 2026-12-21-act1-wrack-mothers-lair-the-nest. Original work.
 
-const LAIR_WORKS := preload("res://tools/world/levels/lair_nest.gd")
+const LAIR_WORKS := preload("res://tools/world/levels/lair_arena.gd")
 const CROSSINGS := preload("res://tools/world/levels/strand_crossings.gd")
 const LAIR_LIGHT := preload("res://tools/world/levels/lair_light.gd")
 const LAIR_WATER := preload("res://tools/world/levels/lair_water.gd")

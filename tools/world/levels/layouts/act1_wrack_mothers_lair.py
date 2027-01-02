@@ -223,6 +223,8 @@ shell_beds = [
     # Trodden on through the breach to her nest: a trail, not a floor.
     [185.6, 188.6, 2.8], [182.4, 190.6, 2.0], [181.0, 193.2, 1.9], [178.8, 194.9, 1.7],
     [176.9, 197.0, 1.9],
+    # Before the broken ship and by the monks' cell: he was lost there on the run.
+    [115.2, 93.6, 2.0], [112.8, 92.0, 1.9], [109.6, 90.8, 1.7], [206.0, 120.6, 1.6], [207.6, 121.0, 1.4],
     # What she drops coming and going over the causeway: he was lost in its weed.
     [173.8, 124.6, 1.8], [176.6, 122.9, 1.6], [179.4, 123.1, 2.0], [182.4, 121.4, 1.7],
     [185.2, 121.5, 2.1], [188.2, 119.6, 1.7], [191.0, 119.5, 1.9], [193.8, 118.0, 1.7],
