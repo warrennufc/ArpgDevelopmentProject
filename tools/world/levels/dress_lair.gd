@@ -190,7 +190,7 @@ func _shore_litter(holder: Node) -> void:
 			)
 	# Her trail is trodden clear, so the hero shows on it.
 	var off_trail := func(at: Transform3D) -> bool: return _shell(at.origin.x, -at.origin.z) < 0.5
-	for kind: String in ["Wrack", "Wrack_B", "Kelp", "Kelp_B", "Cobbles"]:
+	for kind: String in ["Wrack", "Wrack_B", "Kelp", "Kelp_B", "Cobbles", "Driftwood"]:
 		lists[kind] = lists[kind].filter(off_trail)
 	b.call("_scatter", holder, "Wrack", wrack[0], lists["Wrack"], false)
 	b.call("_scatter", holder, "WrackB", wrack[1], lists["Wrack_B"], false)
