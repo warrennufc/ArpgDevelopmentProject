@@ -42,7 +42,7 @@ The Drowned Strand is where the game starts. The hero wakes beside the wreck of 
 | 10 | **Tower knoll** (WAYPOINT and save) | 26 x 22 m at +2.5 m | The broken round tower, with someone's fire glowing in its door; the rag tree and a cairn; gulls lift off (neutral, pack 14) | dunes 01, living-sea 01, starting-wreck 02 |
 | 11 | **Fallen mast** | **2.0 m deck, 15.5 m long** | The only crossing of the knoll channel: a galley mast with hatch boards lashed beside it; a Grey Seal (pack 15) | living-sea: wrecks as crossings |
 | 12 | **Machair** | 40 x 28 m, in two lanes | 7 Wretches at the mouth (pack 16). A reed pool splits the field: the **north lane** has the Merrow on her sandbar (rare, pack 17), the **south lane** has Oarsmen and Crabs among a booley ruin and field walls (pack 18). The lanes meet again at 5 Wretches (pack 19) | Act 1 reference: machair, booley huts |
-| 13 | **Herald's inlet** | 22 x 18 m | The Wrack Herald (elite, pack 20) under its fleet banner, with a green Sluagh witch-light, holds the way to the cliff | bestiary: channel heads |
+| 13 | **Herald's inlet** | 22 x 18 m | The Wrack Herald (elite, pack 20) under the drowned fleet's great banner, in a half-ring of posts carved for lost ships (PROPOSED for Story), lit by a green Sluagh corpse-light, holds the way to the cliff | bestiary: channel heads |
 | 14 | **Storm wall** | **3 m gap** | A tumbled field wall across the headland; 4 Oarsmen hold the gap (pack 21) | Act 1 reference: drystone field walls |
 | 15 | **Cliff path** | 5-7 m, climbing 12.4 m in three legs | 5 Wretches at the foot (pack 22), then Oarsmen, Wretches and a mixed pack on each leg (packs 23 to 25); basalt columns break through the bank behind the path | Act 1 geology: columnar basalt |
 | 16 | **Clifftop** (EXIT to Ballywrack) | 24 x 18 m at +14 m | Rare pack (pack 26) before Ballywrack's bawn gate, with a lantern on the gate post and a cabin's lit window beyond | Ballywrack pack, M's clifftop note |
@@ -65,7 +65,7 @@ The detail is along the route: two channel crossings and a wall gap as chokepoin
 
 ## Mood and graphical ambience
 
-- **Light**: a cold, diffuse overcast key light from the west and neutral grey ambient. Warm light comes only from fire: the castaway's fire (a shadowed omni), the fire in the round tower's door, the waypoint ember and Ballywrack's gate lantern. Hostile green appears only on the Wrack Herald's witch-light.
+- **Light**: a cold, diffuse overcast key light from the west and neutral grey ambient. Warm light comes only from fire: the castaway's fire (a shadowed omni), the fire in the round tower's door, the waypoint ember, nine castaways' fire-marks that lead along the way (two more have burnt out; PROPOSED for Story) and Ballywrack's gate lantern. Hostile green appears only on the Wrack Herald's witch-light.
 - **Weather**: constant rain (one GPU emitter per 40 m chunk with walkable ground, so the camera draws only what it sees), sea spray puffs along the surf, exponential and volumetric fog, and mist lying on the channels.
 - **Water**: a new `sea_water` shader for the sea and the channels. It has a slow swell, surf bands that travel shoreward and break into lace, rain rings, and a glassy finish with screen-space reflection.
 - **Ground**: wet and dry sand, a ragged strandline of wrack, marram-grey dune crests, machair turf, and basalt on the steep cliff faces. The climb from +2 m to +12 m is worn to pale grit between the rock walls, so the hero and dark mobs show on it; the clifftop is grass again. Every fight is measured for the mobs and the hero (`mob_contrast.json`, `hero_contrast.json`). Steep wet banks are kept matt so they never mirror the pale sky.
@@ -84,7 +84,7 @@ A dresser may also supply `water_shader()`.
 ## Known gaps (honest, PLACEHOLDER, issues #125 and #136)
 
 - **Shared systems** (World & Levels, issue #125): waypoint travel and saving, the pack spawner, zone loading and transitions. The markers are in place; the preview fills each pack with dark capsule stand-ins.
-- **Look** is still short of the concept packs' photoreal finish. The galley, sail and camp are modelled in code without painted textures, and the galley's stem is banded but not carved.
+- **Look** is still short of the concept packs' photoreal finish. The galley, sail and camp are modelled in code without painted textures, and the galley's planks have no scarfs or caulking. Her carved head shows only from about 12 m north of the camp, and from the spawn itself she lies just past the top of the picture.
 - **Machair** floor is kept short and quiet so fights read. It has daisies, silverweed and ragwort, but the plants are small and simple. Dark stand-in mobs merge with shadow until the real models arrive.
 - **Whale bones** on the strand bight are PROPOSED: Story has not confirmed them. They sit off the way and nothing depends on them.
 - **Surf bursts** on the reef keep the waves' beat but are not tied to the drawn crest, so some go up slightly early or late.
