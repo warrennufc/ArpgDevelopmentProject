@@ -107,6 +107,10 @@ jobs:
           python3 tools/design/smith_sim.py --check
       - name: Rebuild reach tool (one edit rebuilds only what stands near it)
         run: python3 -m unittest tools/world/levels/test_rebuild_reach.py
+      - name: The design calculators read the game's own numbers (#482)
+        run: python3 -m unittest tools/design/test_game_numbers.py
+      - name: The skill trees' rules, and balance.md is up to date
+        run: python3 tools/design/skill_sim.py --check
 
   test:
     name: Import, unit tests and smoke run (headless)

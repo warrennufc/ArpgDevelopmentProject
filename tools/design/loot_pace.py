@@ -19,8 +19,10 @@ import loot_sim as sim
 SPEC = sim.ROOT / "docs" / "design" / "specs" / "0010-loot-and-experience.md"
 MARK = ("<!-- pace:start -->", "<!-- pace:end -->")
 HEROES = 80  # of each class
-PARTS = [("Act 1, to level 5", 1, 5), ("Act 1, from level 5", 5, 15), ("Act 2", 15, 30), ("Act 3", 30, 45), ("Act 4", 45, 60),
-         ("Whole story", 1, 60)]
+ACTS = {act: tuple(row["levels"]) for act, row in sim.RULES["acts"].items()}
+STORY = (1, sim.RULES["levelling"]["story_end_level"])
+PARTS = [("Act 1, to level 5", 1, 5), ("Act 1, from level 5", 5, ACTS["1"][1]),
+         *((f"Act {act}", *levels) for act, levels in ACTS.items() if act != "1"), ("Whole story", *STORY)]
 GOOD = ("rare", "unique")
 
 
