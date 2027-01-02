@@ -29,6 +29,8 @@ const SEEN_TO := 2.55
 ## Where the star-glass broke out: its bearing (from plan south toward east), middle
 ## height, half its width along the wall and half its height.
 const BURST := [0.16, 7.0, 1.55, 2.6]
+## The bronze quarter circle on its wall, from its torn end round to its whole one.
+const ARC := Vector2(-2.95, -0.3)
 const TOWER_DOOR := PI * 0.25
 
 var w: RefCounted
@@ -268,7 +270,7 @@ func physic_bed(at: Transform3D) -> void:
 			var c := Vector3(x + l * 0.5, 0.18, s * 0.72)
 			var tilt := Basis(Vector3.RIGHT, 1.25 if gone else s * rng.randf_range(-0.03, 0.12))
 			if gone:
-				c = Vector3(c.x, 0.07, 1.05)
+				c = Vector3(c.x, 0.12, 0.8)
 			_kerb(
 				at * Transform3D(tilt, c),
 				Vector3(l - 0.03, 0.56 + rng.randf_range(-0.06, 0.04), 0.14)
@@ -303,7 +305,7 @@ func physic_bed(at: Transform3D) -> void:
 			LAID.quad(st, p, _shade(SOIL, rng.randf_range(0.85, 1.2)), Vector3.UP)
 	if broken:
 		for k in range(5):
-			var p := Vector3(rng.randf_range(-0.35, 0.45), 0.05, rng.randf_range(0.75, 1.05))
+			var p := Vector3(rng.randf_range(-0.35, 0.45), 0.05, rng.randf_range(0.65, 0.92))
 			KIT.rubble(st, at * p, Vector3(0.2, 0.1, 0.16), SOIL, rng)
 	# Two rows of clumps, as they were planted; a gap where one was pulled up.
 	for k in range(8):
@@ -453,19 +455,7 @@ func _opening(bearing: float, sizes: Array, deep: float, dark: Color) -> void:
 		LAID.slab(
 			st, at, Vector3(0, lo - 0.05, 0.0), Vector3(wide * 2.0 + 0.3, 0.16, 0.34), DRESSED
 		)
-	# The corners over the arch, which the level courses leave open.
-	var spring: float = sizes[0]["spring"] - 0.1
-	for k in range(5):
-		var y0 := lerpf(spring, sizes[0]["apex"] + 0.5, k / 5.0)
-		var y1 := lerpf(spring, sizes[0]["apex"] + 0.5, (k + 1) / 5.0)
-		for s: float in [-1.0, 1.0]:
-			var p := [
-				at * Vector3(s * LAID.half_at(sizes[0], y0), y0, -0.05),
-				at * Vector3(s * (wide + 0.35), y0, -0.05),
-				at * Vector3(s * (wide + 0.35), y1, -0.05),
-				at * Vector3(s * LAID.half_at(sizes[0], y1), y1, -0.05)
-			]
-			LAID.quad(st, p, _shade(ASHLAR, 0.8), at.basis.z)
+	LAID.spandrels(st, at, sizes[0], wide + 0.35, _shade(ASHLAR, 0.8))
 	LAID.quad(
 		st,
 		[
@@ -609,15 +599,7 @@ func _burst() -> void:
 	]:
 		var foot: Vector3 = o + side * q[0] + Vector3.UP * q[1]
 		var dir: Vector3 = out + Vector3.UP * q[3] + side * q[4]
-		KIT.crystal(
-			w._glass(),
-			foot,
-			dir,
-			q[2],
-			q[5],
-			Color(rng.randf_range(0.85, 1.0), 0, 0, 1),
-			q[0] * 5.0
-		)
+		_star_crystal(foot, dir.normalized(), q[2], q[5])
 	# Ring stones it pushed loose and has not yet dropped.
 	for k in range(14):
 		var s := -1.0 if k % 2 == 0 else 1.0
@@ -635,8 +617,42 @@ func _burst() -> void:
 		KIT.rubble(st, p, Vector3(big, big * 0.65, big * 0.8), Color(0.44, 0.42, 0.38, 1.0), rng)
 
 
-## The great bronze sighting ring over the tower, bent, and the quarter of it that broke
-## off and hangs in the breach, its degrees still cut in it.
+## One crystal of the burst. KIT.crystal draws them all but black, which is right in a
+## lamp-lit street; here they are the only light, so the star still burns in their roots and
+## along their worn edges, and dies toward the points. It is drawn as the plain glass of a
+## lamp's globe, which burns as its red nears 1 (star_glass.gdshader).
+func _star_crystal(foot: Vector3, dir: Vector3, length: float, r: float) -> void:
+	var glass: SurfaceTool = w._glass()
+	var s1 := dir.cross(Vector3.RIGHT).normalized()
+	var s2 := dir.cross(s1).normalized()
+	var turn := rng.randf() * TAU
+	var tip := foot + dir * length + s1 * r * rng.randf_range(-0.4, 0.4)
+	var outs := []
+	var tops := []
+	for k in range(6):
+		var a := turn + TAU * k / 6.0 + rng.randf_range(-0.2, 0.2)
+		outs.append((s1 * cos(a) + s2 * sin(a)) * r * rng.randf_range(0.8, 1.15))
+		tops.append(rng.randf_range(0.58, 0.82) * length)
+	var burn := [Color(0.972, 0, 0, 1), Color(0.957, 0, 0, 1), Color(0.935, 0, 0, 1)]
+	for k in range(6):
+		var m := (k + 1) % 6
+		var out: Vector3 = outs[k] + outs[m]
+		var low := [foot + outs[k], foot + outs[m]]
+		var mid := [low[1] + dir * tops[m] * 0.5, low[0] + dir * tops[k] * 0.5]
+		var high := [low[1] + dir * tops[m], low[0] + dir * tops[k]]
+		LAID.quad(glass, low + mid, [burn[0], burn[0], burn[1], burn[1]], out)
+		LAID.quad(glass, [mid[1], mid[0]] + high, [burn[1], burn[1], burn[2], burn[2]], out)
+		LAID.quad(glass, [high[1], high[0], tip, tip], burn[2], out + dir * r)
+		# A worn edge: a line of light from the root to the shoulder, and on to the point.
+		var wide := dir.cross(LAID.EYE).normalized() * 0.03
+		var off: Vector3 = outs[k].normalized() * 0.015
+		if out.dot(LAID.EYE) > 0.0 and k % 2 == 0:
+			var run := [low[0] + off - wide, low[0] + off + wide, high[1] + off + wide * 0.6]
+			LAID.quad(glass, run + [high[1] + off - wide * 0.6], Color(1, 0, 0, 1), LAID.EYE)
+
+
+## The great bronze sighting ring over the tower, bent, and the quarter circle that stands
+## cramped to the wall below it, its degrees cut in it. The burst tore its upper end loose.
 func _sighting_ring() -> void:
 	var lean := Transform3D(
 		Basis(Vector3.UP, 0.9) * Basis(Vector3.RIGHT, -0.75), Vector3(0.6, 19.6, 0)
@@ -647,28 +663,33 @@ func _sighting_ring() -> void:
 		var bent := 3.7 + 0.35 * sin(a * 2.0)
 		hoop.append(lean * Vector3(cos(a) * bent, sin(a) * bent, 0.5 * sin(a * 1.5)))
 	SHAPES.tube(st, hoop, PackedFloat32Array([0.16]), 6, BRONZE)
-	var face := Basis(Vector3.UP, BURST[0] + 0.5)
-	var hung := Transform3D(face * Basis(Vector3.RIGHT, 0.3), face.z * 5.1 + Vector3(0.1, 6.9, 0.0))
 	var n := 14
-	var span := 2.9
 	for k in range(n):
-		var a0 := -3.7 + span * k / n
-		var a1 := -3.7 + span * (k + 1) / n
-		for lane: Array in [[2.3, 2.72, 0.0], [2.72, 2.88, 0.08]]:
-			var tone := _shade(BRONZE, (0.95 if k % 2 == 0 else 0.8) if lane[2] == 0.0 else 1.7)
-			var p := []
-			for q: Array in [[a0, 0], [a1, 0], [a1, 1], [a0, 1]]:
-				# Bent: one end is wrenched forward, and the curve has opened.
-				var bent := 0.45 * sin((q[0] + 3.7) * 1.3) + float(lane[2])
-				var r: float = lane[q[1]] + 0.16 * sin(q[0] * 2.0)
-				p.append(Vector3(cos(q[0]) * r, sin(q[0]) * r, bent))
-			LAID.quad(st, p.map(func(q: Vector3) -> Vector3: return hung * q), tone, hung.basis.z)
-			var back := Vector3(0, 0, -0.18)
-			var edge := [p[0], p[1], p[1] + back, p[0] + back]
-			var inward := hung.basis * -Vector3(cos(a0), sin(a0), 0)
-			LAID.quad(
-				st,
-				edge.map(func(q: Vector3) -> Vector3: return hung * q),
-				_shade(BRONZE, 1.3),
-				inward
-			)
+		var a0 := lerpf(ARC.x, ARC.y, float(k) / n)
+		var a1 := lerpf(ARC.x, ARC.y, float(k + 1) / n)
+		for lane: Array in [[2.35, 2.72, 0.16], [2.72, 2.88, 0.24]]:
+			var tone := _shade(BRONZE, (1.0 if k % 2 == 0 else 0.7) if lane[2] < 0.2 else 1.7)
+			var p := [
+				_on_tower(a0, lane[0], lane[2]),
+				_on_tower(a1, lane[0], lane[2]),
+				_on_tower(a1, lane[1], lane[2]),
+				_on_tower(a0, lane[1], lane[2])
+			]
+			LAID.quad(st, p, tone, LAID.EYE)
+			var foot := [_on_tower(a1, lane[0], 0.02), _on_tower(a0, lane[0], 0.02)]
+			LAID.quad(st, [p[0], p[1]] + foot, _shade(BRONZE, 0.8), Vector3.UP)
+	# Iron cramps over it, each with its two ends let into the stone.
+	for a: float in [-2.35, -1.75, -1.15, -0.55]:
+		var iron := Color(0.17, 0.155, 0.15, 0.0)
+		KIT.beam(st, _on_tower(a, 2.12, 0.28), _on_tower(a, 3.1, 0.28), 0.17, iron)
+		for r: float in [2.12, 3.1]:
+			KIT.beam(st, _on_tower(a, r, -0.15), _on_tower(a, r, 0.36), 0.24, iron)
+
+
+## A point of the quarter circle, `a` round it and `r` from its middle, laid on the tower's
+## curved face and standing `out` from it. Its free end springs away from the wall.
+func _on_tower(a: float, r: float, out: float) -> Vector3:
+	var y: float = BURST[1] + 0.3 + sin(a) * r
+	var bearing: float = BURST[0] + 0.1 + cos(a) * r / _round(y)
+	var far := _round(y) + out + 0.9 * pow(clampf((-2.45 - a) * 2.0, 0.0, 1.0), 2.0)
+	return Vector3(sin(bearing), 0, cos(bearing)) * far + Vector3.UP * y
