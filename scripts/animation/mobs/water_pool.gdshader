@@ -1,10 +1,10 @@
 shader_type spatial;
-// The pool a body of seawater leaves: dark, glossy, with a wandering edge and a rim of foam
+// The pool a body of seawater leaves: a shade darker than the puddles on the sand, glossy, with a wandering edge and a rim of foam
 // that thins out as it grows calm.
 render_mode cull_back, shadows_disabled;
 
-uniform vec3 deep : source_color = vec3(0.07, 0.15, 0.165);
-uniform vec3 shallow : source_color = vec3(0.19, 0.29, 0.29);
+uniform vec3 deep : source_color = vec3(0.15, 0.255, 0.285);
+uniform vec3 shallow : source_color = vec3(0.28, 0.39, 0.4);
 uniform vec3 foam : source_color = vec3(0.62, 0.71, 0.69);
 instance uniform float spread = 1.0;
 instance uniform float calm = 1.0;
@@ -38,7 +38,7 @@ void fragment() {
 	float white = max(rim, drift * 0.7) * smoothstep(0.35, 0.65, froth);
 	white *= mix(1.0, 0.75, calm);
 	ALBEDO = mix(mix(shallow, deep, smoothstep(0.0, 0.3, inside)), foam, white);
-	ALPHA = smoothstep(0.0, 0.04, inside) * mix(0.88, 0.95, white);
+	ALPHA = smoothstep(0.0, 0.04, inside) * mix(0.74, 0.95, white);
 	ROUGHNESS = mix(0.12, 0.8, white);
 	SPECULAR = 0.4;
 }
