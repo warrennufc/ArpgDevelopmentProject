@@ -126,7 +126,6 @@ func _find_hero() -> bool:
 		if _player == null:
 			return false
 		_player.loot = self
-		_player.dodged.connect(func(_dodge: DodgeData) -> void: _walks_for = null)
 	var sheet := HeroSheet.of(HeroSheet.class_of(_player.dodge_data))
 	if sheet != _sheet:
 		if _sheet != null:

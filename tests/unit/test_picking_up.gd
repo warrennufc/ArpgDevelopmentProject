@@ -223,6 +223,9 @@ func test_any_other_order_leaves_it() -> void:
 			"dodge":
 				stage.aim_at(Vector3(0, 0, 9))
 				await stage.tap(&"dodge")
+				await stage.seconds(1.0)
+				# Even if the dodge should bring him right up to it.
+				hero.global_position = drop.spot + Vector3(0.5, 0, 0)
 			"enemy":
 				stage.aim_at(stand(Vector3(8, 0, 0)).global_position)
 				await stage.ticks(1)

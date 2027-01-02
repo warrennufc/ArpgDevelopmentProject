@@ -11,7 +11,7 @@ const HIGH := 3.0
 ## Each place of the course: where the hero stands, where the bodies drop, and the box that
 ## is in the way, as [middle, size]. A pool has no box that stands up: only no map.
 const COURSE := {
-	"wall": [Vector3(0, 0, 3), Vector3(0, 0, 0.8), Vector3(0, 1, 0), Vector3(14, 2, 0.3)],
+	"wall": [Vector3(0, 0, 3), Vector3(0, 0, 0.6), Vector3(0, 1, 0), Vector3(18, 2, 0.3)],
 	"pool": [Vector3(20, 0, 4), Vector3(20, 0, 1.6), Vector3(20, -0.5, 0), Vector3(4, 0.9, 3)],
 	"crag": [Vector3(40, 0, 4), Vector3(40, 0, 1.6), Vector3(40, 0.5, 0), Vector3(3, 1, 3)],
 	"ledge": [Vector3(60, HIGH, 3), Vector3(60, HIGH, 0.6), Vector3(60, 1.5, 4), Vector3(8, 3, 8)],
