@@ -19,8 +19,8 @@ const WIDEST_FOOT := 110.0
 ## and the most degrees inward and outward from the hips. The hips turn on while the
 ## foot is in the air, so it is more than `step_inward` and `step_off_hips` themselves.
 const WIDE_STEPS := {
-	4.5: [[99, 81.0, 90.0], [41, 81.0, 95.0], [214, 81.0, 90.0], [377, 81.0, 95.0]],
-	9.0: [[50, 81.0, 101.0], [8, 81.0, 97.0], [103, 81.0, 101.0], [86, 81.0, 97.0]],
+	4.5: [[214, 81.0, 90.0], [377, 81.0, 95.0]],
+	9.0: [[103, 81.0, 101.0], [86, 81.0, 97.0]],
 }
 
 static var _libraries := {}
