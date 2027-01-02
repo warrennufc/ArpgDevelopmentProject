@@ -13,9 +13,9 @@ const KICK := 37.0
 ## 1400 before #449, when no knee had to lift a foot out of the ground.
 const KNEE_SPEED := 2400.0
 ## Metres a foot may be carried over the ground with its boot down, as a run melts away. Up to
-## 1.2 before #449, most of it under the floor. What is left is the hero, who keeps turning to his
-## aim while he staggers and takes his feet with him.
-const DRAG := 0.4
+## 1.2 before #449, most of it under the floor, and 0.38 before #493, when he still turned to his
+## aim in a stagger and took his feet with him. What is left is the run's own stride fading out.
+const DRAG := 0.3
 const MELT := 0.14
 const LAST := 0.95
 
@@ -67,6 +67,8 @@ class Figure:
 		if move != Vector3.ZERO:
 			reactions.cancel_stagger()
 		capsule.position += reactions.take_travel(delta)
+		if reactions.holds_facing():
+			inputs.aim = Vector3.FORWARD.rotated(Vector3.UP, capsule.facing)
 		capsule.drive(animator, inputs, delta)
 		skeleton.advance(delta)
 		skeleton.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
